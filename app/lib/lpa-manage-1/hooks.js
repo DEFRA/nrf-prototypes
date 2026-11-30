@@ -562,12 +562,24 @@ function tableRecords(data) {
   return [...allRecords(data), ...pendingRecords(data)]
 }
 
-function findRecord(data, reference) {
+// `asAdded` shows the record as it was when added: in review, with only
+// its first history entry
+function findRecord(data, reference, asAdded = false) {
   const store = storeFor(data)
   const found = allEntries(data).find(
     (item) => item.entry.reference === reference
   )
-  return found ? recordOf(found, store) : null
+  if (!found) {
+    return null
+  }
+  const record = asAdded
+    ? {
+        ...found.record,
+        status: ADDED_STATUS,
+        history: (found.record.history || []).slice(0, 1)
+      }
+    : found.record
+  return recordOf({ entry: found.entry, record }, store)
 }
 
 /**
@@ -1326,7 +1338,14 @@ function loadRecord(ctx) {
   const { data, query } = ctx
   const reference = String(query.ref || data.recordReference || '')
   delete data.ref
-  const record = reference ? findRecord(data, reference) : null
+  // On the screen wall a record under a "just added" banner, or the one
+  // `lpaAsAdded` names, shows as it was when added, whatever has happened
+  // to it since
+  const asAdded =
+    ctx.preview &&
+    (['added', 'linked'].includes(data.lpaFlash) ||
+      data.lpaAsAdded === reference)
+  const record = reference ? findRecord(data, reference, asAdded) : null
   if (!record) {
     return ctx.preview ? null : { redirect: ctx.journey.routes.DASHBOARD }
   }

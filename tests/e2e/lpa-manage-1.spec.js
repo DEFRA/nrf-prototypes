@@ -94,6 +94,25 @@ async function retrieve(page, reference) {
   await submit(page, 'retrieve-commitment')
 }
 
+// Adds the record for a commitment waiting to be added: it starts In review
+async function addRecord(page, entry) {
+  await page.goto(`${base}/retrieve-commitment`)
+  await retrieve(page, entry.reference)
+  await fillAnswer(page, 'planning-reference', '26/00005/FUL')
+  await submit(page, 'planning-reference')
+  await expect(page).toHaveURL(`${base}/view-record?ref=${entry.reference}`)
+}
+
+// A filtered table's rows, or the one saying nothing matches
+async function expectRows(rows, matching) {
+  if (matching.length) {
+    await expect(rows).toHaveCount(matching.length)
+  } else {
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toHaveText(text('records', 'noResults'))
+  }
+}
+
 test.describe('lpa-manage-1: manage commitments', () => {
   test('the start page leads to signing in', async ({ page }) => {
     await page.goto(`${base}/${journey.start}`)
@@ -426,13 +445,12 @@ test.describe('lpa-manage-1: manage commitments', () => {
   test('reviews a record, then sets its planning application stage', async ({
     page
   }) => {
-    const forReview = store.commitments.find(
-      (entry) => entry.record && entry.record.status === 'in-review'
-    )
+    const forReview = waiting
     const viewPath = `${base}/view-record?ref=${forReview.reference}`
     const items = page.locator('.app-timeline__item')
     const radios = page.locator('input[name="new-status"]')
     await signIn(page)
+    await addRecord(page, forReview)
     await page.goto(viewPath)
     const entries = await items.count()
 
@@ -516,11 +534,10 @@ test.describe('lpa-manage-1: manage commitments', () => {
   })
 
   test('rejecting asks why and is final', async ({ page }) => {
-    const forReview = store.commitments.find(
-      (entry) => entry.record && entry.record.status === 'in-review'
-    )
+    const forReview = waiting
     const viewPath = `${base}/view-record?ref=${forReview.reference}`
     await signIn(page)
+    await addRecord(page, forReview)
     await page.goto(viewPath)
     const entries = await page.locator('.app-timeline__item').count()
 
@@ -924,7 +941,7 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await cards.nth(4).getByRole('link').click()
     await expectHeading(page, 'records')
     const rows = page.locator('.app-staff-table tbody tr')
-    await expect(rows).toHaveCount(counted[4].length)
+    await expectRows(rows, counted[4])
 
     // The filter's button counts the filters set; clearing them shows
     // every record again
@@ -995,24 +1012,24 @@ test.describe('lpa-manage-1: manage commitments', () => {
       .click()
     await expect(filter).toBeHidden()
     await page.locator('.app-staff-table-controls__filter').click()
-    await page.getByLabel(store.planningStages.refused, { exact: true }).check()
+    await page.getByLabel(store.planningStages.granted, { exact: true }).check()
     await page
       .getByRole('button', { name: text('records', 'applyFilters') })
       .click()
-    const refused = records.filter(
-      (record) => record.planningStage.value === 'refused'
+    const granted = records.filter(
+      (record) => record.planningStage.value === 'granted'
     )
-    await expect(rows).toHaveCount(refused.length)
+    await expect(rows).toHaveCount(granted.length)
 
     // Searching keeps the filter
     await page
       .getByLabel(text('records', 'searchLabel'), { exact: true })
-      .fill(refused[0].developer)
+      .fill(granted[0].developer)
     await page
       .getByRole('button', { name: text('records', 'searchButton') })
       .click()
     await expect(rows).toHaveCount(
-      refused.filter((record) => record.developer === refused[0].developer)
+      granted.filter((record) => record.developer === granted[0].developer)
         .length
     )
 
@@ -1129,8 +1146,9 @@ test.describe('lpa-manage-1: manage commitments', () => {
     // Its overdue card filters the table on the same page
     await page.locator('.app-staff-card').nth(3).getByRole('link').click()
     await expect(page).toHaveURL(new RegExp(`${base}/dashboard\\?_overdue=1`))
-    await expect(page.locator('.app-staff-table tbody tr')).toHaveCount(
-      records.filter((r) => r.overdue).length
+    await expectRows(
+      page.locator('.app-staff-table tbody tr'),
+      records.filter((r) => r.overdue)
     )
   })
 

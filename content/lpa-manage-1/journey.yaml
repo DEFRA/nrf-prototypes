@@ -366,11 +366,14 @@ pages:
         goto: decision-reference
       - goto: dashboard
     # Each variant's description says what it shows, on the tools page's
-    # Scenarios tab; the record numbers are in records.yaml
+    # Scenarios tab; the record numbers are in records.yaml. No record
+    # starts In review, so `lpaAsAdded` shows NRL-100231 as it was when
+    # added (hooks.js)
     preview:
       label: In review
       description: >-
         A record waiting for its commitment details to be reviewed
+      data: { lpaAsAdded: NRL-100231 }
       variants:
         - id: added
           label: Just added
@@ -413,7 +416,7 @@ pages:
           label: Linked to the original application's record
           description: >-
             A planning variation the developer made its own commitment for,
-            for review. It links to the original application's record, which links back.
+            reviewed. It links to the original application's record, which links back.
           data: { recordReference: NRL-101412 }
         - id: original-linked
           label: Original application with a linked amendment
