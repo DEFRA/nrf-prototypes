@@ -928,6 +928,7 @@ pages:
       - when: { key: account.accountType, equals: company }
         goto: org-address
       - goto: defra-choose-organisation
+    handoff: 2026-11-30
 
   # Defra ID's own "Who do you want to represent?": an agent's Defra account
   # is linked to the organisations they act for, and once signed in they
