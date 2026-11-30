@@ -8,13 +8,10 @@
 #
 # A planning officer at Scarfolk Council signs in with the mock GOV.UK One
 # Login and lands on the records the council already has (a dashboard with
-# a table of every record), or, when the council has none yet (an email
-# with "new" in it), straight on adding one: retrieve the commitment the
-# developer made by its NRL reference and add the planning application
-# reference, which adds the record. A reference the council already has a
-# record for asks whether it is a planning variation; one that is takes
-# the new planning application reference and keeps the original. Each
-# record has its own page with an audit timeline and the review options
+# a table of every record). A commitment the developer sent the council is
+# in the table for review: its NRL reference leads to adding the planning
+# application reference, which adds the record. Each record has its own
+# page with an audit timeline and the review options
 # (reviewing the commitment details, then the planning application's
 # stage), and a full certificate a click away. Behaviour that needs code (the officer,
 # the commitment store, the tables) is in app/lib/lpa-manage-1/hooks.js.
@@ -56,9 +53,6 @@ header:
     links:
       - text: Commitments
         href: dashboard
-      # ?_new=1 empties the NRL reference box (a fresh start, see hooks.js)
-      - text: Create a commitment
-        href: retrieve-commitment?_new=1
 
 # The "User research" section of every page's footer
 research:
@@ -80,7 +74,7 @@ homepage:
   title: Manage commitments for the nature restoration levy (V5)
   description: >-
     A planning officer at the local planning authority signs in with GOV.UK
-    One Login, retrieves a developer's commitment by its NRL reference, adds
+    One Login, finds a developer's commitment in the table for review, adds
     the planning application reference and adds it to the council's records.
     They can change a record's status and look through every record in a
     searchable table on the dashboard.
@@ -123,19 +117,15 @@ homepage:
     - once the planning application is granted, an inset asks to be told of a judicial review in place of the appeal and judicial review options
     - a dashboard card for commitments with granted planning permission, before overdue actions; the active card is Commitments with active planning applications
     - adding a reserved matters application returns to the dashboard with a success banner and a View commitment link
+    - no "Enter an NRL reference" page or Create a commitment link: commitments are added from the table, and signing in always opens the dashboard
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
 session:
   - officer
-  - commitmentReference
   - commitmentEntry
   - commitment
-  - commitmentRecorded
-  - commitmentOutline
-  - planningReservedMatters
   - planningReference
-  - planningVariation
   - planningVariationReference
   - recordReference
   - record
@@ -202,15 +192,12 @@ groups:
     title: Add a reserved matters application
 
 # The Scenarios tab on the tools page shows the NRL reference of each
-# scenario on the record page and "Enter an NRL reference" beside its name
+# scenario on the record page beside its name
 scenarios:
   columns:
     - label: NRL reference
       key: recordReference
       pages: [view-record]
-    - label: NRL reference
-      key: commitmentReference
-      pages: [retrieve-commitment]
 
 pages:
   # Placeholder start page: a heading, body text, a list and Start now.
@@ -231,113 +218,38 @@ pages:
     next: one-login-password
 
   # Signing in makes the participant (or a stand-in) the officer and opens
-  # the council's records. An email with "new" in it is a council with no
-  # records yet, which goes straight on to adding its first (hooks.js).
+  # the council's records
   - id: one-login-password
     shared: one-login
     guard: { key: signInEmail, isSet: true, redirect: one-login-email }
     handler: custom # signs the officer in, see hooks.js
-    next:
-      - when: { key: officer.hasRecords, truthy: true }
-        goto: dashboard
-      - goto: retrieve-commitment
+    next: dashboard
 
   # --------------------------------------------------------------------
-  # Create a commitment. The reference finds the commitment in
-  # records.yaml (or the one made in nrf-request-to-use-1 this session).
-  # One the council already has a record for asks whether it is a planning
-  # variation, or for an outline application whether it is reserved
-  # matters. See hooks.js. With no records yet there is no Back link.
-  - id: retrieve-commitment
-    field: commitment-reference
-    sessionKey: commitmentReference
-    guard: &signed-in { key: officer, isSet: true, redirect: one-login-email }
-    back: dashboard
-    handler: custom
-    next:
-      - when: { key: commitmentOutline, truthy: true }
-        goto: planning-reserved-matters
-      - when: { key: commitmentRecorded, truthy: true }
-        goto: planning-variation
-      - goto: planning-reference
-    # `live: true`: the Scenarios tab opens it for real, signed in (as the
-    # participant, or the stand-in) with the reference typed in, so
-    # Continue carries on to "Is this a planning variation?"
-    preview:
-      variants:
-        - id: existing-record
-          label: NRL reference the council already has a record for
-          description: >-
-            Prepopulates input with NRL-100681. Next page shown is "Is
-            this a planning variation?"
-          live: true
-          data: { commitmentReference: NRL-100681 }
-        - id: existing-outline-record
-          label: NRL reference for an outline application the council already has a record for
-          description: >-
-            Prepopulates input with NRL-100958. Next page shown is "Are you
-            adding a reserved matters application to this commitment?"
-          live: true
-          data: { commitmentReference: NRL-100958 }
-
-  # Placeholder copy. No returns to "Enter an NRL reference", holding the
-  # reference typed, so the officer can correct it.
-  - id: planning-variation
-    field: planning-variation
-    sessionKey: planningVariation
-    guard: { key: commitmentRecorded, truthy: true, redirect: retrieve-commitment }
-    handler: custom # No forgets the commitment found, see hooks.js
-    next:
-      - when: { key: planningVariation, equals: 'yes' }
-        goto: planning-variation-reference
-      - goto: retrieve-commitment
-    preview:
-      data:
-        record: { planningReference: 2026/0412/FUL }
-
-  # An outline application's record asks about reserved matters instead.
-  # Yes asks the reserved matters questions for the record, whatever its
-  # stage, and saving returns to it with a success banner; No returns to
-  # "Enter an NRL reference" to correct it (hooks.js).
-  - id: planning-reserved-matters
-    field: planning-reserved-matters
-    sessionKey: planningReservedMatters
-    guard: { key: commitmentOutline, truthy: true, redirect: retrieve-commitment }
-    handler: custom
-    next:
-      - when: { key: planningReservedMatters, equals: 'yes' }
-        goto: reserved-matters-reference
-      - goto: retrieve-commitment
-
-  # The variation's new planning application reference: the record takes it
-  # and keeps the original, then opens and says so (hooks.js). Also opened
-  # from the record page's Add a planning amendment button, whose Back
-  # returns to the record.
+  # A planning amendment's new planning application reference, from the
+  # record page's Add a planning amendment button (add-amendment?ref=, a
+  # route in hooks.js): the record takes it and keeps the original, then
+  # opens and says so (hooks.js)
   - id: planning-variation-reference
     field: planning-variation-reference
     sessionKey: planningVariationReference
-    guard: { key: planningVariation, equals: 'yes', redirect: planning-variation }
+    guard: { key: amendmentFromRecord, truthy: true, redirect: dashboard }
     handler: custom
-    back:
-      - when: { key: amendmentFromRecord, truthy: true }
-        goto: view-record
-      - goto: planning-variation
+    back: view-record
     next: view-record
 
+  # From the NRL reference of a commitment with no record yet in the
+  # records table (planning-reference?_add=NRL-123456, see hooks.js).
   # Continuing adds the record to the session's records and opens its page.
   # A variation the developer made a commitment for says which existing
-  # record it is linked with. Also opened from the NRL reference of a
-  # commitment with no record yet in the records table, whose Back
-  # returns to the records page.
+  # record it is linked with.
   - id: planning-reference
     field: planning-reference
     sessionKey: planningReference
-    guard: { key: commitmentEntry, isSet: true, redirect: retrieve-commitment }
+    # Without a commitment to add it opens the dashboard (hooks.js)
+    guard: &signed-in { key: officer, isSet: true, redirect: one-login-email }
     handler: custom # adds the record, see hooks.js
-    back:
-      - when: { key: commitmentFromTable, truthy: true }
-        goto: records
-      - goto: retrieve-commitment
+    back: records
     next: view-record
     # The NRL reference over the heading, on the screen wall
     preview:
@@ -544,11 +456,10 @@ pages:
   # A reserved matters application for an outline application's record,
   # from its Add a reserved matters application button
   # (add-reserved-matters?ref=NRL-100958, a route in hooks.js that
-  # remembers the record as reservedMattersRecord) or from "Are you adding
-  # a reserved matters application to this commitment?". Nothing
-  # changes until Submit on reserved-matters-check-answers, which adds it to
-  # the record and returns to the dashboard with a success banner linking
-  # to the commitment.
+  # remembers the record as reservedMattersRecord). Nothing changes until
+  # Submit on reserved-matters-check-answers, which adds it to the record
+  # and returns to the dashboard with a success banner linking to the
+  # commitment.
   - id: reserved-matters-reference
     group: reserved-matters
     field: reserved-matters-reference
@@ -556,10 +467,7 @@ pages:
     guard: &adding-reserved-matters
       { key: reservedMattersRecord, isSet: true, redirect: dashboard }
     handler: custom # refuses a reference the record already has
-    back:
-      - when: { key: reservedMattersFromRecord, truthy: true }
-        goto: view-record
-      - goto: planning-reserved-matters
+    back: view-record
     changeable: true
     next:
       - when: { key: $navFromSummary, truthy: true }
@@ -638,8 +546,7 @@ pages:
         reservedMattersDescription: Phase 2 (120 homes)
 
   # The records the council has: counts, then a table searched, filtered,
-  # sorted and paged. The landing page, so no Back link; a council with no
-  # records yet is sent to "Enter an NRL reference" (hooks.js).
+  # sorted and paged. The landing page, so no Back link.
   - id: dashboard
     template: lpa-manage-1/dashboard
     guard: *signed-in
@@ -668,7 +575,6 @@ pages:
   # Every record on a page of its own: the table, searched, filtered,
   # sorted and paged, opened from the dashboard's search, a card (filtered
   # to the records it counts) or View all.
-  # A council with no records yet is sent to "Enter an NRL reference".
   - id: records
     template: lpa-manage-1/records
     guard: *signed-in

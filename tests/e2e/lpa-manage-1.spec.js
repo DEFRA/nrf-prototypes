@@ -38,12 +38,14 @@ const {
 } = copyOf('lpa-manage-1')
 
 const store = loadStore()
-// A commitment the council has no record of yet, and one it already has
-const waiting = store.commitments.find((entry) => !entry.record)
+// A commitment sent to the council with no record yet (not a variation,
+// which links to another record), and one it already has
+const waiting = store.commitments.find(
+  (entry) => entry.listed && !entry.record && !entry.originalReference
+)
 const recorded = store.commitments.find((entry) => entry.record)
 
-// Signing in lands on the dashboard, or on "Enter an NRL reference" for a
-// council with no records yet (an email with "new" in it)
+// Signing in lands on the dashboard
 // Answers the reserved matters questions from the first, and saves them
 // on their check answers page, back on the record
 async function addReservedMatters(page, answers) {
@@ -83,21 +85,14 @@ async function signIn(page, email = 'officer@scarfolk.gov.uk') {
   await submit(page, 'one-login-email')
   await fillAnswer(page, 'one-login-password', 'not-a-real-password')
   await submit(page, 'one-login-password')
-  await expectOnPage(
-    page,
-    email.includes('new') ? 'retrieve-commitment' : 'dashboard'
-  )
+  await expectOnPage(page, 'dashboard')
 }
 
-async function retrieve(page, reference) {
-  await fillAnswer(page, 'retrieve-commitment', reference)
-  await submit(page, 'retrieve-commitment')
-}
-
-// Adds the record for a commitment waiting to be added: it starts In review
+// Adds the record for a commitment waiting to be added, found by searching
+// the table for it: it starts In review
 async function addRecord(page, entry) {
-  await page.goto(`${base}/retrieve-commitment`)
-  await retrieve(page, entry.reference)
+  await page.goto(`${base}/records?_q=${entry.reference}`)
+  await expectHeading(page, 'planning-reference')
   await fillAnswer(page, 'planning-reference', '26/00005/FUL')
   await submit(page, 'planning-reference')
   await expect(page).toHaveURL(`${base}/view-record?ref=${entry.reference}`)
@@ -177,31 +172,13 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(page.locator('main')).toContainText(`Breckland, ${postcode}`)
   })
 
-  test('adds a commitment from an NRL reference', async ({ page }) => {
+  test('adds a commitment from the table', async ({ page }) => {
     await signIn(page)
-    // From the header's menu
-    const create = journey.header.menu.links.find((link) =>
-      link.href.startsWith('retrieve-commitment')
-    )
-    await page.locator('.app-staff-header__toggle').click()
-    await page
-      .locator('#app-staff-header-account')
-      .getByRole('link', { name: create.text })
-      .click()
-    await expectHeading(page, 'retrieve-commitment')
-    await expect(page.locator('.govuk-back-link')).toHaveAttribute(
-      'href',
-      `${base}/dashboard`
-    )
-
-    await submit(page, 'retrieve-commitment')
-    await expectError(page, 'retrieve-commitment', 'required')
-    await retrieve(page, 'NRL-12')
-    await expectError(page, 'retrieve-commitment', 'format')
-
-    // The planning reference follows straight on and adds the record: no
-    // confirm or check your answers page
-    await retrieve(page, waiting.reference)
+    // Its NRL reference in the table for review leads to its planning
+    // reference, which adds the record: no confirm or check your answers
+    // page
+    await page.goto(`${base}/records?_status=for-review`)
+    await page.getByRole('link', { name: waiting.reference }).click()
     await expectHeading(page, 'planning-reference')
     await fillAnswer(page, 'planning-reference', '26/00001/FUL')
     await submit(page, 'planning-reference')
@@ -235,127 +212,6 @@ test.describe('lpa-manage-1: manage commitments', () => {
     ).toContainText(waiting.reference)
   })
 
-  test('an NRL reference already in the records may be a planning variation', async ({
-    page
-  }) => {
-    // The record page's row for the original planning application
-    const { rows } = pageOf('view-record').content
-    const originalKey = rows.find((row) =>
-      String(row.value).includes('record.originalPlanningReference')
-    ).key
-    const variationKey = rows.find(
-      (row) =>
-        row.when &&
-        row.when.key === 'record.originalPlanningReference' &&
-        row.when.truthy &&
-        String(row.value).includes('record.planningReference }}')
-    ).key
-    const main = page.locator('main')
-    await signIn(page)
-
-    // Not a variation: back to the NRL reference, holding the one typed,
-    // to correct it
-    await page.goto(`${base}/retrieve-commitment`)
-    await retrieve(page, recorded.reference)
-    await expectHeading(page, 'planning-variation')
-    await submit(page, 'planning-variation')
-    await expectError(page, 'planning-variation', 'required')
-    await answer(page, 'planning-variation', 'no')
-    await submit(page, 'planning-variation')
-    await expectHeading(page, 'retrieve-commitment')
-    await expect(
-      page.locator('input[name="commitment-reference"]')
-    ).toHaveValue(recorded.reference)
-
-    // A variation takes the new planning application reference and keeps
-    // the original
-    await page.goto(`${base}/retrieve-commitment`)
-    await retrieve(page, recorded.reference)
-    await answer(page, 'planning-variation', 'yes')
-    await submit(page, 'planning-variation')
-    await expectHeading(page, 'planning-variation-reference')
-    await fillAnswer(
-      page,
-      'planning-variation-reference',
-      recorded.record.planningReference
-    )
-    await submit(page, 'planning-variation-reference')
-    await expectError(page, 'planning-variation-reference', 'same')
-    await fillAnswer(page, 'planning-variation-reference', '26/00003/VAR')
-    await submit(page, 'planning-variation-reference')
-
-    await expect(page).toHaveURL(
-      `${base}/view-record?ref=${recorded.reference}`
-    )
-    await expect(page.locator('.govuk-notification-banner')).toContainText(
-      text('view-record', 'variationAdded')
-    )
-    await expect(main).toContainText(originalKey)
-    await expect(main).toContainText(recorded.record.planningReference)
-    // The new reference is the variation's
-    await expect(
-      page
-        .locator('.govuk-summary-list__row')
-        .filter({ hasText: '26/00003/VAR' })
-        .locator('.govuk-summary-list__key')
-    ).toHaveText(variationKey)
-    await expect(page.locator('.app-timeline__item').first()).toContainText(
-      text('view-record', 'timelineVariation')
-    )
-  })
-
-  test('an NRL reference already in the records for an outline application may be reserved matters', async ({
-    page
-  }) => {
-    // One not granted yet, which only this route opens the page for
-    const outline = store.commitments.find(
-      (entry) =>
-        entry.record &&
-        entry.record.status !== 'rejected' &&
-        entry.record.planningStage === 'applied' &&
-        store.planningTypes[entry.planningType] === 'Outline'
-    )
-    await signIn(page)
-
-    // No: back to the NRL reference, holding the one typed
-    await page.goto(`${base}/retrieve-commitment`)
-    await retrieve(page, outline.reference)
-    await expectHeading(page, 'planning-reserved-matters')
-    await submit(page, 'planning-reserved-matters')
-    await expectError(page, 'planning-reserved-matters', 'required')
-    await answer(page, 'planning-reserved-matters', 'no')
-    await submit(page, 'planning-reserved-matters')
-    await expectHeading(page, 'retrieve-commitment')
-    await expect(
-      page.locator('input[name="commitment-reference"]')
-    ).toHaveValue(outline.reference)
-
-    // Yes: add the reserved matters, then the dashboard says so
-    await retrieve(page, outline.reference)
-    await answer(page, 'planning-reserved-matters', 'yes')
-    await submit(page, 'planning-reserved-matters')
-    await expectHeading(page, 'reserved-matters-reference')
-    await page.getByRole('link', { name: 'Back' }).click()
-    await expectHeading(page, 'planning-reserved-matters')
-    await submit(page, 'planning-reserved-matters')
-    await addReservedMatters(page, {
-      reference: '2026/0888/REM',
-      matters: ['layout'],
-      units: '40',
-      description: 'Phase 1 (40 homes)'
-    })
-    // Back on the dashboard, its banner linking to the commitment
-    await expectHeading(page, 'dashboard')
-    const banner = page.locator('.govuk-notification-banner')
-    await expect(banner).toContainText(
-      text('dashboard', 'updated').replace('{reference}', outline.reference)
-    )
-    await banner
-      .getByRole('link', { name: text('dashboard', 'viewRecord') })
-      .click()
-    await expect(page.locator('main')).toContainText('2026/0888/REM')
-  })
-
   test('the history gives each officer’s email', async ({ page }) => {
     const { officers } = loadStore()
     await signIn(page)
@@ -385,10 +241,7 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await signIn(page)
 
     // Adding the variation's commitment links it to the original's record
-    await page.goto(`${base}/retrieve-commitment`)
-    await retrieve(page, variation.reference)
-    await fillAnswer(page, 'planning-reference', '26/00004/VAR')
-    await submit(page, 'planning-reference')
+    await addRecord(page, variation)
     await expect(page.locator('.govuk-notification-banner')).toContainText(
       text('view-record', 'addedLinked').replace(
         '{reference}',
@@ -1093,7 +946,7 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(row).toContainText(store.statuses['for-review'].label)
     await expect(
       row.getByRole('link', { name: pending.reference })
-    ).toHaveAttribute('href', new RegExp('/retrieve-commitment\\?_add='))
+    ).toHaveAttribute('href', new RegExp('/planning-reference\\?_add='))
 
     // Searching for its reference, typed however, goes straight to its
     // planning application reference, whose Back returns to the records
@@ -1131,6 +984,13 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(page).toHaveURL(
       `${base}/view-record?ref=${encodeURIComponent(pending.reference)}`
     )
+
+    // Its planning reference page, or any other reference's, now opens the
+    // dashboard
+    for (const reference of [pending.reference, 'NRL-999999']) {
+      await page.goto(`${base}/planning-reference?_add=${reference}`)
+      await expectHeading(page, 'dashboard')
+    }
   })
 
   test('the dashboard’s "Cards and table" copy variant keeps the table below the cards', async ({
@@ -1152,51 +1012,27 @@ test.describe('lpa-manage-1: manage commitments', () => {
     )
   })
 
-  test('a council with no records yet goes straight to adding one', async ({
-    page
-  }) => {
-    await signIn(page, 'new-officer@scarfolk.gov.uk')
-    await expectHeading(page, 'retrieve-commitment')
-    // Nothing to go back to, and the dashboard sends the officer here too
-    await expect(page.locator('.govuk-back-link')).toHaveCount(0)
-    await page.goto(`${base}/dashboard`)
-    await expectOnPage(page, 'retrieve-commitment')
-
-    // The council's first record is the only one in the table
-    await retrieve(page, recorded.reference)
-    await expectHeading(page, 'planning-reference')
-    await fillAnswer(page, 'planning-reference', '26/00002/FUL')
-    await submit(page, 'planning-reference')
-    await expectHeading(page, 'view-record', { record: recorded })
-    await page.goto(`${base}/records`)
-    await expectHeading(page, 'records')
-    const rows = page.locator('.app-staff-table tbody tr')
-    await expect(rows).toHaveCount(1)
-    await expect(rows.first()).toContainText(recorded.reference)
-  })
-
   test('the footer’s Reset all commitments forgets the session’s changes', async ({
     page
   }) => {
     await signIn(page)
-    await page.goto(`${base}/retrieve-commitment`)
-    await retrieve(page, waiting.reference)
-    await fillAnswer(page, 'planning-reference', '26/00004/FUL')
-    await submit(page, 'planning-reference')
-    await expectHeading(page, 'view-record', { record: waiting })
+    await addRecord(page, waiting)
 
     const reset = journey.research.find((link) =>
       link.href.endsWith('/reset-commitments')
     )
     await page.getByRole('link', { name: reset.text }).click()
-    // Still signed in, on the dashboard, and the commitment is gone again
+    // Still signed in, on the dashboard, and the commitment is waiting for
+    // review again
     await expectHeading(page, 'dashboard')
-    await page.goto(`${base}/records?_q=${waiting.reference}`)
-    await expect(page.locator('.app-staff-table tbody tr')).not.toContainText(
-      '26/00004/FUL'
-    )
+    await page.goto(`${base}/records?_status=for-review`)
+    await expect(
+      page
+        .locator('.app-staff-table tbody tr')
+        .filter({ hasText: waiting.reference })
+    ).toContainText(text('records', 'addPlanningReference'))
     await page.goto(`${base}/view-record?ref=${waiting.reference}`)
-    await expect(page.locator('main')).not.toContainText('26/00004/FUL')
+    await expectHeading(page, 'dashboard')
   })
 
   test('signing out returns to the start page', async ({ page }) => {

@@ -8,14 +8,10 @@
  *     stand-in, shown in the staff header over "Scarfolk Council" (or the
  *     participant's local planning authority, given in the same box, whose
  *     county then joins every commitment's address and whose name makes
- *     the council's email domain). An
- *     email with "new" in it stands for a council that has no records yet:
- *     records.yaml's records are hidden and the officer lands on "Enter an
- *     NRL reference" rather than the dashboard
+ *     the council's email domain)
  *   - a mock commitment store: content/lpa-manage-1/records.yaml holds the
  *     commitments developers have submitted and the records the council
- *     already has. Retrieving a reference finds it there, or the commitment
- *     made in nrf-request-to-use-1 this session, or the file's `fallback`
+ *     already has
  *   - the records the officer adds, and every status they change, kept in
  *     the session (`lpaRecords`) over the file's own
  *   - the dashboard's counts and its table of every record, with search,
@@ -23,15 +19,9 @@
  *     that have no record yet (`listed: true` in records.yaml) are in the
  *     table too, for review, their NRL reference linking to adding their
  *     planning application reference
- *   - a reference the council already has a record for asks whether it is
- *     a planning variation; one that is takes the new planning application
- *     reference and keeps the original on the record. One for an outline
- *     application asks whether it is reserved matters instead; Yes asks the
- *     reserved matters questions for it, whatever stage it is at
  *   - a commitment the developer made for a variation names the original
- *     application's NRL reference (`originalReference`, from
- *     nrf-request-to-use-1 or records.yaml): the two records link to each
- *     other
+ *     application's NRL reference (`originalReference` in records.yaml):
+ *     the two records link to each other
  *   - the record page's audit timeline and its review options, which post
  *     back to the page and return to the dashboard, and the full
  *     certificate behind it
@@ -43,10 +33,9 @@
  *     granted outline application has a button (add-reserved-matters, its
  *     own route) to the reserved matters questions, whose check answers
  *     page adds a reserved matters application to the record; a full
- *     planning application not linked with
- *     another record has a button to "Enter the planning application
- *     reference for this amendment" (add-amendment), as if its NRL
- *     reference had been retrieved and said to be an amendment
+ *     planning application not linked with another record has a button to
+ *     "Enter the planning application reference for this amendment"
+ *     (add-amendment), which the record takes and keeps the original
  *
  * Nothing here is real: no passwords are checked or stored.
  */
@@ -64,7 +53,6 @@ const RECORDS_FILE = path.join(
   __dirname,
   '../../../content/lpa-manage-1/records.yaml'
 )
-const REFERENCE = /^NRL-\d{6}$/
 // Who is signed in when the facilitator has not given the participant's name
 const MOCK_OFFICER = 'John Smith'
 // How many records the dashboard's table shows, and the full table per page
@@ -111,12 +99,7 @@ const DECISION_KEYS = [
   'decisionPlanningType',
   'decisionDescription'
 ]
-// "Is this a planning variation?"
-const IS_VARIATION = 'yes'
-const IS_RESERVED_MATTERS = 'yes'
 const SESSION_KEYS = ['officer', 'signInEmail']
-// Signing in with an email containing this is a council with no records yet
-const NEW_COUNCIL = 'new'
 // The council's email domain, for an officer records.yaml gives no email
 const COUNCIL_DOMAIN = 'scarfolk.gov.uk'
 // The words around a council's place name: "Norfolk County Council",
@@ -160,8 +143,7 @@ function loadStore() {
         planningTypes: raw.planningTypes || {},
         boundaries: raw.boundaries || {},
         officers: raw.officers || {},
-        commitments: raw.commitments || [],
-        fallback: raw.fallback || null
+        commitments: raw.commitments || []
       }
     }
   }
@@ -250,16 +232,6 @@ function nowStamp() {
     `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` +
     `T${pad(now.getHours())}:${pad(now.getMinutes())}`
   )
-}
-
-function addMonths(date, months) {
-  const next = new Date(date.getTime())
-  next.setMonth(next.getMonth() + months)
-  return next
-}
-
-function isoDate(date) {
-  return date.toISOString().slice(0, 10)
 }
 
 function boundaryOf(entry, store) {
@@ -387,9 +359,8 @@ function signedInEmail(data) {
 function allEntries(data) {
   const store = loadStore()
   const byReference = new Map()
-  const newCouncil = Boolean(data && data.officer && data.officer.newCouncil)
   for (const entry of store.commitments) {
-    if (entry.record && !newCouncil) {
+    if (entry.record) {
       byReference.set(entry.reference, { entry, record: entry.record })
     }
   }
@@ -525,13 +496,9 @@ function allRecords(data) {
  * (`listed: true` in records.yaml), as rows of the dashboard's table: the
  * NRL reference, for review, last modified when the developer submitted
  * it (when it was issued), and when it expires. Only their reference is
- * searched; they have no planning stage or type to filter
- * by. A council with no records yet has none.
+ * searched; they have no planning stage or type to filter by.
  */
 function pendingRecords(data) {
-  if (data && data.officer && data.officer.newCouncil) {
-    return []
-  }
   const store = storeFor(data)
   const recorded = new Set(allEntries(data).map((item) => item.entry.reference))
   return store.commitments
@@ -582,72 +549,17 @@ function findRecord(data, reference, asAdded = false) {
   return recordOf({ entry: found.entry, record }, store)
 }
 
-/**
- * The commitment an NRL reference retrieves: one in records.yaml, the one
- * made in nrf-request-to-use-1 this session, or (when the file has one)
- * the fallback wearing the reference typed. Null when there is none.
- */
-function findCommitmentEntry(data, reference) {
-  const store = loadStore()
-  const listed = store.commitments.find(
-    (entry) => entry.reference === reference
+// A commitment sent to the council with no record yet (`listed: true` in
+// records.yaml), or null
+function pendingEntry(data, reference) {
+  if (findRecord(data, reference)) {
+    return null
+  }
+  return (
+    loadStore().commitments.find(
+      (entry) => entry.listed && entry.reference === reference
+    ) || null
   )
-  if (listed) {
-    return listed
-  }
-  if (data.nrlReference && String(data.nrlReference) === reference) {
-    return requestToUseEntry(data)
-  }
-  if (store.fallback) {
-    const issued = new Date()
-    return {
-      ...store.fallback,
-      reference,
-      issued: store.fallback.issued || isoDate(issued),
-      expires: store.fallback.expires || isoDate(addMonths(issued, 6))
-    }
-  }
-  return null
-}
-
-// The commitment the developer submitted in nrf-request-to-use-1, from the
-// answers that journey left in the session
-function requestToUseEntry(data) {
-  const developer = data.developerDetails || data.yourAddress || {}
-  const account = data.account || {}
-  const certificate = data.certificate || {}
-  const polygon = data.redlineBoundaryPolygon || {}
-  const planningTypes = { full: 'Full planning permission' }
-  return {
-    reference: String(data.nrlReference),
-    developer:
-      account.businessName || developer.fullName || account.fullName || '',
-    fullName: developer.fullName || account.fullName || '',
-    // As the developer's certificate shows it: only for a business or agent
-    businessName: ['agent', 'company'].includes(account.accountType)
-      ? account.organisationName || account.businessName || ''
-      : '',
-    address: [
-      developer.addressLine1,
-      developer.addressLine2,
-      developer.town,
-      developer.postcode
-    ].filter(Boolean),
-    planningType: planningTypes[data.planningType] || data.planningType,
-    units: data.residentialBuildingCount,
-    edp: data.edpName || polygon.intersectingCatchment,
-    levyAmount: data.levyAmount,
-    // A variation of an application that already has a commitment
-    originalReference:
-      data.isVariation === 'Yes' && data.originalCommitted === 'Yes'
-        ? String(data.originalReference || '')
-            .trim()
-            .toUpperCase()
-        : '',
-    issued: certificate.issueDate || new Date(),
-    expires: certificate.expiryDate || addMonths(new Date(), 6),
-    boundary: polygon.coordinates ? { coordinates: polygon.coordinates } : null
-  }
 }
 
 // ------------------------------------------------------- Tables and search
@@ -720,7 +632,7 @@ function sortRecords(records, query) {
 function recordHref(record, journey) {
   const reference = encodeURIComponent(record.reference)
   return record.pending
-    ? `${journey.routes.RETRIEVE_COMMITMENT}?_add=${reference}`
+    ? `${journey.routes.PLANNING_REFERENCE}?_add=${reference}`
     : `${journey.routes.VIEW_RECORD}?ref=${reference}`
 }
 
@@ -1009,12 +921,8 @@ const oneLoginSignIn = {
     const email = String(data.signInEmail || '').trim()
     data.officer = {
       fullName: participantOf(data).fullName || MOCK_OFFICER,
-      email,
-      newCouncil: email.toLowerCase().includes(NEW_COUNCIL)
+      email
     }
-    // journey.yaml sends an officer with no records to "Enter an NRL
-    // reference" rather than the dashboard
-    data.officer.hasRecords = allEntries(data).length > 0
   }
 }
 
@@ -1034,8 +942,7 @@ const RECORD_PAGES = ['view-record', 'reject-commitment', 'certificate']
 // A page opened from the screen wall (`?preview=1`) shows sample answers,
 // but its links and buttons carry on with the session. So when nobody is
 // signed in the officer is, as the participant or the stand-in, with the
-// stand-in's email (another journey's sign in may have left one that
-// would open a council with no records), and a record's page opens the
+// stand-in's email (another journey's sign in may have left one), and a record's page opens the
 // record shown. Clicking on then carries on from the screen rather than
 // at sign in.
 function preview(ctx) {
@@ -1097,127 +1004,6 @@ const signOut = {
   }
 }
 
-// "Retrieve commitment details": NRL-123456 (or just the six digits). One
-// the council already has a record for asks whether it is a planning
-// variation, or reserved matters for an outline application (journey.yaml),
-// rather than adding it again.
-const retrieveCommitment = {
-  // The box shows the reference last typed in it, so Back and "No" (to
-  // correct it) keep it. The menu's "Create a commitment" starts
-  // afresh with ?_new=1, which empties it. In the dashboard's table, the
-  // NRL reference of a commitment with no record yet links here with
-  // ?_add=NRL-123456: it is retrieved as if typed here and the
-  // officer goes straight on to its planning application reference, whose
-  // Back returns to the dashboard.
-  load(ctx) {
-    if (ctx.preview) {
-      return
-    }
-    if (ctx.query._add !== undefined) {
-      const reference = typedReference(ctx.query._add)
-      if (
-        reference &&
-        !findRecord(ctx.data, reference) &&
-        findCommitmentEntry(ctx.data, reference)
-      ) {
-        retrieveCommitment.process(ctx, reference)
-        ctx.data[ctx.page.sessionKey] = reference
-        ctx.data.commitmentFromTable = true
-        return { redirect: ctx.journey.routes.PLANNING_REFERENCE }
-      }
-      return { redirect: ctx.journey.routes.DASHBOARD }
-    }
-    if (ctx.query._new) {
-      ctx.data[ctx.page.sessionKey] = ''
-    }
-  },
-  // With no records there is no dashboard to go back to
-  get(ctx, model) {
-    if (!ctx.preview && !allEntries(ctx.data).length) {
-      model.backLink = null
-    }
-  },
-  validate(ctx) {
-    const { page, body, data } = ctx
-    const typed = String(body[page.field] || '')
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, '')
-    if (!typed) {
-      return { ok: false, error: message(page, 'required') }
-    }
-    const reference = /^\d{6}$/.test(typed) ? `NRL-${typed}` : typed
-    if (!REFERENCE.test(reference)) {
-      return { ok: false, error: message(page, 'format') }
-    }
-    if (!findRecord(data, reference) && !findCommitmentEntry(data, reference)) {
-      return { ok: false, error: message(page, 'notFound') }
-    }
-    return { ok: true, value: reference }
-  },
-  process(ctx, reference) {
-    const { data } = ctx
-    const recorded = findRecord(data, reference)
-    const entry = recorded
-      ? allEntries(data).find((item) => item.entry.reference === reference)
-          .entry
-      : findCommitmentEntry(data, reference)
-    data.commitmentEntry = entry
-    data.commitment = commitmentOf(entry, storeFor(data))
-    data.commitmentRecorded = Boolean(recorded)
-    data.commitmentOutline = Boolean(
-      recorded && recorded.planningType === OUTLINE_TYPE
-    )
-    delete data.planningVariation
-    delete data.planningReservedMatters
-    delete data.amendmentFromRecord
-    delete data.commitmentFromTable
-    if (recorded) {
-      data.record = recorded
-    }
-  }
-}
-
-// "Is this a planning variation?" for a commitment the council already has
-// a record for. No returns to "Enter an NRL reference", which still holds
-// the reference typed so the officer can correct it.
-const planningVariation = {
-  process(ctx, answer) {
-    const { data } = ctx
-    if (answer !== IS_VARIATION) {
-      for (const key of [
-        'commitmentEntry',
-        'commitmentRecorded',
-        'planningVariation'
-      ]) {
-        delete data[key]
-      }
-    }
-  }
-}
-
-// "Are you adding a reserved matters application to this commitment?" for an
-// outline application the council already has a record for. Yes asks the
-// reserved matters questions for the record (journey.yaml); No returns to
-// "Enter an NRL reference", as planningVariation does.
-const planningReservedMatters = {
-  process(ctx, answer) {
-    const { data } = ctx
-    if (answer === IS_RESERVED_MATTERS) {
-      startReservedMatters(data, data.commitmentEntry.reference, false)
-      return
-    }
-    for (const key of [
-      'commitmentEntry',
-      'commitmentRecorded',
-      'commitmentOutline',
-      'planningReservedMatters'
-    ]) {
-      delete data[key]
-    }
-  }
-}
-
 // The new planning application reference for a planning variation: the
 // record takes it, keeps the one it was added with (only the first, if it
 // is varied again) and starts its new application at Applied
@@ -1251,7 +1037,7 @@ const addVariation = {
         )
       : null
     if (!found) {
-      return { redirect: ctx.journey.routes.RETRIEVE_COMMITMENT }
+      return { redirect: ctx.journey.routes.DASHBOARD }
     }
     const { record } = found
     updateRecord(
@@ -1268,10 +1054,7 @@ const addVariation = {
     data.recordReference = entry.reference
     data.lpaFlash = 'variation'
     for (const key of [
-      'commitmentReference',
       'commitmentEntry',
-      'commitmentRecorded',
-      'planningVariation',
       'planningVariationReference',
       'amendmentFromRecord'
     ]) {
@@ -1283,15 +1066,32 @@ const addVariation = {
   }
 }
 
-// The planning application reference: continuing adds the commitment to
-// the council's records, added by the officer now, and the record page
-// says so
+// The planning application reference for a commitment with no record yet,
+// from its NRL reference in the records table (?_add=NRL-123456): any
+// other reference, or one already added, opens the dashboard. Continuing
+// adds the commitment to the council's records, added by the officer now,
+// and the record page says so
 const addRecord = {
+  load(ctx) {
+    const { data } = ctx
+    if (ctx.preview || ctx.query._add === undefined) {
+      return data.commitmentEntry || ctx.preview
+        ? null
+        : { redirect: ctx.journey.routes.DASHBOARD }
+    }
+    const entry = pendingEntry(data, typedReference(ctx.query._add))
+    if (!entry) {
+      return { redirect: ctx.journey.routes.DASHBOARD }
+    }
+    data.commitmentEntry = entry
+    data.commitment = commitmentOf(entry, storeFor(data))
+    delete data.planningReference
+  },
   process(ctx) {
     const { data } = ctx
     const entry = data.commitmentEntry
     if (!entry) {
-      return { redirect: ctx.journey.routes.RETRIEVE_COMMITMENT }
+      return { redirect: ctx.journey.routes.DASHBOARD }
     }
     const officer = officerName(data)
     const email = signedInEmail(data)
@@ -1305,9 +1105,6 @@ const addRecord = {
       history: [{ event: 'added', by: officer, email, at: nowStamp() }]
     }
     data.recordReference = entry.reference
-    if (data.officer) {
-      data.officer.hasRecords = true
-    }
     // A variation the developer made a commitment for says which existing
     // record it is linked with
     const original = entry.originalReference
@@ -1317,13 +1114,7 @@ const addRecord = {
     } else {
       data.lpaFlash = 'added'
     }
-    // "Create a commitment" starts afresh
-    for (const key of [
-      'commitmentReference',
-      'commitmentEntry',
-      'commitmentFromTable',
-      'planningReference'
-    ]) {
+    for (const key of ['commitmentEntry', 'planningReference']) {
       delete data[key]
     }
     return {
@@ -1394,19 +1185,6 @@ function takesReservedMatters(record) {
   )
 }
 
-// An outline application's record the officer has just said Yes to
-// "Are you adding a reserved matters application to this commitment?" for, from
-// "Enter an NRL reference": it takes reserved matters whatever its stage
-function addingReservedMattersTo(data, record) {
-  return Boolean(
-    record &&
-    record.planningType === OUTLINE_TYPE &&
-    data.planningReservedMatters === IS_RESERVED_MATTERS &&
-    data.commitmentEntry &&
-    data.commitmentEntry.reference === record.reference
-  )
-}
-
 // A full planning application not linked with another commitment
 // (a variation the developer made its own commitment for, or the original
 // application's) takes a planning amendment from its record page, unless
@@ -1418,12 +1196,6 @@ function takesAmendment(data, record) {
     record.status.value !== REJECTED_STATUS &&
     !linkedRecords(data, record).length
   )
-}
-
-// Whether a record's Add a reserved matters application button opens the
-// reserved matters questions
-function opensReservedMatters(data, record) {
-  return takesReservedMatters(record) || addingReservedMattersTo(data, record)
 }
 
 // "Appearance, layout and scale"
@@ -1476,15 +1248,12 @@ function sameReference(a, b) {
 }
 
 // The reserved matters questions start afresh for a record, from its page
-// or from "Are you adding a reserved matters application to this developer
-// record?" (whose Back link the first question keeps)
-function startReservedMatters(data, reference, fromRecord) {
+function startReservedMatters(data, reference) {
   for (const key of RESERVED_MATTERS_KEYS) {
     delete data[key]
   }
   data.recordReference = reference
   data.reservedMattersRecord = reference
-  data.reservedMattersFromRecord = fromRecord
 }
 
 // Whether the reserved matters ticked settle the number of units
@@ -1740,8 +1509,7 @@ const viewRecord = {
 
 // The record page's Add a planning amendment button: the record's
 // commitment goes to "Enter the planning application reference for this
-// amendment" as if the officer had retrieved its NRL reference and said it
-// was an amendment. Back returns to the record (journey.yaml), and saving
+// amendment". Back returns to the record (journey.yaml), and saving
 // returns to it with the success banner (addVariation).
 function addAmendment(req, res, journey) {
   const page = journey.byId.get('view-record')
@@ -1763,8 +1531,6 @@ function addAmendment(req, res, journey) {
     )
   }
   data.commitmentEntry = found.entry
-  data.commitmentRecorded = true
-  data.planningVariation = IS_VARIATION
   data.amendmentFromRecord = true
   delete data.planningVariationReference
   return res.redirect(journey.routes.PLANNING_VARIATION_REFERENCE)
@@ -1784,12 +1550,12 @@ function addReservedMatters(req, res, journey) {
   if (redirect) {
     return res.redirect(redirect.redirect)
   }
-  if (!opensReservedMatters(data, data.record)) {
+  if (!takesReservedMatters(data.record)) {
     return res.redirect(
       `${journey.routes.VIEW_RECORD}?ref=${encodeURIComponent(data.record.reference)}`
     )
   }
-  startReservedMatters(data, data.record.reference, true)
+  startReservedMatters(data, data.record.reference)
   return res.redirect(journey.routes.RESERVED_MATTERS_REFERENCE)
 }
 
@@ -1835,11 +1601,7 @@ const reservedMattersCheckAnswers = {
     if (needsUnits(matters)) {
       added.units = data.reservedMattersUnits
     }
-    for (const key of [
-      'reservedMattersRecord',
-      'reservedMattersFromRecord',
-      ...RESERVED_MATTERS_KEYS
-    ]) {
+    for (const key of ['reservedMattersRecord', ...RESERVED_MATTERS_KEYS]) {
       delete data[key]
     }
     if (!found) {
@@ -1853,16 +1615,6 @@ const reservedMattersCheckAnswers = {
     )
     // The dashboard says the commitment was updated, with a link back to it
     data.recordReference = reference
-    // From "Enter an NRL reference": "Create a commitment" starts afresh
-    for (const key of [
-      'commitmentReference',
-      'commitmentEntry',
-      'commitmentRecorded',
-      'commitmentOutline',
-      'planningReservedMatters'
-    ]) {
-      delete data[key]
-    }
   }
 }
 
@@ -2008,15 +1760,11 @@ function fillTable(ctx, model, path, store, all, query) {
   )
 }
 
-// A council with no records yet adds its first one instead
 // A search for an NRL reference the table has opens it straight away, as
 // its link in the table would
 function loadRecords(ctx) {
   if (ctx.preview) {
     return
-  }
-  if (!allEntries(ctx.data).length) {
-    return { redirect: ctx.journey.routes.RETRIEVE_COMMITMENT }
   }
   const reference = typedReference(ctx.query._q)
   const found =
@@ -2155,11 +1903,8 @@ const records = {
 module.exports = {
   'one-login-email': signOut,
   'one-login-password': oneLoginSignIn,
-  'retrieve-commitment': retrieveCommitment,
   'planning-reference': addRecord,
-  'planning-variation': planningVariation,
   'planning-variation-reference': addVariation,
-  'planning-reserved-matters': planningReservedMatters,
   'view-record': viewRecord,
   'reject-commitment': rejectCommitment,
   'decision-check-answers': decisionCheckAnswers,
@@ -2177,7 +1922,6 @@ module.exports = {
   allRecords,
   tableRecords,
   findRecord,
-  findCommitmentEntry,
   linkedRecords,
   commitmentOf,
   councilOf,

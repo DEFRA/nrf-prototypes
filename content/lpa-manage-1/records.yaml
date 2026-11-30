@@ -36,22 +36,17 @@
 #                 sized for its commitment's homes at about 30 to 45 a
 #                 hectare. All sit inside the Norfolk EDP and clear of its
 #                 excluded areas
-#   commitments   what developers have submitted, found by NRL reference on
-#                 "Retrieve commitment details". Dates are YYYY-MM-DD.
+#   commitments   what developers have submitted. Dates are YYYY-MM-DD.
 #                 A commitment the developer made for a planning variation
 #                 names the original application's commitment as
 #                 `originalReference`: the two records link to each other.
 #                 A commitment with a `record:` is already in the council's
-#                 records (the dashboard and table show it, and retrieving
-#                 it again says so); one without is waiting to be added.
-#                 One without a record that has `listed: true` was sent to
-#                 the council: the dashboard's table shows it for review,
-#                 its NRL reference linking to adding its planning
-#                 application reference, until the officer does. Its
-#                 `issued` date is its Last modified there
-#   fallback      the commitment any other well-formed NRL reference
-#                 retrieves (it takes the reference typed). Delete this
-#                 block to make an unknown reference an error instead
+#                 records (the dashboard and table show it). One without
+#                 that has `listed: true` was sent to the council: the
+#                 dashboard's table shows it for review, its NRL reference
+#                 linking to adding its planning application reference,
+#                 until the officer does. Its `issued` date is its Last
+#                 modified there
 #
 # A record:
 #   planningReference  the planning application it belongs to
@@ -141,22 +136,6 @@ boundaries:
     - [1.104662, 52.575947]
     - [1.104472, 52.575997]
     - [1.103847, 52.574914]
-  wymondham-applegarth:
-    - [1.102083, 52.574736]
-    - [1.102895, 52.574089]
-    - [1.103518, 52.573331]
-    - [1.104075, 52.573548]
-    - [1.106190, 52.573031]
-    - [1.106382, 52.573163]
-    - [1.106437, 52.573276]
-    - [1.106442, 52.573357]
-    - [1.106772, 52.573712]
-    - [1.106781, 52.573800]
-    - [1.106850, 52.573891]
-    - [1.105627, 52.574219]
-    - [1.102299, 52.575013]
-    - [1.102214, 52.574902]
-    - [1.102216, 52.574804]
   wymondham-chestnut-drive:
     - [1.102818, 52.562697]
     - [1.104320, 52.562528]
@@ -234,39 +213,12 @@ boundaries:
     - [1.197331, 52.679037]
     - [1.197052, 52.678729]
     - [1.196782, 52.678793]
-  reepham-furze-lane:
-    - [1.121438, 52.757251]
-    - [1.121297, 52.757260]
-    - [1.121264, 52.757293]
-    - [1.121355, 52.757319]
-    - [1.121379, 52.757349]
-    - [1.121328, 52.757539]
-    - [1.121130, 52.757651]
-    - [1.122403, 52.758552]
-    - [1.123058, 52.758763]
-    - [1.124336, 52.758149]
-    - [1.124336, 52.758096]
-    - [1.123144, 52.757773]
-    - [1.121806, 52.757339]
-  aylsham-the-meadows:
-    - [1.251918, 52.800398]
-    - [1.252107, 52.799614]
-    - [1.252162, 52.799565]
-    - [1.252612, 52.799493]
-    - [1.252671, 52.799594]
-    - [1.252771, 52.799568]
-    - [1.253199, 52.800140]
   aylsham-holman-road:
     - [1.239232, 52.795893]
     - [1.240575, 52.795784]
     - [1.240736, 52.796747]
     - [1.239438, 52.796927]
     - [1.239288, 52.796421]
-  dereham-magpie-court:
-    - [0.940875, 52.686781]
-    - [0.941015, 52.686342]
-    - [0.941626, 52.686391]
-    - [0.941631, 52.686880]
   dereham-rowan-drive:
     - [0.954675, 52.675592]
     - [0.956122, 52.673845]
@@ -351,7 +303,9 @@ boundaries:
     - [1.237213, 52.702637]
 
 commitments:
-  # ------------------------------------------------ Waiting to be added
+  # ---------------------------------------------- Screen wall sample
+  # The commitment the screen wall shows being added (journey.yaml's
+  # `preview:`). Not sent to the council, so not in the table
   - reference: NRL-123456
     fullName: Sarah Whitlock
     developer: ACME Developments
@@ -364,45 +318,9 @@ commitments:
     expires: 2027-03-05
     boundary: wymondham-frogshall-lane
 
-  - reference: NRL-234567
-    fullName: Gareth Pryce
-    developer: Hollow Lane Builders
-    address: [Hollow Lane Yard, Scarfolk, SC3 9LH]
-    planningType: Outline planning permission
-    units: 45
-    edp: *edp
-    levyAmount: 'X,XXX'
-    issued: 2026-09-12
-    expires: 2027-03-12
-    boundary: reepham-furze-lane
-
-  - reference: NRL-345678
-    fullName: Priya Nair
-    developer: Greenacre Living
-    address: [Greenacre House, 4 Market Street, Scarfolk, SC2 1GL]
-    planningType: Reserved matters
-    units: 18
-    edp: *edp
-    levyAmount: 'X,XXX'
-    issued: 2026-09-18
-    expires: 2027-03-18
-    boundary: aylsham-the-meadows
-
-  - reference: NRL-456789
-    fullName: Tom Ashworth
-    developer: Mere Farm Homes
-    address: [Mere Farm, Scarfolk Road, Scarfolk, SC5 2MF]
-    planningType: Full planning permission
-    units: 8
-    edp: *edp
-    levyAmount: 'X,XXX'
-    issued: 2026-09-21
-    expires: 2027-03-21
-    boundary: dereham-magpie-court
-
-  # A variation of NRL-101305's planning application, waiting to be added
-  # and in the dashboard's table: adding it links the two records
-  # (NRL-101305 has no other links)
+  # ------------ Sent to the council, in the table without a record yet
+  # A variation of NRL-101305's planning application: adding it links the
+  # two records (NRL-101305 has no other links)
   - reference: NRL-678901
     fullName: David Okafor
     developer: Bure Valley Homes
@@ -417,7 +335,6 @@ commitments:
     originalReference: NRL-101305
     listed: true
 
-  # ------------ Sent to the council, in the table without a record yet
   - reference: NRL-200101
     fullName: Rachel Lyons
     developer: Oakfield Homes
@@ -781,14 +698,3 @@ commitments:
           status: rejected
           by: Aisha Khan
           at: 2026-01-30T14:20
-
-fallback:
-  fullName: Trevor Barker
-  developer: Scarfolk Homes Ltd
-  address: [Unit 7, Kettle Hill Business Park, Scarfolk, SC4 7KH]
-  planningType: Full planning permission
-  units: 100
-  edp: *edp
-  levyAmount: 'X,XXX'
-  # Issued today, expiring six months later
-  boundary: wymondham-applegarth
