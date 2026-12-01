@@ -14,6 +14,10 @@
  * Here a session is written to a temporary file and renamed over the old
  * one, so a reader only ever sees a whole file, and saving deletes only
  * expired sessions. Everything else is the kit's own store.
+ *
+ * Since kit 13.20.6 the store keeps every string base64 encoded, so session
+ * data cannot be tampered with through crafted values, and its `get` decodes
+ * them; `escapeString` and `unescapeString` mirror its private helpers.
  */
 
 const fs = require('fs/promises')
@@ -21,6 +25,20 @@ const path = require('path')
 const FileStore = require('govuk-prototype-kit/lib/session-file-store')
 
 const noop = () => {}
+
+function escapeString(key, value) {
+  if (typeof value === 'string') {
+    return Buffer.from(value).toString('base64')
+  }
+  return value
+}
+
+function unescapeString(key, value) {
+  if (typeof value === 'string') {
+    return Buffer.from(value, 'base64').toString()
+  }
+  return value
+}
 
 function isExpired(session) {
   const expires = session && session.cookie && session.cookie.expires
@@ -40,7 +58,10 @@ async function removeExpired(dir) {
       .map(async (file) => {
         const filename = path.join(dir, file)
         try {
-          const session = JSON.parse(await fs.readFile(filename, 'utf8'))
+          const session = JSON.parse(
+            await fs.readFile(filename, 'utf8'),
+            unescapeString
+          )
           if (isExpired(session)) {
             await fs.rm(filename, { force: true })
           }
@@ -63,7 +84,7 @@ FileStore.prototype.set = async function set(
     const temporary = `${filename}.${process.pid}.${Date.now()}.${Math.random()
       .toString(36)
       .slice(2)}.tmp`
-    await fs.writeFile(temporary, JSON.stringify(session))
+    await fs.writeFile(temporary, JSON.stringify(session, escapeString))
     await fs.rename(temporary, filename)
     callback()
   } catch (error) {

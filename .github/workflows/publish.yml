@@ -33,7 +33,9 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+        run: npm ci --force
 
       # Tags each new `handoff: <date>` in content/*/journey.yaml as
       # handoff/<journey>/<date>, so the copy as handed over stays linkable

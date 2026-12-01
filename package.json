@@ -38,7 +38,7 @@
     "dotenv": "17.2.1",
     "geojson-vt": "4.0.3",
     "govuk-frontend": "6.6.0",
-    "govuk-prototype-kit": "13.20.5",
+    "govuk-prototype-kit": "13.20.6",
     "js-yaml": "4.3.2",
     "markdown-it": "14.3.3",
     "markdown-it-container": "4.0.0",

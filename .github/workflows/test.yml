@@ -25,7 +25,9 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+        run: npm ci --force
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium

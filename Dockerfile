@@ -8,6 +8,10 @@ LABEL uk.gov.defra.ffc.parent-image=defradigital/node-development:${PARENT_VERSI
 ARG PORT
 ENV PORT=${PORT}
 
+# Kit 13.20.6's shrinkwrap pulls its own dev tooling (cypress) into
+# node_modules; skip cypress's ~600 MB binary download, which the kit never runs
+ENV CYPRESS_INSTALL_BINARY=0
+
 COPY --chown=node:node package*.json ./
 RUN npm install
 COPY --chown=node:node ./app ./app
@@ -29,6 +33,7 @@ USER node
 # CDP takes care of https in the nginx layer, so we don't need to force https in the app
 ENV USE_HTTPS=false
 ENV NODE_ENV=production
+ENV CYPRESS_INSTALL_BINARY=0
 
 COPY --from=development /home/node/package*.json ./
 COPY --from=development /home/node/app ./app/
@@ -43,7 +48,10 @@ RUN if [ ! -d "./tileserver/data/mbtiles" ] || [ -z "$(ls -A ./tileserver/data/m
   exit 1; \
 fi
 
-RUN npm ci --omit=dev
+# --force: kit 13.20.6's shrinkwrap lists its dev tooling, and npm drops the
+# dev flag when it copies those into package-lock.json, so a plain `npm ci`
+# fails with EBADPLATFORM on typescript's per-platform binaries
+RUN npm ci --omit=dev --force
 
 ARG PORT
 ENV PORT=${PORT}
