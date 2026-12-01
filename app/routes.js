@@ -24,6 +24,7 @@ const osBaseMapRoutes = require('./routes/os-base-map.js')
 const toolsRoutes = require('./routes/tools.js')
 const handoffsRoutes = require('./routes/handoffs.js')
 const researchRoutes = require('./routes/research.js')
+const muralRoutes = require('./routes/mural.js')
 
 // The footer's "Turn errors off/on" link reloads the current page with
 // ?errors=false or ?errors=true (see layouts/main.html). The participant
@@ -49,6 +50,7 @@ router.use('/', vtsMapRoutes)
 router.use('/', indexRoutes)
 router.use('/', applications2Routes) // Has no views directory, so not in the registry
 router.use('/', toolsRoutes) // Journey flow diagrams and screen walls
+router.use('/', muralRoutes) // Local-only Mural sign-in for drawing flows
 
 const mounted = []
 
