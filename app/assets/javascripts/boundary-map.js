@@ -12,12 +12,22 @@
   app/routes/os-base-map.js proxy, so it needs an OS key on the server (the
   script tag carries data-has-os-key); without one the keyless OpenFreeMap
   Positron style, the nearest street map in greys, stands in.
+
+  Inside an element with data-boundary-map-controls (the LPA record page)
+  the map can be moved about: zoom, the map styles the quote
+  maps offer (shared-helpers/styles.js, Black and white still first) and a
+  Reset view button that fits the boundary again.
 */
 ;(function () {
   var script = document.currentScript
   var hasOsKey = Boolean(
     script && script.getAttribute('data-has-os-key') === 'true'
   )
+  var hasAerial = Boolean(
+    script && script.getAttribute('data-has-aerial') === 'true'
+  )
+  var STYLES_MODULE =
+    '/public/javascripts/interactive-map/shared-helpers/styles.js'
   var PLANNING_STYLE = {
     id: 'black-and-white',
     label: 'Black and white',
@@ -37,6 +47,10 @@
     backgroundColor: '#ffffff',
     showAttributionOnMobile: true
   }
+  // Rotate anticlockwise, on the Reset view button
+  var RESET_ICON =
+    '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>' +
+    '<path d="M3 3v5h5"/>'
   // The red line as the production draw tool draws it, a little heavier so
   // it reads at this size
   var BOUNDARY_COLOUR = '#d4351c'
@@ -74,7 +88,33 @@
     return [west, south, east, north]
   }
 
-  function fitBoundary(map, canvas, bounds) {
+  // The quote maps' styles with Black and white moved to the front, so the
+  // map opens as before. Without an OS key the keyless styles follow
+  // Positron, given the Black and white thumbnail it looks like.
+  function stylesWithControls() {
+    return import(STYLES_MODULE).then(function (module) {
+      var styles = module.getMapStyles({
+        hasOsKey: hasOsKey,
+        hasAerial: hasAerial,
+        production: true
+      })
+      var first = hasOsKey
+        ? styles.filter(function (style) {
+            return style.id === PLANNING_STYLE.id
+          })[0]
+        : Object.assign({}, KEYLESS_STYLE, {
+            label: 'Light',
+            thumbnail: '/public/data/vts/thumbnails/black-and-white.jpg'
+          })
+      return [first].concat(
+        styles.filter(function (style) {
+          return style.id !== first.id
+        })
+      )
+    })
+  }
+
+  function fitBoundary(map, canvas, bounds, animate) {
     var padding = Math.round(
       Math.min(canvas.clientWidth, canvas.clientHeight) * FIT_PADDING_RATIO
     )
@@ -83,7 +123,7 @@
         [bounds[0], bounds[1]],
         [bounds[2], bounds[3]]
       ],
-      { padding: padding, maxZoom: FIT_MAX_ZOOM, animate: false }
+      { padding: padding, maxZoom: FIT_MAX_ZOOM, animate: Boolean(animate) }
     )
   }
 
@@ -92,6 +132,27 @@
     if (!defra || !defra.InteractiveMap || !defra.maplibreProvider) {
       return
     }
+    if (
+      figure.closest('[data-boundary-map-controls]') &&
+      typeof defra.mapStylesPlugin === 'function'
+    ) {
+      stylesWithControls().then(
+        function (styles) {
+          figure.classList.add('app-boundary-map--controls')
+          renderMap(figure, styles)
+        },
+        function () {
+          renderMap(figure, null)
+        }
+      )
+    } else {
+      renderMap(figure, null)
+    }
+  }
+
+  // `styles` (the map styles to choose from) turns the controls on
+  function renderMap(figure, styles) {
+    var defra = window.defra
     var ring
     try {
       ring = JSON.parse(figure.getAttribute('data-coordinates'))
@@ -147,6 +208,9 @@
     if (typeof defra.scaleBarPlugin === 'function') {
       plugins.push(defra.scaleBarPlugin({ units: 'metric' }))
     }
+    if (styles) {
+      plugins.push(defra.mapStylesPlugin({ mapStyles: styles }))
+    }
 
     var bounds = boundsOf(ring)
     try {
@@ -154,19 +218,43 @@
         behaviour: 'inline',
         mapProvider: defra.maplibreProvider(),
         mapLabel: 'Red line boundary of the development',
-        mapStyle: hasOsKey ? PLANNING_STYLE : KEYLESS_STYLE,
+        mapStyle: styles
+          ? styles[0]
+          : hasOsKey
+            ? PLANNING_STYLE
+            : KEYLESS_STYLE,
         bounds: bounds,
         containerHeight: '100%',
         urlPosition: 'none',
-        // A picture, not something to move about: no control buttons
-        enableMapControls: false,
-        enableZoomControls: false,
+        // Without controls a picture, not something to move about: no
+        // control buttons
+        enableMapControls: Boolean(styles),
+        enableZoomControls: Boolean(styles),
         transformRequest: transformRequest,
         plugins: plugins
       })
+      // The boundary is the only dataset, so no Layers button (as on the
+      // quote's uploaded boundary preview)
+      if (styles) {
+        map.on('datasets:ready', function () {
+          map.toggleButtonState('datasetsLayers', 'hidden', true)
+        })
+      }
       map.on('map:ready', function (event) {
         if (event && event.map && typeof event.map.fitBounds === 'function') {
           fitBoundary(event.map, canvas, bounds)
+          if (styles) {
+            map.addButton('resetView', {
+              label: 'Reset view',
+              iconSvgContent: RESET_ICON,
+              mobile: { slot: 'top-left' },
+              tablet: { slot: 'top-left' },
+              desktop: { slot: 'top-left' },
+              onClick: function () {
+                fitBoundary(event.map, canvas, bounds, true)
+              }
+            })
+          }
         }
         // The SVG is not an HTML element, so it has no `hidden` property:
         // the attribute (and the stylesheet) hide it

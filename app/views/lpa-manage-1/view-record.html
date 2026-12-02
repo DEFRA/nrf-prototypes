@@ -56,9 +56,11 @@
   <div class="govuk-grid-column-two-thirds-from-desktop">
 
     {% for group in content.rowGroups %}
-      {# The red line boundary sits between the commitment and planning details #}
+      {# The red line boundary sits between the commitment and planning details,
+         as wide as them, with zoom, map styles and a reset view button
+         (data-boundary-map-controls, see boundary-map.js) #}
       {% if loop.last %}
-        <div class="app-staff-record__map">
+        <div class="app-staff-record__map" data-boundary-map-controls>
           {{ content.html | safe }}
         </div>
       {% endif %}

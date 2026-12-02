@@ -707,9 +707,15 @@ $app-staff-card-edge: 4px;
   margin-left: govuk-spacing(2);
 }
 
+// As wide as the summary lists around it
 .app-staff-record__map {
-  max-width: 720px;
   margin-bottom: govuk-spacing(8);
+
+  .app-boundary-map {
+    max-width: none;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
 }
 
 // ------------------------------------------------------------ Timeline

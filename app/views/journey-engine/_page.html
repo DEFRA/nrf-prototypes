@@ -40,6 +40,7 @@ inline SVG drawn by the engine stays.
 <link href="{{ interactiveMapAssets }}/dist/css/index.css" rel="stylesheet">
 <link href="{{ interactiveMapAssets }}/plugins/datasets/dist/css/index.css" rel="stylesheet">
 <link href="{{ interactiveMapAssets }}/plugins/beta/scale-bar/dist/css/index.css" rel="stylesheet">
+<link href="{{ interactiveMapAssets }}/plugins/beta/map-styles/dist/css/index.css" rel="stylesheet">
 {% endif %}
 {% endblock %}
 
@@ -140,7 +141,8 @@ inline SVG drawn by the engine stays.
 <script src="{{ interactiveMapAssets }}/providers/maplibre/dist/umd/index.js"></script>
 <script src="{{ interactiveMapAssets }}/plugins/datasets/dist/umd/index.js"></script>
 <script src="{{ interactiveMapAssets }}/plugins/beta/scale-bar/dist/umd/index.js"></script>
-<script src="/public/javascripts/boundary-map.js" data-has-os-key="{{ 'true' if hasOsKey else 'false' }}"></script>
+<script src="{{ interactiveMapAssets }}/plugins/beta/map-styles/dist/umd/index.js"></script>
+<script src="/public/javascripts/boundary-map.js" data-has-os-key="{{ 'true' if hasOsKey else 'false' }}" data-has-aerial="{{ 'true' if hasAerial else 'false' }}"></script>
 {% endif %}
 {% if page.layout == 'staff' %}
 <script src="/public/javascripts/staff-header.js"></script>

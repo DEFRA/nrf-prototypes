@@ -75,9 +75,14 @@
     height: 100%;
   }
 
-  // A read-only picture: no panning or zooming
+  // A read-only picture: no panning or zooming, unless the page asks for
+  // the map's controls (boundary-map.js)
   &__canvas {
     pointer-events: none;
+  }
+
+  &--controls &__canvas {
+    pointer-events: auto;
   }
 
   // The SVG gives way once the map is drawn (boundary-map.js)
