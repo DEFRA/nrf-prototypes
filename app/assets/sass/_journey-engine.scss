@@ -85,6 +85,29 @@
     pointer-events: auto;
   }
 
+  // Over the map, under its buttons, while hovering a map that has not
+  // been selected: the scroll wheel zooms only once it has (boundary-map.js)
+  &__select-hint {
+    display: none;
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    padding: govuk-spacing(4);
+    background: rgba(11, 12, 12, 0.6);
+    color: govuk-colour('white');
+    text-align: center;
+    pointer-events: none;
+    @include govuk-font($size: 24, $weight: bold);
+  }
+
+  @media (hover: hover) {
+    &:hover:not(.app-boundary-map--selected) .app-boundary-map__select-hint {
+      display: flex;
+    }
+  }
+
   // The SVG gives way once the map is drawn (boundary-map.js)
   &__svg[hidden],
   &__canvas[hidden] {

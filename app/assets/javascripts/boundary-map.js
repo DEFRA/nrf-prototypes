@@ -16,7 +16,9 @@
   Inside an element with data-boundary-map-controls (the LPA record page)
   the map can be moved about: zoom, the map styles the quote
   maps offer (shared-helpers/styles.js, Black and white still first) and a
-  Reset view button that fits the boundary again.
+  Reset view button that fits the boundary again. Scrolling over it scrolls
+  the page until someone selects the map: hovering darkens it and says so,
+  and the scroll wheel zooms from a click on it until the pointer leaves.
 */
 ;(function () {
   var script = document.currentScript
@@ -47,6 +49,8 @@
     backgroundColor: '#ffffff',
     showAttributionOnMobile: true
   }
+  // Over the map on hover until it has been selected
+  var SELECT_HINT = 'Select the map to zoom'
   // Rotate anticlockwise, on the Reset view button
   var RESET_ICON =
     '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>' +
@@ -150,6 +154,36 @@
     }
   }
 
+  // The scroll wheel zooms only once the map has been selected, so a page
+  // scrolled with the pointer over it carries on scrolling. Until then
+  // hovering darkens the map (not its buttons) and says how.
+  function zoomOnSelect(figure, maplibreMap) {
+    if (!maplibreMap.scrollZoom || !maplibreMap.getContainer) {
+      return
+    }
+    var hint = document.createElement('div')
+    hint.className = 'app-boundary-map__select-hint'
+    hint.setAttribute('aria-hidden', 'true')
+    hint.textContent = SELECT_HINT
+    maplibreMap.getContainer().appendChild(hint)
+
+    function select(selected) {
+      if (selected) {
+        maplibreMap.scrollZoom.enable()
+      } else {
+        maplibreMap.scrollZoom.disable()
+      }
+      figure.classList.toggle('app-boundary-map--selected', selected)
+    }
+    select(false)
+    figure.addEventListener('pointerdown', function () {
+      select(true)
+    })
+    figure.addEventListener('mouseleave', function () {
+      select(false)
+    })
+  }
+
   // `styles` (the map styles to choose from) turns the controls on
   function renderMap(figure, styles) {
     var defra = window.defra
@@ -244,6 +278,7 @@
         if (event && event.map && typeof event.map.fitBounds === 'function') {
           fitBoundary(event.map, canvas, bounds)
           if (styles) {
+            zoomOnSelect(figure, event.map)
             map.addButton('resetView', {
               label: 'Reset view',
               iconSvgContent: RESET_ICON,
