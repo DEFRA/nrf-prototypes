@@ -3,6 +3,8 @@ const { copyOf } = require('./helpers/journey')
 const {
   loadStore,
   tableRecords,
+  commitmentOf,
+  councilOf,
   MOCK_OFFICER,
   RECORDS_PER_PAGE
 } = require('../../app/lib/lpa-manage-1/hooks')
@@ -34,7 +36,8 @@ const {
   heading,
   expectError,
   expectOnPage,
-  pageOf
+  pageOf,
+  error
 } = copyOf('lpa-manage-1')
 
 const store = loadStore()
@@ -44,6 +47,15 @@ const waiting = store.commitments.find(
   (entry) => entry.listed && !entry.record && !entry.originalReference
 )
 const recorded = store.commitments.find((entry) => entry.record)
+// One sent to the council that has already expired (records.yaml keeps it
+// two weeks past its expiry), as the pages show it
+const expired = store.commitments.find(
+  (entry) => entry.listed && !entry.record && entry.expires < new Date()
+)
+const expiredCommitment = commitmentOf(expired, {
+  ...store,
+  council: councilOf({})
+})
 
 // Signing in lands on the dashboard
 // Answers the reserved matters questions from the first, and saves them
@@ -991,6 +1003,71 @@ test.describe('lpa-manage-1: manage commitments', () => {
       await page.goto(`${base}/planning-reference?_add=${reference}`)
       await expectHeading(page, 'dashboard')
     }
+  })
+
+  test('an expired commitment received after it expired is rejected', async ({
+    page
+  }) => {
+    const question = 'received-before-expiry'
+    await signIn(page)
+    // Searching for its NRL reference opens the question, not the planning
+    // reference
+    await page.goto(`${base}/records?_q=${expired.reference}`)
+    await expectHeading(page, question, { commitment: expiredCommitment })
+
+    await submit(page, question)
+    await expect(page.locator('.govuk-error-summary')).toContainText(
+      error(question).replace('{expiry}', expiredCommitment.expires)
+    )
+
+    // No warns that it will be rejected, and Continue rejects it
+    const warning = page.getByText(text(question, 'rejectWarning'))
+    await expect(warning).toBeHidden()
+    await answer(page, question, 'no')
+    await expect(warning).toBeVisible()
+    await submit(page, question)
+    await expectHeading(page, 'dashboard')
+
+    await page.goto(`${base}/view-record?ref=${expired.reference}`)
+    await expect(page.locator('h1 .govuk-tag')).toHaveText(
+      store.statuses.rejected.label
+    )
+    await expect(page.locator('.app-timeline')).toContainText(
+      text(question, 'rejectReason')
+    )
+    // The council never saw its details: the record shows only its
+    // history and the warning, with no certificate to open
+    await expect(page.locator('.govuk-summary-list')).toHaveCount(0)
+    await expect(page.locator('.app-boundary-map')).toHaveCount(0)
+    await expect(page.locator('main')).toContainText(
+      text('view-record', 'rejectedFinal')
+    )
+    await page.goto(`${base}/certificate?ref=${expired.reference}`)
+    await expect(page).toHaveURL(`${base}/view-record?ref=${expired.reference}`)
+    // and the table dashes them out
+    await page.goto(`${base}/records?_status=rejected`)
+    const row = page
+      .locator('.app-staff-table tbody tr')
+      .filter({ hasText: expired.reference })
+    await expect(row).not.toContainText(expired.developer)
+    await expect(row.locator('td').filter({ hasText: '—' })).toHaveCount(4)
+  })
+
+  test('an expired commitment received before it expired is added as usual', async ({
+    page
+  }) => {
+    const question = 'received-before-expiry'
+    await signIn(page)
+    await page.goto(`${base}/records?_q=${expired.reference}`)
+    await answer(page, question, 'yes')
+    await submit(page, question)
+    await expectHeading(page, 'planning-reference')
+    await fillAnswer(page, 'planning-reference', '26/00031/FUL')
+    await submit(page, 'planning-reference')
+    await expect(page).toHaveURL(`${base}/view-record?ref=${expired.reference}`)
+    await expect(page.locator('h1 .govuk-tag')).toHaveText(
+      store.statuses['in-review'].label
+    )
   })
 
   test('the footer’s Reset all commitments forgets the session’s changes', async ({

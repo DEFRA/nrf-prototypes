@@ -36,7 +36,9 @@
 #                 sized for its commitment's homes at about 30 to 45 a
 #                 hectare. All sit inside the Norfolk EDP and clear of its
 #                 excluded areas
-#   commitments   what developers have submitted. Dates are YYYY-MM-DD.
+#   commitments   what developers have submitted. Dates are YYYY-MM-DD,
+#                 or `N days ago` for one that keeps its distance from
+#                 today (a commitment always just expired, say).
 #                 A commitment the developer made for a planning variation
 #                 names the original application's commitment as
 #                 `originalReference`: the two records link to each other.
@@ -46,10 +48,17 @@
 #                 dashboard's table shows it for review, its NRL reference
 #                 linking to adding its planning application reference,
 #                 until the officer does. Its `issued` date is its Last
-#                 modified there
+#                 modified there. One already expired asks the officer
+#                 whether its planning application arrived before then
+#                 first, and is rejected when it did not
 #
 # A record:
 #   planningReference  the planning application it belongs to
+#   receivedAfterExpiry  true for a commitment rejected because its
+#                      planning application arrived after it expired:
+#                      the council never sees its details, so the table
+#                      dashes them out and the record page shows only its
+#                      history
 #   originalPlanningReference  for a planning variation, the planning
 #                      application the record was added with
 #   planningStage      one of the planningStages below (the table's column
@@ -359,6 +368,22 @@ commitments:
     issued: 2026-09-25
     expires: 2027-03-25
     boundary: horsford-pyehurn-lane
+    listed: true
+
+  # Expired two weeks ago, whatever today is: adding its planning
+  # application reference asks first whether the application arrived
+  # before it expired, and rejects it when it did not
+  - reference: NRL-176254
+    fullName: Gemma Pryce
+    developer: Tasvale Homes
+    address: [Tasvale House, 3 Church Lane, Scarfolk, SC9 6TH]
+    planningType: Full planning permission
+    units: 110
+    edp: *edp
+    levyAmount: 'X,XXX'
+    issued: 196 days ago
+    expires: 14 days ago
+    boundary: wymondham-frogshall-lane
     listed: true
 
   # --------------------------------------- Already in the council's records

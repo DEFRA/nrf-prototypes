@@ -89,6 +89,15 @@ const RESERVED_MATTERS_KEYS = [
   'reservedMattersUnits',
   'reservedMattersDescription'
 ]
+// Adding a commitment that has already expired asks first whether its
+// planning application arrived before then; when it did not, the
+// commitment is rejected (`receivedAfterExpiry` on the record) and the
+// council never sees its details: the table dashes them out and the
+// record page shows only its history. The answer, as the engine and the
+// kit keep it
+const RECEIVED_FIELD = 'received-before-expiry'
+const RECEIVED_LATE = 'no'
+const RECEIVED_KEYS = ['receivedBeforeExpiry', RECEIVED_FIELD]
 // The matters that settle how many units there are
 const UNIT_MATTERS = ['layout', 'scale']
 // Choosing Granted asks for the planning decision details first; the
@@ -113,9 +122,36 @@ const POSTCODE = /^[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}$/i
 
 let cached = null
 
+// Today in London as YYYY-MM-DD
+function todayStamp() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' })
+    .format(new Date())
+    .slice(0, 10)
+}
+
+// A commitment's `issued` or `expires` written as `14 days ago`: midnight
+// UTC that many days before today, as YAML reads a YYYY-MM-DD date
+function relativeDate(value, today) {
+  const match = /^(\d+) days? ago$/.exec(String(value).trim())
+  if (!match) {
+    return value
+  }
+  const date = new Date(`${today}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - Number(match[1]))
+  return date
+}
+
+function withRelativeDates(entry, today) {
+  return {
+    ...entry,
+    issued: relativeDate(entry.issued, today),
+    expires: relativeDate(entry.expires, today)
+  }
+}
+
 /**
  * records.yaml, re-read whenever it changes so edits show on the next page
- * load without a restart
+ * load without a restart, and each day so its `N days ago` dates move on
  */
 function loadStore() {
   let mtime = 0
@@ -132,10 +168,12 @@ function loadStore() {
       commitments: []
     }
   }
-  if (!cached || cached.mtime !== mtime) {
+  const today = todayStamp()
+  if (!cached || cached.mtime !== mtime || cached.today !== today) {
     const raw = yaml.load(fs.readFileSync(RECORDS_FILE, 'utf8')) || {}
     cached = {
       mtime,
+      today,
       store: {
         statuses: raw.statuses || {},
         planningStages: raw.planningStages || {},
@@ -143,7 +181,9 @@ function loadStore() {
         planningTypes: raw.planningTypes || {},
         boundaries: raw.boundaries || {},
         officers: raw.officers || {},
-        commitments: raw.commitments || []
+        commitments: (raw.commitments || []).map((entry) =>
+          withRelativeDates(entry, today)
+        )
       }
     }
   }
@@ -395,9 +435,13 @@ function recordOf({ entry, record }, store, today = new Date()) {
   const reviews = history.filter((event) => event.event === 'status')
   const lastReview = reviews[reviews.length - 1]
   const expires = toDate(entry.expires)
+  // Rejected on arrival: nothing of the commitment shows but its
+  // reference, dates and status
+  const withheld = Boolean(record.receivedAfterExpiry)
   return {
     reference: entry.reference,
-    developer: entry.developer,
+    withheld,
+    developer: withheld ? '' : entry.developer,
     planningReference: record.planningReference,
     // A planning variation: one added here keeps the planning reference
     // the record was added with; one the developer made names the original
@@ -407,7 +451,9 @@ function recordOf({ entry, record }, store, today = new Date()) {
     ),
     originalReference: entry.originalReference || '',
     originalPlanningReference: record.originalPlanningReference || '',
-    planningStage: planningStageOf(record.planningStage || ADDED_STAGE, store),
+    planningStage: withheld
+      ? { value: '', label: '' }
+      : planningStageOf(record.planningStage || ADDED_STAGE, store),
     // The details given with Granted (decision-check-answers); a canned
     // one in records.yaml words its planning type in `planningType`
     planningDecision: record.planningDecision
@@ -426,7 +472,9 @@ function recordOf({ entry, record }, store, today = new Date()) {
       description: item.description || ''
     })),
     planningType: entry.planningType,
-    planningTypeShort: planningTypeShort(entry.planningType, store),
+    planningTypeShort: withheld
+      ? ''
+      : planningTypeShort(entry.planningType, store),
     overdue: Boolean(record.overdue),
     officer: record.officer,
     status: statusOf(record.status || ADDED_STATUS, store),
@@ -642,6 +690,9 @@ function recordHref(record, journey) {
 // planning application reference to the same page. They act as one
 // link: the second is hidden from keyboards and screen readers (the
 // first carries its words) and the two hover and focus together.
+// In each column of the table a record does not show
+const NOT_SHOWN = '—'
+
 function tableFor(records, text, journey, headFor, focusOnly) {
   const autofocus = focusOnly && records.length === 1 ? ' autofocus' : ''
   const columns = text.columns || {}
@@ -687,13 +738,15 @@ function tableFor(records, text, journey, headFor, focusOnly) {
     )
   }
 
+  // A record whose details the council never saw has them dashed out
   function recordRow(record) {
+    const shown = (value) => ({ text: record.withheld ? NOT_SHOWN : value })
     return [
       referenceLink(record, recordHref(record, journey)),
-      { text: record.developer },
-      { text: record.planningStage.label },
-      { text: record.planningTypeShort },
-      { text: record.officer },
+      shown(record.developer),
+      shown(record.planningStage.label),
+      shown(record.planningTypeShort),
+      shown(record.officer),
       { text: record.lastModifiedShort },
       { text: record.expiresShort },
       statusCell(record)
@@ -1064,18 +1117,30 @@ const addVariation = {
   }
 }
 
+function isExpired(entry) {
+  const expires = toDate(entry.expires)
+  return Boolean(expires && expires < new Date())
+}
+
 // The planning application reference for a commitment with no record yet,
 // from its NRL reference in the records table (?_add=NRL-123456): any
-// other reference, or one already added, opens the dashboard. Continuing
-// adds the commitment to the council's records, added by the officer now,
-// and the record page says so
+// other reference, or one already added, opens the dashboard. A commitment
+// that has expired asks whether the application arrived before then
+// first. Continuing adds the commitment to the council's records, added by
+// the officer now, and the record page says so
 const addRecord = {
   load(ctx) {
     const { data } = ctx
     if (ctx.preview || ctx.query._add === undefined) {
-      return data.commitmentEntry || ctx.preview
-        ? null
-        : { redirect: ctx.journey.routes.DASHBOARD }
+      if (ctx.preview) {
+        return null
+      }
+      if (!data.commitmentEntry) {
+        return { redirect: ctx.journey.routes.DASHBOARD }
+      }
+      return isExpired(data.commitmentEntry) && !data.receivedBeforeExpiry
+        ? { redirect: ctx.journey.routes.RECEIVED_BEFORE_EXPIRY }
+        : null
     }
     const entry = pendingEntry(data, typedReference(ctx.query._add))
     if (!entry) {
@@ -1084,6 +1149,12 @@ const addRecord = {
     data.commitmentEntry = entry
     data.commitment = commitmentOf(entry, storeFor(data))
     delete data.planningReference
+    for (const key of RECEIVED_KEYS) {
+      delete data[key]
+    }
+    if (isExpired(entry)) {
+      return { redirect: ctx.journey.routes.RECEIVED_BEFORE_EXPIRY }
+    }
   },
   process(ctx) {
     const { data } = ctx
@@ -1115,9 +1186,81 @@ const addRecord = {
     for (const key of ['commitmentEntry', 'planningReference']) {
       delete data[key]
     }
+    for (const key of RECEIVED_KEYS) {
+      delete data[key]
+    }
     return {
       redirect: `${ctx.journey.routes.VIEW_RECORD}?ref=${encodeURIComponent(entry.reference)}`
     }
+  }
+}
+
+// "Did you receive this application before 18 November 2026?", for a
+// commitment that has expired, before its planning application reference.
+// No (warned under it that the commitment will be rejected) adds the
+// commitment to the records already rejected, with the page's
+// `rejectReason` on its history, and returns to the dashboard. The error
+// can name the expiry as {expiry}.
+const receivedBeforeExpiry = {
+  load(ctx) {
+    const { data } = ctx
+    // The screen wall shows the commitment records.yaml has expired
+    if (ctx.preview && data.commitmentEntry) {
+      const entry = loadStore().commitments.find(
+        (item) => item.reference === data.commitmentEntry.reference
+      )
+      if (entry) {
+        data.commitment = commitmentOf(entry, storeFor(data))
+      }
+      return null
+    }
+    if (!data.commitmentEntry || !isExpired(data.commitmentEntry)) {
+      return { redirect: ctx.journey.routes.DASHBOARD }
+    }
+  },
+  validate(ctx) {
+    const { body, data, page } = ctx
+    const value = body[RECEIVED_FIELD]
+    if (value) {
+      return { ok: true, value }
+    }
+    const errors = page.content.errors || {}
+    const expiry = data.commitment ? data.commitment.expires : ''
+    return {
+      ok: false,
+      error: String(errors.required || '').replace('{expiry}', expiry)
+    }
+  },
+  process(ctx, value) {
+    const { data, page } = ctx
+    const entry = data.commitmentEntry
+    if (value !== RECEIVED_LATE || !entry) {
+      return null
+    }
+    const officer = officerName(data)
+    data.lpaRecords = data.lpaRecords || {}
+    data.lpaRecords[entry.reference] = {
+      commitment: entry,
+      officer,
+      status: REJECTED_STATUS,
+      receivedAfterExpiry: true,
+      history: [
+        {
+          event: 'status',
+          status: REJECTED_STATUS,
+          reason: page.content.text.rejectReason,
+          by: officer,
+          email: signedInEmail(data),
+          at: nowStamp()
+        }
+      ]
+    }
+    data.recordReference = entry.reference
+    data.lpaFlash = 'updated'
+    for (const key of ['commitmentEntry', ...RECEIVED_KEYS]) {
+      delete data[key]
+    }
+    return { redirect: ctx.journey.routes.DASHBOARD }
   }
 }
 
@@ -1703,8 +1846,20 @@ const decisionCheckAnswers = {
 // the developer's certificate is (nrf-request-to-use-1-1), with
 // a contents list beside it (`contentsTitle`) and a button back to the
 // record in place of its print link
+// A record whose details the council never saw has no certificate to
+// show: its record page instead
 const certificate = {
-  load: loadRecord,
+  load(ctx) {
+    const redirect = loadRecord(ctx)
+    if (redirect) {
+      return redirect
+    }
+    if (ctx.data.record.withheld && !ctx.preview) {
+      return {
+        redirect: `${ctx.journey.routes.VIEW_RECORD}?ref=${encodeURIComponent(ctx.data.record.reference)}`
+      }
+    }
+  },
   get(ctx, model) {
     const sections = certificateContents(model)
     model.contents = model.content.text.contentsTitle ? sections : []
@@ -1870,6 +2025,7 @@ module.exports = {
   'one-login-email': signOut,
   'one-login-password': oneLoginSignIn,
   'planning-reference': addRecord,
+  'received-before-expiry': receivedBeforeExpiry,
   'planning-variation-reference': addVariation,
   'view-record': viewRecord,
   'reject-commitment': rejectCommitment,

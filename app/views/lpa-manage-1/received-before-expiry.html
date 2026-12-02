@@ -1,0 +1,42 @@
+{#
+  Whether the planning application for a commitment that has already
+  expired arrived before then
+  (content/lpa-manage-1/pages/received-before-expiry.md): Yes or No, with
+  No revealing a warning that the commitment will be rejected. The hook
+  (app/lib/lpa-manage-1/hooks.js) rejects it on Continue.
+#}
+{% extends "journey-engine/_page.html" %}
+
+{% set text = content.text %}
+{% set yes = content.items[0] %}
+{% set no = content.items[1] %}
+
+{% block pageBody %}
+<form action="{{ page.path }}" method="post" novalidate>
+  {% include "journey-engine/_error-summary.html" %}
+
+  {{ govukRadios({
+    name: page.field,
+    idPrefix: page.field,
+    fieldset: {
+      legend: {
+        html: ('<span class="govuk-caption-l">' + (content.caption | escape) + '</span> ' if content.caption else '') + (content.heading | escape),
+        isPageHeading: true,
+        classes: "govuk-fieldset__legend--l"
+      }
+    },
+    items: [
+      yes,
+      {
+        value: no.value,
+        text: no.text,
+        checked: no.checked,
+        conditional: { html: '<p class="govuk-body">' + (text.rejectWarning | escape) + '</p>' }
+      }
+    ],
+    errorMessage: { text: error } if error
+  }) }}
+
+  {% include "journey-engine/_question-actions.html" %}
+</form>
+{% endblock %}

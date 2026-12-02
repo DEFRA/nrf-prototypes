@@ -55,6 +55,10 @@
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds-from-desktop">
 
+    {# A record whose details the council never saw (rejected as it
+       arrived after its commitment expired) shows only its history and
+       the rejected warning #}
+    {% if not (record and record.withheld) %}
     {% for group in content.rowGroups %}
       {# The red line boundary sits between the commitment and planning details,
          as wide as them, with zoom, map styles and a reset view button
@@ -89,6 +93,7 @@
         }) }}
       {% endif %}
     {% endfor %}
+    {% endif %}
 
     {% if record %}
       <h2 class="govuk-heading-m">{{ text.timelineHeading }}</h2>

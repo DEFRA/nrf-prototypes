@@ -120,6 +120,7 @@ homepage:
     - a dashboard card for commitments with granted planning permission, before overdue actions; the active card is Commitments with active planning applications
     - adding a reserved matters application returns to the dashboard with a success banner and a View commitment link
     - no "Enter an NRL reference" page or Create a commitment link: commitments are added from the table, and signing in always opens the dashboard
+    - adding a commitment that has expired asks whether the planning application was received before it expired; No warns that it will be rejected and adds it already rejected
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -128,6 +129,7 @@ session:
   - commitmentEntry
   - commitment
   - planningReference
+  - receivedBeforeExpiry
   - planningVariationReference
   - recordReference
   - record
@@ -240,18 +242,46 @@ pages:
     back: view-record
     next: view-record
 
+  # A commitment that has already expired (NRL-176254 in records.yaml):
+  # its NRL reference in the records table opens this first (hooks.js).
+  # No warns that the commitment will be rejected, and Continue adds it
+  # already rejected and returns to the dashboard.
+  - id: received-before-expiry
+    template: lpa-manage-1/received-before-expiry
+    field: received-before-expiry
+    sessionKey: receivedBeforeExpiry
+    guard: &signed-in { key: officer, isSet: true, redirect: one-login-email }
+    handler: custom # rejects it on No, see hooks.js
+    back: records
+    next: planning-reference
+    preview:
+      data:
+        commitmentEntry: { reference: NRL-176254 }
+      variants:
+        - id: received-late
+          label: Received after it expired
+          description: >-
+            No chosen, warning that the commitment will be rejected
+          data:
+            commitmentEntry: { reference: NRL-176254 }
+            receivedBeforeExpiry: 'no'
+
   # From the NRL reference of a commitment with no record yet in the
-  # records table (planning-reference?_add=NRL-123456, see hooks.js).
-  # Continuing adds the record to the session's records and opens its page.
-  # A variation the developer made a commitment for says which existing
-  # record it is linked with.
+  # records table (planning-reference?_add=NRL-123456, see hooks.js), or
+  # from the question above for one that has expired. Continuing adds the
+  # record to the session's records and opens its page. A variation the
+  # developer made a commitment for says which existing record it is
+  # linked with.
   - id: planning-reference
     field: planning-reference
     sessionKey: planningReference
     # Without a commitment to add it opens the dashboard (hooks.js)
-    guard: &signed-in { key: officer, isSet: true, redirect: one-login-email }
+    guard: *signed-in
     handler: custom # adds the record, see hooks.js
-    back: records
+    back:
+      - when: { key: receivedBeforeExpiry, isSet: true }
+        goto: received-before-expiry
+      - goto: records
     next: view-record
     # The NRL reference over the heading, on the screen wall
     preview:
