@@ -1,7 +1,7 @@
 ---
 type: textarea
 caption: '{{ reservedMattersRecord }}'
-hint: For example, which phase of the development it covers.
+hint: You can copy and paste this XXX content needed
 lines: 6
 maxLength: 1000
 errors:
