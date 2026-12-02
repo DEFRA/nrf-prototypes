@@ -25,7 +25,7 @@ text:
   reviewedActiveCount: Commitments with planning applications in progress
   reviewedActiveCaption: Update these commitments with the progress of the planning application.
   grantedCount: Commitments with granted planning permission
-  grantedCaption: Tell us if any of these planning applications goes to judicial review.
+  grantedCaption: Add any reserved matters or tell us if any of these planning applications goes to judicial review.
   overdueCount: Commitments with an overdue action
   overdueCaption: View and update this commitment.
   rejectedCount: Rejected commitments
