@@ -60,6 +60,9 @@ rows:
   - key: Description of the relevant development
     value: '{{ record.planningDecision.description }}'
     when: { key: record.planningDecision.description, truthy: true }
+  - key: Commencement date
+    value: '{{ record.planningDecision.commencementDate }}'
+    when: { key: record.planningDecision.commencementDate, truthy: true }
   - key: Reserved matters applications
     value: '{{ record.reservedMattersText }}'
     when: { key: record.reservedMattersText, truthy: true }

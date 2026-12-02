@@ -23,6 +23,13 @@ rows:
       else: Not given
     change: decision-description
     changeHidden: description of the relevant development
+  - key: Commencement date
+    value:
+      when: { key: decisionCommencement, equals: 'yes' }
+      then: '{{ decisionCommencementText }}'
+      else: None
+    change: decision-commencement
+    changeHidden: commencement date
 actions:
   - text: Confirm
     kind: submit

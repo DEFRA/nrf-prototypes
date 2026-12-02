@@ -86,6 +86,8 @@ async function answerDecision(page, planningType = 'outline') {
   await answer(page, 'decision-planning-type', planningType)
   await submit(page, 'decision-planning-type')
   await submit(page, 'decision-description')
+  await answer(page, 'decision-commencement', 'no')
+  await submit(page, 'decision-commencement')
   await act(page, 'decision-check-answers', 'submit')
   await expectHeading(page, 'dashboard')
 }
@@ -517,12 +519,30 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expectHeading(page, 'decision-description')
     await fillAnswer(page, 'decision-description', 'Erection of 52 dwellings')
     await submit(page, 'decision-description')
+
+    // Yes to a commencement date asks for a real one
+    const commencement = 'decision-commencement'
+    await expectHeading(page, commencement)
+    await submit(page, commencement)
+    await expectError(page, commencement)
+    await answer(page, commencement, 'yes')
+    await submit(page, commencement)
+    await expectError(page, commencement, 'dateRequired')
+    await page.getByLabel('Day').fill('31')
+    await page.getByLabel('Month').fill('2')
+    await page.getByLabel('Year').fill('2027')
+    await submit(page, commencement)
+    await expectError(page, commencement, 'dateInvalid')
+    await page.getByLabel('Day').fill('1')
+    await page.getByLabel('Month').fill('3')
+    await submit(page, commencement)
     await expectHeading(page, 'decision-check-answers')
     const summary = page.locator('.govuk-summary-list')
     await expect(summary).toContainText(applied.record.planningReference)
     await expect(summary).toContainText(
       option('decision-planning-type', 'full')
     )
+    await expect(summary).toContainText('1 March 2027')
 
     // A change returns to the check page
     await changeLink(page, 'decision-check-answers', 'decision-units').click()
@@ -549,6 +569,7 @@ test.describe('lpa-manage-1: manage commitments', () => {
     )
     await expect(details).toContainText('52')
     await expect(details).toContainText('Erection of 52 dwellings')
+    await expect(details).toContainText('1 March 2027')
   })
 
   test('a granted outline application takes reserved matters', async ({

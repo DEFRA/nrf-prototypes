@@ -1,0 +1,71 @@
+{#
+  Whether the granted development has a commencement date
+  (content/lpa-manage-1/pages/decision-commencement.md): Yes or No, with
+  Yes revealing the date (day, month and year boxes) in the radios' inset.
+  The hook (app/lib/lpa-manage-1/hooks.js) checks the date and gives
+  `dateParts` { day, month, year }, the boxes as last typed.
+#}
+{% extends "journey-engine/_page.html" %}
+
+{% set text = content.text %}
+
+{# The hook reports one problem: on the radios or on the date #}
+{% set fieldError = errors[0] if errors and errors | length else null %}
+{% set radiosError = fieldError.message if fieldError and fieldError.field == page.field else null %}
+{% set dateError = fieldError.message if fieldError and fieldError.field != page.field else null %}
+{% set errorClass = " govuk-input--error" if dateError else "" %}
+
+{# After a failed post the radio chosen stays chosen #}
+{% set chosen = data[page.field] if errors else null %}
+{% set yes = content.items[0] %}
+{% set no = content.items[1] %}
+
+{% block pageBody %}
+{% set dateInput = govukDateInput({
+  id: "commencement-date",
+  namePrefix: "commencement-date",
+  fieldset: {
+    legend: { text: text.dateLabel, classes: "govuk-fieldset__legend--s" }
+  },
+  hint: { text: text.dateHint },
+  errorMessage: { text: dateError } if dateError,
+  items: [
+    { name: "day", classes: "govuk-input--width-2" + errorClass, value: dateParts.day },
+    { name: "month", classes: "govuk-input--width-2" + errorClass, value: dateParts.month },
+    { name: "year", classes: "govuk-input--width-4" + errorClass, value: dateParts.year }
+  ]
+}) %}
+
+<form action="{{ page.path }}" method="post" novalidate>
+  {% include "journey-engine/_change-inputs.html" %}
+  {% include "journey-engine/_error-summary.html" %}
+
+  {{ govukRadios({
+    name: page.field,
+    idPrefix: page.field,
+    fieldset: {
+      legend: {
+        html: ('<span class="govuk-caption-l">' + (content.caption | escape) + '</span> ' if content.caption else '') + (content.heading | escape),
+        isPageHeading: true,
+        classes: "govuk-fieldset__legend--l"
+      }
+    },
+    items: [
+      {
+        value: yes.value,
+        text: yes.text,
+        checked: chosen == yes.value if errors else yes.checked,
+        conditional: { html: dateInput }
+      },
+      {
+        value: no.value,
+        text: no.text,
+        checked: chosen == no.value if errors else no.checked
+      }
+    ],
+    errorMessage: { text: radiosError } if radiosError
+  }) }}
+
+  {% include "journey-engine/_question-actions.html" %}
+</form>
+{% endblock %}

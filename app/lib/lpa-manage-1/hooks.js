@@ -106,8 +106,21 @@ const DECISION_KEYS = [
   'decisionReference',
   'decisionUnits',
   'decisionPlanningType',
-  'decisionDescription'
+  'decisionDescription',
+  'decisionCommencement',
+  'decisionCommencementDate',
+  'decisionCommencementText',
+  'decision-commencement',
+  'commencement-date-day',
+  'commencement-date-month',
+  'commencement-date-year'
 ]
+// The commencement date question: Yes reveals the date's boxes, which the
+// kit keeps as they were typed
+const COMMENCEMENT_FIELD = 'decision-commencement'
+const COMMENCEMENT_YES = 'yes'
+const COMMENCEMENT_DATE = 'commencement-date'
+const DATE_PARTS = ['day', 'month', 'year']
 const SESSION_KEYS = ['officer', 'signInEmail']
 // The council's email domain, for an officer records.yaml gives no email
 const COUNCIL_DOMAIN = 'scarfolk.gov.uk'
@@ -459,7 +472,8 @@ function recordOf({ entry, record }, store, today = new Date()) {
     planningDecision: record.planningDecision
       ? {
           planningTypeLabel: record.planningDecision.planningType,
-          ...record.planningDecision
+          ...record.planningDecision,
+          commencementDate: formatDate(record.planningDecision.commencementDate)
         }
       : null,
     reservedMatters: (record.reservedMatters || []).map((item) => ({
@@ -1827,6 +1841,9 @@ const decisionCheckAnswers = {
       planningTypeLabel: typeOption ? typeOption.label : '',
       description: data.decisionDescription || ''
     }
+    if (data.decisionCommencement === COMMENCEMENT_YES) {
+      decision.commencementDate = data.decisionCommencementDate
+    }
     for (const key of ['decisionRecord', ...DECISION_KEYS]) {
       delete data[key]
     }
@@ -1838,6 +1855,79 @@ const decisionCheckAnswers = {
         { event: 'stage', stage: GRANTED_STAGE }
       )
       data.recordReference = reference
+    }
+  }
+}
+
+// The day, month and year boxes named `prefix`-day and so on, as typed,
+// and the date they make as YYYY-MM-DD ('' when they are not a real date)
+function typedDate(body, prefix) {
+  const [day, month, year] = DATE_PARTS.map((part) =>
+    String(body[`${prefix}-${part}`] || '').trim()
+  )
+  const parts = { day, month, year }
+  if (![day, month, year].every((part) => /^\d+$/.test(part))) {
+    return { parts, date: '' }
+  }
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+  const real =
+    year.length === 4 &&
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() === Number(month) - 1 &&
+    date.getUTCDate() === Number(day)
+  return { parts, date: real ? date.toISOString().slice(0, 10) : '' }
+}
+
+// "Is there a commencement date for this development?", among the planning
+// decision details. Yes reveals the date, which must be a real one; the
+// check answers page shows it as decisionCommencementText
+const decisionCommencement = {
+  get(ctx, model) {
+    const { data } = ctx
+    model.dateParts = Object.fromEntries(
+      DATE_PARTS.map((part) => [
+        part,
+        data[`${COMMENCEMENT_DATE}-${part}`] || ''
+      ])
+    )
+  },
+  getOnError: true,
+  validate(ctx) {
+    const { body, page } = ctx
+    const messages = page.content.errors || {}
+    const fail = (field, key) => ({
+      ok: false,
+      errors: [{ field, message: messages[key] || messages.required }]
+    })
+    const value = body[COMMENCEMENT_FIELD]
+    if (!value) {
+      return fail(COMMENCEMENT_FIELD, 'required')
+    }
+    if (value !== COMMENCEMENT_YES) {
+      return { ok: true, value }
+    }
+    const { parts, date } = typedDate(body, COMMENCEMENT_DATE)
+    const dayField = `${COMMENCEMENT_DATE}-day`
+    if (!parts.day && !parts.month && !parts.year) {
+      return fail(dayField, 'dateRequired')
+    }
+    if (!date) {
+      return fail(dayField, 'dateInvalid')
+    }
+    return { ok: true, value }
+  },
+  process(ctx, value) {
+    const { data, body } = ctx
+    if (value === COMMENCEMENT_YES) {
+      const { date } = typedDate(body, COMMENCEMENT_DATE)
+      data.decisionCommencementDate = date
+      data.decisionCommencementText = formatDate(date)
+    } else {
+      delete data.decisionCommencementDate
+      delete data.decisionCommencementText
+      for (const part of DATE_PARTS) {
+        delete data[`${COMMENCEMENT_DATE}-${part}`]
+      }
     }
   }
 }
@@ -2029,6 +2119,7 @@ module.exports = {
   'planning-variation-reference': addVariation,
   'view-record': viewRecord,
   'reject-commitment': rejectCommitment,
+  'decision-commencement': decisionCommencement,
   'decision-check-answers': decisionCheckAnswers,
   'reserved-matters-reference': reservedMattersReference,
   'reserved-matters-check-answers': reservedMattersCheckAnswers,

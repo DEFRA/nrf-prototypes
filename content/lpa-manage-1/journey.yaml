@@ -120,6 +120,7 @@ homepage:
     - a dashboard card for commitments with granted planning permission, before overdue actions; the active card is Commitments with active planning applications
     - adding a reserved matters application returns to the dashboard with a success banner and a View commitment link
     - no "Enter an NRL reference" page or Create a commitment link: commitments are added from the table, and signing in always opens the dashboard
+    - granting asks whether there is a commencement date for the development, and Yes asks for it; it shows in the record's planning details
     - adding a commitment that has expired asks whether the planning application was received before it expired; No warns that it will be rejected and adds it already rejected
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
@@ -140,6 +141,8 @@ session:
   - decisionUnits
   - decisionPlanningType
   - decisionDescription
+  - decisionCommencement
+  - decisionCommencementText
   - reservedMattersRecord
   - reservedMattersReference
   - reservedMattersMatters
@@ -462,9 +465,39 @@ pages:
     sessionKey: decisionDescription
     guard: *deciding
     changeable: true
-    next: decision-check-answers
+    next:
+      - when: { key: $navFromSummary, truthy: true }
+        goto: $summary
+      - goto: decision-commencement
     preview:
       data: *decision-preview
+
+  # Yes reveals the commencement date (hooks.js checks it)
+  - id: decision-commencement
+    group: planning-decision
+    template: lpa-manage-1/decision-commencement
+    field: decision-commencement
+    sessionKey: decisionCommencement
+    guard: *deciding
+    handler: custom
+    changeable: true
+    next:
+      - when: { key: $navFromSummary, truthy: true }
+        goto: $summary
+      - goto: decision-check-answers
+    preview:
+      data: *decision-preview
+      variants:
+        - id: with-date
+          label: With a commencement date
+          description: >-
+            Yes chosen, revealing the date
+          data:
+            <<: *decision-preview
+            decisionCommencement: 'yes'
+            commencement-date-day: '1'
+            commencement-date-month: '3'
+            commencement-date-year: '2027'
 
   - id: decision-check-answers
     group: planning-decision
@@ -477,6 +510,8 @@ pages:
         decisionUnits: 48
         decisionPlanningType: full
         decisionDescription: Erection of 48 dwellings with access, parking and landscaping
+        decisionCommencement: 'yes'
+        decisionCommencementText: 1 March 2027
 
   # Every detail of a record's commitment: certificate?ref=NRL-123456.
   # Breadcrumbs lead back to the dashboard and the record.
