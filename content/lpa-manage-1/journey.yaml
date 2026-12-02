@@ -58,6 +58,8 @@ header:
 research:
   - text: User tasks
     href: https://docs.google.com/document/d/1yr_CBzP0bs_Mtk9FOw2AxkzaWPAfA_NOwesU6y88wwg/edit?usp=sharing
+  - text: User tasks word doc
+    href: https://defra.sharepoint.com/:w:/r/sites/T_WorkDelivery99/Shared%20files/Nature%20Restoration%20Fund/08%20User%20Centred%20Design/01.%20User%20Research/03.%20Private%20Beta/03.%20Private%20Beta%20-%20Build%20phase/LPA%20-%20Round%202%20-%20November%20-%20December%202026/2.%20Discussion%20guide,%20materials%20and%20data/01%20Discussion%20guide/03%20LPA%20NRF%20-%20Round%202%20-%20Usability%20test%20-%20November%20-%20December%202026.docx?d=wff419f7b0e934acea50d4aca4a0f46fd&csf=1&web=1&e=eVlQTi
   # Forgets every commitment added or changed this session, keeping the
   # officer signed in, and opens the dashboard (a route in hooks.js)
   - text: Reset all commitments
