@@ -579,6 +579,9 @@ function buildModel(ctx, extra = {}) {
     navFromSummary: ctx.navFromSummary,
     preview: ctx.preview,
     embed: ctx.embed,
+    // `?_nojs`: the page as it shows without JavaScript (see _page.html);
+    // the kit never stores a query key starting with `_`
+    noJs: ctx.query._nojs !== undefined,
     variant: ctx.variant,
     // The copy variant being shown (`b` for pages/<id>~b.md), or null for
     // the page's own copy; see copyVariantFor

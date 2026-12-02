@@ -43,6 +43,18 @@ inline SVG drawn by the engine stays.
 {% endif %}
 {% endblock %}
 
+{#
+  `?_nojs` shows the page as a browser without JavaScript would, to share
+  a no-JS view without turning JavaScript off: the classes govuk-frontend's
+  template has just added go again before any script or style relies on
+  them, so components stay uninitialised and the no-JS copy shows
+#}
+{% block bodyStart %}
+{% if noJs %}
+<script>document.body.classList.remove('js-enabled', 'govuk-frontend-supported')</script>
+{% endif %}
+{% endblock %}
+
 {% block pageTitle %}
 {% if error %}Error: {% endif %}{{ content.title }} - {% if page.layout == 'one-login' %}GOV.UK One Login{% elif page.layout == 'government-gateway' %}GOV.UK{% elif page.layout == 'defra-id' or page.layout == 'defra-account' %}Defra account - GOV.UK{% else %}{{ journey.serviceName }} - GOV.UK{% endif %}
 {% endblock %}
