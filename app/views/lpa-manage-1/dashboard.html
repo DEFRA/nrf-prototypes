@@ -5,13 +5,7 @@
   filtered to them, and a link to every commitment on the records page.
   Model extras from app/lib/lpa-manage-1/hooks.js: flash (the banner after
   Confirm on a record page) and flashLink { text, href } (to that record),
-  cards [{ count, label, caption, href, recordsHref, active }],
-  recordsPath, and the table's (see
-  _records-table.html).
-
-  The `table` copy variant (pages/dashboard~table.md) is the earlier
-  layout: the cards above the records table (_records-table.html), each
-  card filtering the table on the same page.
+  cards [{ count, label, caption, href }] and recordsPath.
 #}
 {% extends "journey-engine/_page.html" %}
 
@@ -37,20 +31,6 @@
   {{ content.html | safe }}
 </div>
 
-{% if copy == "table" %}
-<ul class="app-staff-cards" id="record-counts">
-  {% for card in cards %}
-  <li class="app-staff-card">
-    <a class="app-staff-card__link{% if card.active %} app-staff-card__link--active{% endif %}" href="{{ card.href }}"{% if card.active %} aria-current="true"{% endif %}>
-      <span class="app-staff-card__count">{{ card.count }}</span>
-      <span class="app-staff-card__label">{{ card.label }}</span>
-    </a>
-  </li>
-  {% endfor %}
-</ul>
-
-{% include "lpa-manage-1/_records-table.html" %}
-{% else %}
 <form class="app-staff-search app-staff-search--lead" action="{{ recordsPath }}" method="get" role="search">
   {% set searchValue = "" %}
   {% include "lpa-manage-1/_search.html" %}
@@ -59,7 +39,7 @@
 <ul class="app-staff-cards app-staff-cards--captioned">
   {% for card in cards %}
   <li class="app-staff-card">
-    <a class="app-staff-card__link app-staff-card__link--captioned" href="{{ card.recordsHref }}">
+    <a class="app-staff-card__link app-staff-card__link--captioned" href="{{ card.href }}">
       <span class="app-staff-card__count">{{ card.count }}</span>
       <span class="app-staff-card__label">{{ card.label }}</span>
       {% if card.caption %}<span class="app-staff-card__caption">{{ card.caption }}</span>{% endif %}
@@ -71,12 +51,4 @@
 <p class="govuk-body">
   <a class="govuk-link govuk-link--no-visited-state" href="{{ recordsPath }}">{{ text.viewAll }}</a>
 </p>
-{% endif %}
-{% endblock %}
-
-{% block pageScripts %}
-{{ super() }}
-{% if copy == "table" %}
-  {% include "lpa-manage-1/_records-table-script.html" %}
-{% endif %}
 {% endblock %}

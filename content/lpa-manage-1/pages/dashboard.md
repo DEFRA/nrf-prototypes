@@ -2,8 +2,7 @@
 # The landing page (app/views/lpa-manage-1/dashboard.html): a search, then
 # counts of the council's commitments as cards, and a link to every one.
 # Searching, a card and "View all" open the records page (pages/records.md),
-# a card filtered to the commitments it counts. The cards above the table
-# are the `table` copy variant (dashboard~table.md).
+# a card filtered to the commitments it counts.
 type: custom
 text:
   # The banner after Confirm on a record page; {reference} is its NRL reference

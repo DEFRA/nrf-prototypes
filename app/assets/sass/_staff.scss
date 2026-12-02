@@ -355,9 +355,6 @@ $app-staff-grey: govuk-colour('black', $variant: 'tint-95');
   margin: 0 0 govuk-spacing(8);
   padding: 0;
   list-style: none;
-  // A card's link (#record-counts) brings the cards to the top of the
-  // window, a little below its edge, so the table shows beneath them
-  scroll-margin-top: govuk-spacing(4);
 
   // Four side by side from desktop, two by two on tablets, stacked on
   // phones
@@ -434,30 +431,8 @@ $app-staff-grey: govuk-colour('black', $variant: 'tint-95');
   text-decoration: none;
 }
 
-// The card whose filters the table has set: GOV.UK blue with white words
-.app-staff-card__link--active {
-  border-color: govuk-colour('blue');
-  border-bottom-color: govuk-colour('blue', $variant: 'shade-50');
-  background: govuk-colour('blue');
-
-  &:link,
-  &:visited,
-  .app-staff-card__label {
-    color: govuk-colour('white');
-  }
-
-  &:hover {
-    background: govuk-colour('blue', $variant: 'shade-25');
-  }
-
-  &:focus {
-    @include govuk-focused-text;
-  }
-}
-
-// The dashboard (pages/dashboard.md; its "Cards and table" variant uses
-// the cards above): the search under the heading, then cards holding a count, a link to the
-// records it counts and a caption, left-aligned and three to a row from
+// The dashboard (pages/dashboard.md): the search under the heading, then
+// cards holding a count, a link to the records it counts and a caption, left-aligned and three to a row from
 // desktop
 .app-staff-search--lead {
   margin-bottom: govuk-spacing(6);

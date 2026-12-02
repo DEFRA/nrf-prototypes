@@ -993,25 +993,6 @@ test.describe('lpa-manage-1: manage commitments', () => {
     }
   })
 
-  test('the dashboard’s "Cards and table" copy variant keeps the table below the cards', async ({
-    page
-  }) => {
-    await signIn(page)
-    await page.goto(`${base}/dashboard?copy=table`)
-    await expectHeading(page, 'dashboard')
-    const records = tableRecords({})
-    await expect(page.locator('.app-staff-table tbody tr')).toHaveCount(
-      Math.min(records.length, RECORDS_PER_PAGE)
-    )
-    // Its overdue card filters the table on the same page
-    await page.locator('.app-staff-card').nth(3).getByRole('link').click()
-    await expect(page).toHaveURL(new RegExp(`${base}/dashboard\\?_overdue=1`))
-    await expectRows(
-      page.locator('.app-staff-table tbody tr'),
-      records.filter((r) => r.overdue)
-    )
-  })
-
   test('the footer’s Reset all commitments forgets the session’s changes', async ({
     page
   }) => {

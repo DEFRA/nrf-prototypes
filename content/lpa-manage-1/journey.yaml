@@ -547,14 +547,13 @@ pages:
         reservedMattersUnits: 120
         reservedMattersDescription: Phase 2 (120 homes)
 
-  # The records the council has: counts, then a table searched, filtered,
-  # sorted and paged. The landing page, so no Back link.
+  # The records the council has: a search, then counts, each opening the
+  # records page. The landing page, so no Back link.
   - id: dashboard
     template: lpa-manage-1/dashboard
     guard: *signed-in
     back: []
-    # The table is on the records page (the "Cards and table" copy
-    # variant, dashboard~table.md, has it below the cards)
+    # The table is on the records page
     links:
       - goto: records
         text: View all commitments

@@ -584,10 +584,8 @@ const DEFAULT_SORT = 'lastModified'
 const DEFAULT_DIR = 'desc'
 const newestFirst = (a, b) => (b.lastModified || 0) - (a.lastModified || 0)
 
-// The ids of the dashboard's cards, which their links scroll to, its
-// filter's popover, and the search and filter over the table, which
-// clearing the filters scrolls to
-const CARDS_ID = 'record-counts'
+// The ids of the records table's filter popover, and the search and
+// filter over the table, which clearing the filters scrolls to
 const FILTER_ID = 'record-filters'
 const CONTROLS_ID = 'record-search'
 
@@ -1776,12 +1774,10 @@ function loadRecords(ctx) {
 }
 
 // The landing page: counts as cards with a caption, each opening the
-// records page filtered to them (`recordsHref`). Its `table` copy variant
-// has the records table below the cards, each card filtering it (`href`).
+// records page filtered to them
 const dashboard = {
   load: loadRecords,
   get(ctx, model) {
-    const store = loadStore()
     const { text } = model.content
     // After Confirm on a record page: "NRL-123456 has been updated"
     // and, when the page's copy has `viewRecord`, a link back to it
@@ -1796,94 +1792,64 @@ const dashboard = {
       }
       delete ctx.data.lpaFlash
     }
-    const path = ctx.journey.routes.DASHBOARD
     const recordsPath = ctx.journey.routes.RECORDS
     const all = tableRecords(ctx.data)
-    const query = queryOf(ctx, store)
-    // Each card counts the records the table shows with its filters set.
-    // Its link scrolls the cards to the top of the window so the table
-    // shows beneath them, and the card is active while the table has
-    // exactly its filters (whatever is searched, sorted or paged).
-    // `recordsHref` opens the records page with the same filters.
-    const sameValues = (a = [], b = []) =>
-      a.length === b.length && a.every((value) => b.includes(value))
+    // Each card counts the records the records page shows with its
+    // filters set, and links to it with them
     const card = (label, caption, filters, test) => ({
       count: all.filter(test).length,
       label,
       caption,
-      href: `${hrefFor(path, blankQuery(), filters)}#${CARDS_ID}`,
-      recordsHref: hrefFor(recordsPath, blankQuery(), filters),
-      active:
-        FILTERS.every((name) => sameValues(query[name], filters[name])) &&
-        query.overdue === Boolean(filters.overdue)
+      href: hrefFor(recordsPath, blankQuery(), filters)
     })
     const isStatus = (status) => (r) => r.status.shown === status
-    // With an `inReviewCount` card in the page's copy, "for review" counts
-    // only the commitments waiting for a record and "in review" the records
-    // waiting to be reviewed, and rejected comes last. Without one (the
-    // `table` copy variant) one card counts both, in the earlier order.
-    const split = Boolean(text.inReviewCount)
-    const forReview = split
-      ? card(
-          text.forReviewCount,
-          text.forReviewCaption,
-          { status: [PENDING_STATUS] },
-          isStatus(PENDING_STATUS)
-        )
-      : card(
-          text.forReviewCount,
-          text.forReviewCaption,
-          { status: [PENDING_STATUS, ADDED_STATUS] },
-          (r) => isStatus(PENDING_STATUS)(r) || isStatus(ADDED_STATUS)(r)
-        )
-    const inReview =
-      split &&
+    // "For review" counts the commitments waiting for a record and "in
+    // review" the records waiting to be reviewed
+    model.cards = [
+      card(
+        text.forReviewCount,
+        text.forReviewCaption,
+        { status: [PENDING_STATUS] },
+        isStatus(PENDING_STATUS)
+      ),
       card(
         text.inReviewCount,
         text.inReviewCaption,
         { status: [ADDED_STATUS] },
         isStatus(ADDED_STATUS)
-      )
-    const rejected = card(
-      text.rejectedCount,
-      text.rejectedCaption,
-      { status: ['rejected'] },
-      isStatus('rejected')
-    )
-    const active = card(
-      text.reviewedActiveCount,
-      text.reviewedActiveCaption,
-      { status: ['reviewed'], stage: ['applied'] },
-      (r) => isStatus('reviewed')(r) && r.planningStage.value === 'applied'
-    )
-    // Only with a `grantedCount` in the page's copy
-    const granted =
-      text.grantedCount &&
+      ),
+      card(
+        text.reviewedActiveCount,
+        text.reviewedActiveCaption,
+        { status: ['reviewed'], stage: ['applied'] },
+        (r) => isStatus('reviewed')(r) && r.planningStage.value === 'applied'
+      ),
       card(
         text.grantedCount,
         text.grantedCaption,
         { status: ['reviewed'], stage: [GRANTED_STAGE] },
         (r) =>
           isStatus('reviewed')(r) && r.planningStage.value === GRANTED_STAGE
+      ),
+      card(
+        text.overdueCount,
+        text.overdueCaption,
+        { overdue: true },
+        (r) => r.overdue
+      ),
+      card(
+        text.rejectedCount,
+        text.rejectedCaption,
+        { status: ['rejected'] },
+        isStatus('rejected')
       )
-    const overdue = card(
-      text.overdueCount,
-      text.overdueCaption,
-      { overdue: true },
-      (r) => r.overdue
-    )
-    model.cards = (
-      split
-        ? [forReview, inReview, active, granted, overdue, rejected]
-        : [forReview, rejected, active, granted, overdue]
-    ).filter(Boolean)
+    ]
     model.recordsPath = recordsPath
-    fillTable(ctx, model, path, store, all, query)
   }
 }
 
-// Every record on a page of its own: the table without the cards, opened
-// from the dashboard's search, cards and View all
+// Every record on a page of its own, opened from the dashboard's search,
+// cards and View all
 const records = {
   load: loadRecords,
   get(ctx, model) {

@@ -1,14 +1,14 @@
 {#
-  The records table with the search and filter over it, shared by the
-  dashboard and the records page: searched (?_q=), filtered (?_status=,
+  The records table with the search and filter over it, on the records
+  page: searched (?_q=), filtered (?_status=,
   ?_stage=, ?_type=, ?_overdue=1), sorted by a column heading
   (?_sort=<column>&_dir=asc|desc) and paged (?_page=). Each form keeps what
   the other sets; searching, filtering or sorting starts again at page 1.
   Expects: text (the page's `text:`) and, from fillTable in
   app/lib/lpa-manage-1/hooks.js, tablePath (the page it is on), search
   (the query), resultCount, showing, pagination,
-  filters { groups, count, id, clearHref }, clearSearchHref, table. Pages
-  showing it include _records-table-script.html in pageScripts.
+  filters { groups, count, id, clearHref }, clearSearchHref, table. The
+  page showing it includes _records-table-script.html in pageScripts.
 #}
 
 {# Hidden inputs carrying the filters (for the search form) or the search
