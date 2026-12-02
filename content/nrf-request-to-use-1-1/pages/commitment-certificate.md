@@ -1,5 +1,6 @@
 ---
 type: document
+title: Nature restoration levy – commitment certificate {{ nrlReference }}
 text:
   # A contents list beside the certificate, linking to each of its ##
   # headings. Take the # off the line to show it
