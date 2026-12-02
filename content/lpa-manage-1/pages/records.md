@@ -34,7 +34,7 @@ text:
     planningType: Planning type
     officer: Officer
     lastModified: Last modified
-    expires: Expires
+    expires: Expiry
     status: Status
 ---
 
