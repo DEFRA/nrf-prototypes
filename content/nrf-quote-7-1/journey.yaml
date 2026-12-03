@@ -98,6 +98,7 @@ pages:
     handler: custom
     back: []
     next: start
+    handoff: 2026-12-03
 
   - id: what-would-you-like-to-do
     shared: true
