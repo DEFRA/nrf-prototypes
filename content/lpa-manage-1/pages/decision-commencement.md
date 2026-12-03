@@ -21,4 +21,4 @@ text:
   dateHint: For example, 27 3 2027
 ---
 
-# Is there a commencement date for this development?
+# Is there a commencement date set for this development?

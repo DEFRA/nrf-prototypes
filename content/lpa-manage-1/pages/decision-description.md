@@ -2,7 +2,6 @@
 type: textarea
 optional: true
 caption: '{{ decisionRecord }}'
-hint: You can copy and paste this from the planning decision notice.
 lines: 5
 maxLength: 1000
 errors:
@@ -10,4 +9,4 @@ errors:
 button: Continue
 ---
 
-# Describe the relevant development (optional)
+# Enter the description from the planning application (optional)

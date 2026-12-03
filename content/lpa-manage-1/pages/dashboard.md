@@ -27,7 +27,8 @@ text:
   grantedCaption: Add any reserved matters or tell us if any of these planning applications goes to judicial review.
   overdueCount: Commitments with an overdue action
   overdueCaption: View and update this commitment.
-  rejectedCount: Rejected commitments
+  # Counts the withdrawn commitments too
+  rejectedCount: Rejected or withdrawn commitments
   rejectedCaption: View commitments that have been rejected and sent back to the developer.
   # Under the cards, opening the records page
   viewAll: View all commitments

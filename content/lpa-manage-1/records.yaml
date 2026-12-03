@@ -18,10 +18,10 @@
 #                 with no record yet; `in-review` is the status of a
 #                 record an officer has just added (and stays so when
 #                 they review it later),
-#                 and `rejected` is final. The radios on
-#                 pages/view-record.md offer reviewed and rejected; the
-#                 others (withdrawn, cancelled) are set outside this
-#                 prototype
+#                 and `rejected` and `withdrawn` are final. The radios on
+#                 pages/view-record.md offer reviewed and rejected, and
+#                 withdrawn once reviewed (withdraw-commitment); cancelled
+#                 is set outside this prototype
 #   officers      each officer's email, shown under their name on a
 #                 record's history (an officer not listed gets
 #                 firstname.lastname@scarfolk.gov.uk)

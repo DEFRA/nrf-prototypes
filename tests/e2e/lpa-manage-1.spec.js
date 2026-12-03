@@ -370,8 +370,17 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(page.locator('#new-status-hint')).toHaveCount(0)
     await submit(page, 'view-record')
     await expectError(page, 'view-record', 'stageRequired')
+    // Refused asks to confirm it first; the link beside Confirm goes back
+    // without changing anything
     await answer(page, 'view-record', 'refused')
     await submit(page, 'view-record')
+    await expectHeading(page, 'planning-refused')
+    await expect(page.locator('.govuk-warning-text')).toHaveCount(1)
+    await act(page, 'planning-refused', 'link')
+    await expectHeading(page, 'view-record', { record: forReview })
+    await answer(page, 'view-record', 'refused')
+    await submit(page, 'view-record')
+    await act(page, 'planning-refused', 'submit')
     await expectHeading(page, 'dashboard')
     const stage = store.planningStages.refused
     await page.goto(`${base}/records`)
@@ -384,14 +393,49 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(page.locator('h1 .govuk-tag')).toHaveText(
       store.statuses.reviewed.label
     )
-    // Refused: under appeal or under judicial review
-    await expect(radios).toHaveCount(2)
+    // Refused: an inset asking to hear of a judicial review takes the
+    // radios' place
+    await expect(radios).toHaveCount(0)
+    const inset = page.locator('.govuk-inset-text')
+    await expect(inset).toContainText(text('view-record', 'refusedText'))
     await expect(
-      optionLocator(page, 'view-record', 'under-appeal')
+      inset.getByRole('link', { name: text('view-record', 'judicialReview') })
     ).toHaveCount(1)
-    await expect(
-      optionLocator(page, 'view-record', 'judicial-review')
-    ).toHaveCount(1)
+  })
+
+  test('withdrawing warns about the email and is final', async ({ page }) => {
+    const reviewed = store.commitments.find(
+      (entry) =>
+        entry.record &&
+        entry.record.status === 'reviewed' &&
+        (entry.record.planningStage || 'applied') === 'applied'
+    )
+    const viewPath = `${base}/view-record?ref=${reviewed.reference}`
+    await signIn(page)
+    await page.goto(viewPath)
+    const entries = await page.locator('.app-timeline__item').count()
+
+    await answer(page, 'view-record', 'withdrawn')
+    await submit(page, 'view-record')
+    await expectHeading(page, 'withdraw-commitment')
+    await expect(page.locator('.govuk-warning-text')).toHaveCount(1)
+    await act(page, 'withdraw-commitment', 'submit')
+    await expectHeading(page, 'dashboard')
+
+    await page.goto(viewPath)
+    const withdrawn = store.statuses.withdrawn.label
+    await expect(page.locator('h1 .govuk-tag')).toHaveText(withdrawn)
+    await expect(page.locator('.app-timeline__item')).toHaveCount(entries + 1)
+    const latest = page.locator('.app-timeline__item').first()
+    await expect(latest).toContainText(
+      `${text('view-record', 'timelineStatus')} ${withdrawn.toLowerCase()}`
+    )
+    await expect(latest).toContainText(text('withdraw-commitment', 'emailSent'))
+    // Final, like rejecting: a warning replaces the radios
+    await expect(page.locator('.govuk-warning-text')).toContainText(
+      text('view-record', 'withdrawnFinal')
+    )
+    await expect(page.locator('input[name="new-status"]')).toHaveCount(0)
   })
 
   test('rejecting asks why and is final', async ({ page }) => {
@@ -618,7 +662,8 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(details).toContainText(existing.description)
     const entries = await page.locator('.app-timeline__item').count()
 
-    // Every question needs an answer; the same reference twice is refused
+    // The reference and units need an answer (the description is
+    // optional); the same reference twice is refused
     await startReservedMatters()
     await submit(page, 'reserved-matters-reference')
     await expectError(page, 'reserved-matters-reference', 'required')
@@ -631,8 +676,6 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expectError(page, 'reserved-matters-units', 'required')
     await fillAnswer(page, 'reserved-matters-units', '100')
     await submit(page, 'reserved-matters-units')
-    await submit(page, 'reserved-matters-description')
-    await expectError(page, 'reserved-matters-description', 'required')
     await fillAnswer(
       page,
       'reserved-matters-description',
@@ -785,7 +828,7 @@ test.describe('lpa-manage-1: manage commitments', () => {
           r.status.shown === 'reviewed' && r.planningStage.value === 'granted'
       ),
       records.filter((r) => r.overdue),
-      records.filter((r) => r.status.shown === 'rejected')
+      records.filter((r) => ['rejected', 'withdrawn'].includes(r.status.shown))
     ]
     const labels = [
       'forReviewCount',

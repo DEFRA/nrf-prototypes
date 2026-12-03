@@ -20,7 +20,11 @@
  * Screens and wording come from the running prototype and content/, so
  * redraw after a change. Running it again for the same board, journey and
  * kind of drawing replaces the last one, wherever its area has been moved
- * to (the widget ids are kept in .tmp/mural-flows/). PROTOTYPE_URL picks
+ * to (the widget ids are kept in .tmp/mural-flows/), with the same --top
+ * unless given another. When only the words on some pages have changed,
+ * --screens a,b swaps those screens on the last drawing for new
+ * screenshots, leaving the rest of it (and anything added to it) as it
+ * is; a page added, removed or rerouted needs a redraw. PROTOTYPE_URL picks
  * another instance, such as one without the production map services when
  * they are not running (the map would show their error).
  */
@@ -412,6 +416,71 @@ function stateFile(muralId, journeyId, kind) {
   return path.join(STATE_DIR, `${muralId}-${journeyId}-${kind}.json`)
 }
 
+function readState(file) {
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null
+}
+
+// New screenshots in place of the last drawing's screens of these pages.
+// Mural cannot change an image widget's picture, so each goes in a new one
+// in the same place, the arrows on the old one (the board's own too) move
+// over to it, and the old one goes. A screen that is now longer or shorter
+// may need a redraw to space the rows again
+async function swapScreens(muralId, journeyId, file, ids) {
+  const state = readState(file)
+  if (!state || !state.screens) {
+    throw new Error(
+      'There is no drawing of this journey on the board to swap screens in: draw it first'
+    )
+  }
+  const missing = ids.filter((id) => !state.screens[id])
+  if (missing.length) {
+    throw new Error(
+      `Not on the last drawing, so redraw it: ${missing.join(', ')}`
+    )
+  }
+  const arrows = (await allWidgets(muralId)).filter((w) => w.type === 'arrow')
+  for (const id of ids) {
+    const oldId = state.screens[id]
+    const old = await mural.api('GET', `/murals/${muralId}/widgets/${oldId}`)
+    const shot = await screenshot(journeyId, id)
+    const height = Math.round((shot.height / shot.width) * SCREEN_WIDTH)
+    const image = await mural.addImage(muralId, shot.buffer, {
+      parentId: old.parentId,
+      x: old.x,
+      y: old.y,
+      width: old.width,
+      height,
+      border: true,
+      showCaption: false
+    })
+    for (const arrow of arrows) {
+      for (const end of ['startRefId', 'endRefId']) {
+        if (arrow[end] === oldId) {
+          await mural.api(
+            'PATCH',
+            `/murals/${muralId}/widgets/arrow/${arrow.id}`,
+            {
+              [end]: image.id
+            }
+          )
+          arrow[end] = image.id
+        }
+      }
+    }
+    await mural.api('DELETE', `/murals/${muralId}/widgets/${oldId}`)
+    state.screens[id] = image.id
+    state.widgetIds = state.widgetIds.map((w) => (w === oldId ? image.id : w))
+    fs.writeFileSync(file, JSON.stringify(state, null, 2))
+    const change = height - Math.round(old.height)
+    console.log(
+      `Swapped ${id}` +
+        (change
+          ? ` (now ${Math.abs(change)} px ${change > 0 ? 'longer' : 'shorter'})`
+          : '')
+    )
+  }
+}
+
 // Removes the last drawing of this kind and answers where its area was
 async function removePrevious(muralId, file) {
   if (!fs.existsSync(file)) {
@@ -438,7 +507,7 @@ async function removePrevious(muralId, file) {
   return origin
 }
 
-async function boardBottom(muralId) {
+async function allWidgets(muralId) {
   const widgets = []
   let next
   do {
@@ -447,6 +516,11 @@ async function boardBottom(muralId) {
     widgets.push(...(Array.isArray(body) ? body : body.value))
     next = body.next
   } while (next)
+  return widgets
+}
+
+async function boardBottom(muralId) {
+  const widgets = await allWidgets(muralId)
   // Widgets in an area are placed relative to it
   const top = widgets.filter((w) => !w.parentId)
   return top.length
@@ -460,12 +534,15 @@ async function main() {
   const chosenPath =
     pathIndex === -1 ? null : args.splice(pathIndex, 2)[1].split(',')
   const topIndex = args.indexOf('--top')
-  const top = topIndex === -1 ? null : args.splice(topIndex, 2)[1].split(',')
+  let top = topIndex === -1 ? null : args.splice(topIndex, 2)[1].split(',')
+  const screensIndex = args.indexOf('--screens')
+  const screens =
+    screensIndex === -1 ? null : args.splice(screensIndex, 2)[1].split(',')
   const happy = args.includes('--happy')
   const [boardUrl, journeyId] = args.filter((arg) => !arg.startsWith('--'))
   if (!boardUrl || !journeyId) {
     console.error(
-      'Usage: node scripts/mural-flow.js <mural board URL> <journey> [--happy | --path a,b,c | --top a,b,c]'
+      'Usage: node scripts/mural-flow.js <mural board URL> <journey> [--happy | --path a,b,c | --top a,b,c] [--screens a,b] [--dry-run]'
     )
     process.exit(1)
   }
@@ -474,15 +551,25 @@ async function main() {
   addCustomOptions(journey)
   const allEdges = journeyEdges(journey)
 
-  for (const id of chosenPath || top || []) {
+  for (const id of [...(chosenPath || top || []), ...(screens || [])]) {
     if (!id.startsWith('/') && !journey.byId.has(id)) {
       throw new Error(`No such page in ${journeyId}: ${id}`)
     }
   }
 
+  const kind = chosenPath || happy ? 'row' : 'routes'
+  const file = stateFile(muralId, journeyId, kind)
+  if (screens) {
+    return swapScreens(muralId, journeyId, file, screens)
+  }
+  // The top row the last drawing had, unless given another
+  const previous = readState(file)
+  if (kind === 'routes' && !top && previous && previous.top) {
+    top = previous.top.filter((id) => journey.byId.has(id))
+  }
+
   // Screens first, so a failure leaves the board as it was; the layout
   // needs their heights
-  const kind = chosenPath || happy ? 'row' : 'routes'
   const ids =
     kind === 'row'
       ? chosenPath || happyPath(journey, allEdges)
@@ -553,7 +640,6 @@ async function main() {
   const width = columnX(columns - 1) + SCREEN_WIDTH + PADDING
   const height = rowTop(rows - 1) + rowHeight[rows - 1] + PADDING
 
-  const file = stateFile(muralId, journeyId, kind)
   const origin = (await removePrevious(muralId, file)) || {
     x: 0,
     y: await boardBottom(muralId)
@@ -563,11 +649,22 @@ async function main() {
     drawn.push(widget.id)
     return widget
   }
+  const widgetIds = new Map()
   const save = (areaId) => {
     fs.mkdirSync(STATE_DIR, { recursive: true })
     fs.writeFileSync(
       file,
-      JSON.stringify({ origin, areaId, widgetIds: drawn }, null, 2)
+      JSON.stringify(
+        {
+          origin,
+          areaId,
+          top,
+          widgetIds: drawn,
+          screens: Object.fromEntries(widgetIds)
+        },
+        null,
+        2
+      )
     )
   }
 
@@ -598,7 +695,6 @@ async function main() {
   // Saved as it goes, so a failure part way can still be redrawn over
   save(area.id)
 
-  const widgetIds = new Map()
   for (const node of layout.nodes) {
     const spot = at.get(node.id)
     if (node.id.startsWith('/')) {

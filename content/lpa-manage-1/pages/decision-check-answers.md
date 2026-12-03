@@ -27,7 +27,7 @@ rows:
     value:
       when: { key: decisionCommencement, equals: 'yes' }
       then: '{{ decisionCommencementText }}'
-      else: None
+      else: Not set
     change: decision-commencement
     changeHidden: commencement date
 actions:

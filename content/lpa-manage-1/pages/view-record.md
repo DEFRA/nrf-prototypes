@@ -8,8 +8,11 @@
 # commitment details are reviewed the planning stage options (`step:
 # planning`) take their place: they set the planning application's stage
 # (see records.yaml), and each shows only at the stages in its `stages`.
-# A stage none lists (withdrawn) offers no options; a granted one shows
-# `grantedText` and the `judicialReview` link in an inset instead. A planning variation
+# Refused asks to confirm on planning-refused, and Withdrawn on
+# withdraw-commitment (withdrawing is final, like rejecting). A stage none
+# lists offers no options; a granted one shows `grantedText` and the
+# `judicialReview` link in an inset instead, and a refused one
+# `refusedText` and the same link. A planning variation
 # shows the new planning application reference and the original one. A
 # record linked to another (a variation the developer made a commitment
 # for, and the original application's) links to it; `linkedOriginal` and
@@ -96,14 +99,6 @@ options:
     value: withdrawn
     step: planning
     stages: [applied]
-  - label: Under appeal
-    value: under-appeal
-    step: planning
-    stages: [refused]
-  - label: Under judicial review
-    value: judicial-review
-    step: planning
-    stages: [refused]
 errors:
   required: Select a new status for this commitment
   stageRequired: Select the stage the planning application has reached
@@ -125,6 +120,9 @@ text:
   # application is granted, above a link (to # for now)
   grantedText: Planning permission has been granted. You do not need to update this commitment unless the decision is challenged.
   judicialReview: Tell us if this planning decision goes to judicial review
+  # PLACEHOLDER COPY: the same inset once the planning application is
+  # refused (confirmed on planning-refused), above the same link
+  refusedText: Planning permission has been refused. You do not need to update this commitment unless the decision is challenged.
   # Below the planning details of a granted outline application
   addReservedMatters: Add a reserved matters application
   # Below the planning details of a full planning application not linked
@@ -133,6 +131,8 @@ text:
   # In place of the radios once rejected, under its own heading
   rejectedHeading: Review options
   rejectedFinal: This commitment has been rejected. Its status cannot be changed.
+  # PLACEHOLDER COPY: the same once withdrawn (on withdraw-commitment)
+  withdrawnFinal: This commitment has been withdrawn and the developer has been asked to cancel it. Its status cannot be changed.
   warning: Warning
   timelineHeading: Commitment history
   timelineAdded: Planning application reference added to commitment
@@ -151,6 +151,9 @@ text:
   # After the NRL reference of a linked commitment, in brackets
   linkedOriginal: original planning application
   linkedVariation: amendment
+  # The "I have reviewed this commitment" hint on a record linked to
+  # another, in place of the option's own
+  reviewedHintLinked: The details match validated planning applications
   timelineComment: Comment
   by: by
   at: at

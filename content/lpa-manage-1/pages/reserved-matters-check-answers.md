@@ -13,7 +13,10 @@ rows:
     change: reserved-matters-units
     changeHidden: number of units
   - key: Description
-    value: '{{ reservedMattersDescription }}'
+    value:
+      when: { key: reservedMattersDescription, truthy: true }
+      then: '{{ reservedMattersDescription }}'
+      else: Not given
     change: reserved-matters-description
     changeHidden: description
 actions:

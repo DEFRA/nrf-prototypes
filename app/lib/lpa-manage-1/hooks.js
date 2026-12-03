@@ -36,6 +36,9 @@
  *     planning application not linked with another record has a button to
  *     "Enter the planning application reference for this amendment"
  *     (add-amendment), which the record takes and keeps the original
+ *   - choosing Refused or Withdrawn asks to confirm it on a page of its
+ *     own (planning-refused, withdraw-commitment); withdrawing is final,
+ *     like rejecting, and notes the email to the developer on the history
  *
  * Nothing here is real: no passwords are checked or stored.
  */
@@ -64,6 +67,10 @@ const ADDED_STATUS = 'in-review'
 const ADDED_STAGE = 'applied'
 // Rejecting asks why on its own page, with an optional comment
 const REJECTED_STATUS = 'rejected'
+// Withdrawing (withdraw-commitment) is final too, and the dashboard counts
+// it with the rejected commitments
+const WITHDRAWN_STATUS = 'withdrawn'
+const FINAL_STATUSES = [REJECTED_STATUS, WITHDRAWN_STATUS]
 const COMMENT_FIELD = 'reject-comment'
 // Reviewing the commitment details moves a record on to its planning
 // application's stage; putting it off keeps it In review
@@ -71,6 +78,11 @@ const REVIEWED_STATUS = 'reviewed'
 const REVIEW_LATER = 'review-later'
 const PLANNING_STEP = 'planning'
 const GRANTED_STAGE = 'granted'
+// Refused and Withdrawn are confirmed on pages of their own
+// (planning-refused, withdraw-commitment) before the record changes
+const REFUSED_STAGE = 'refused'
+const WITHDRAWN_STAGE = 'withdrawn'
+const CONFIRMED_STAGES = [REFUSED_STAGE, WITHDRAWN_STAGE]
 // An outline planning application, once granted, takes reserved matters
 // applications, a question a page: each a reference, the matters it is
 // for, the number of units when those include layout or scale, and a short
@@ -994,7 +1006,13 @@ function scenario(ctx) {
 }
 
 // The pages that show one record, and keep it when they are posted
-const RECORD_PAGES = ['view-record', 'reject-commitment', 'certificate']
+const RECORD_PAGES = [
+  'view-record',
+  'reject-commitment',
+  'planning-refused',
+  'withdraw-commitment',
+  'certificate'
+]
 
 // A page opened from the screen wall (`?preview=1`) shows sample answers,
 // but its links and buttons carry on with the session. So when nobody is
@@ -1335,12 +1353,12 @@ function takesReservedMatters(record) {
 // A full planning application not linked with another commitment
 // (a variation the developer made its own commitment for, or the original
 // application's) takes a planning amendment from its record page, unless
-// it is rejected
+// it is rejected or withdrawn
 function takesAmendment(data, record) {
   return Boolean(
     record &&
     record.planningType === FULL_TYPE &&
-    record.status.value !== REJECTED_STATUS &&
+    !FINAL_STATUSES.includes(record.status.value) &&
     !linkedRecords(data, record).length
   )
 }
@@ -1540,6 +1558,16 @@ const viewRecord = {
     model.content.items = model.content.items.filter((item, index) =>
       offered.has(page.content.options[index])
     )
+    // A record linked to another was checked against both planning
+    // applications
+    const reviewedHint = model.content.text.reviewedHintLinked
+    if (links.length && reviewedHint) {
+      for (const item of model.content.items) {
+        if (item.value === 'reviewed' && item.hint) {
+          item.hint = { text: reviewedHint }
+        }
+      }
+    }
     model.planningStep = stepOf(data.record) === PLANNING_STEP
     if (takesReservedMatters(data.record)) {
       model.reservedMattersHref = `${ctx.journey.routes.ADD_RESERVED_MATTERS}?ref=${encodeURIComponent(data.record.reference)}`
@@ -1567,7 +1595,7 @@ const viewRecord = {
     withLinks(data, page)
     withReservedMatters(data)
     data.commitment = data.record.commitment
-    if (data.record.status.value === REJECTED_STATUS) {
+    if (FINAL_STATUSES.includes(data.record.status.value)) {
       return { ok: true, value: null }
     }
     const choice = String(body[page.field] || '')
@@ -1620,6 +1648,11 @@ const viewRecord = {
         }
         data.decisionRecord = reference
         data.decisionReference = record.planningReference
+        data.newStatus = value.choice
+        return null
+      }
+      // Refused and Withdrawn are confirmed first
+      if (CONFIRMED_STAGES.includes(value.choice)) {
         data.newStatus = value.choice
         return null
       }
@@ -1755,7 +1788,7 @@ const rejectCommitment = {
     }
     const { data } = ctx
     delete data[COMMENT_FIELD]
-    if (!ctx.preview && data.record.status.value === REJECTED_STATUS) {
+    if (!ctx.preview && FINAL_STATUSES.includes(data.record.status.value)) {
       return { redirect: ctx.journey.routes.DASHBOARD }
     }
   },
@@ -1767,7 +1800,10 @@ const rejectCommitment = {
     const found = allEntries(data).find(
       (item) => item.entry.reference === data.recordReference
     )
-    if (!found || (found.record.status || ADDED_STATUS) === REJECTED_STATUS) {
+    if (
+      !found ||
+      FINAL_STATUSES.includes(found.record.status || ADDED_STATUS)
+    ) {
       return { redirect: ctx.journey.routes.DASHBOARD }
     }
     // The history shows the reason as the officer read it
@@ -1785,6 +1821,70 @@ const rejectCommitment = {
     return { redirect: ctx.journey.routes.DASHBOARD }
   }
 }
+
+// Confirming a planning stage the record page offers (planning-refused,
+// withdraw-commitment): the page opens for a record that offers it, and
+// Confirm makes the change, notes it on the history and returns to the
+// dashboard. A record that no longer offers it opens its own page.
+function offers(ctx, record, stage) {
+  const viewPage = ctx.journey.byId.get('view-record')
+  return Boolean(
+    record &&
+    stepOf(record) === PLANNING_STEP &&
+    optionsFor(viewPage, record).some((option) => option.value === stage)
+  )
+}
+
+function confirmStage(stage, change) {
+  return {
+    load(ctx) {
+      const redirect = loadRecord(ctx)
+      if (redirect) {
+        return redirect
+      }
+      if (!ctx.preview && !offers(ctx, ctx.data.record, stage)) {
+        return {
+          redirect: `${ctx.journey.routes.VIEW_RECORD}?ref=${encodeURIComponent(ctx.data.record.reference)}`
+        }
+      }
+    },
+    process(ctx) {
+      const { data } = ctx
+      const dashboardPath = ctx.journey.routes.DASHBOARD
+      const found = allEntries(data).find(
+        (item) => item.entry.reference === data.recordReference
+      )
+      const record = found && findRecord(data, data.recordReference)
+      if (!offers(ctx, record, stage)) {
+        return { redirect: dashboardPath }
+      }
+      const { changes, event } = change(ctx)
+      updateRecord(data, found, changes, event)
+      return { redirect: dashboardPath }
+    }
+  }
+}
+
+// Refused: the stage changes, and the record then shows an inset about
+// judicial review in place of the outcome radios
+const planningRefused = confirmStage(REFUSED_STAGE, () => ({
+  changes: { planningStage: REFUSED_STAGE },
+  event: { event: 'stage', stage: REFUSED_STAGE }
+}))
+
+// Withdrawn: final, like rejecting. The history notes the email asking
+// the developer to cancel their commitment (the page's `emailSent`).
+const withdrawCommitment = confirmStage(WITHDRAWN_STAGE, (ctx) => {
+  const text = ctx.page.content.text || {}
+  const event = { event: 'status', status: WITHDRAWN_STATUS }
+  if (text.emailSent) {
+    event.reason = text.emailSent
+  }
+  return {
+    changes: { status: WITHDRAWN_STATUS, planningStage: WITHDRAWN_STAGE },
+    event
+  }
+})
 
 // The planning decision details given with Granted. Confirm sets the stage
 // to Granted and keeps the details on the record and its history;
@@ -1848,7 +1948,7 @@ function typedDate(body, prefix) {
   return { parts, date: real ? date.toISOString().slice(0, 10) : '' }
 }
 
-// "Is there a commencement date for this development?", among the planning
+// "Is there a commencement date set for this development?", among the planning
 // decision details. Yes reveals the date, which must be a real one; the
 // check answers page shows it as decisionCommencementText
 const decisionCommencement = {
@@ -2055,8 +2155,8 @@ const dashboard = {
       card(
         text.rejectedCount,
         text.rejectedCaption,
-        { status: ['rejected'] },
-        isStatus('rejected')
+        { status: FINAL_STATUSES },
+        (r) => FINAL_STATUSES.includes(r.status.shown)
       )
     ]
     model.recordsPath = recordsPath
@@ -2089,6 +2189,8 @@ module.exports = {
   'planning-variation-reference': addVariation,
   'view-record': viewRecord,
   'reject-commitment': rejectCommitment,
+  'planning-refused': planningRefused,
+  'withdraw-commitment': withdrawCommitment,
   'decision-commencement': decisionCommencement,
   'decision-check-answers': decisionCheckAnswers,
   'reserved-matters-reference': reservedMattersReference,
