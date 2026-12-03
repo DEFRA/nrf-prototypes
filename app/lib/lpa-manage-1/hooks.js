@@ -51,6 +51,7 @@ const { loadJourney } = require('../journey-engine/loader')
 const { buildContext, buildModel } = require('../journey-engine/router')
 const { participantOf } = require('../nrf-request-to-use-1/hooks')
 const { certificateContents } = require('../nrf-request-to-use-1-1/hooks')
+const { sendShapefile } = require('../map/shapefile')
 
 const RECORDS_FILE = path.join(
   __dirname,
@@ -1465,12 +1466,36 @@ const viewRecord = {
   // The page showing "Select ..." offers only the record's options too
   getOnError: true,
   // The Add a reserved matters application button starts the reserved
-  // matters questions for the record
+  // matters questions for the record. Download boundary shape file, below
+  // the map, sends the record's red line boundary as a zipped shapefile.
   routes(router, journey) {
     const routes = {
       ADD_RESERVED_MATTERS: `${journey.basePath}/add-reserved-matters`,
-      ADD_AMENDMENT: `${journey.basePath}/add-amendment`
+      ADD_AMENDMENT: `${journey.basePath}/add-amendment`,
+      DOWNLOAD_BOUNDARY: `${journey.basePath}/download-boundary`
     }
+    router.get(routes.DOWNLOAD_BOUNDARY, (req, res, next) => {
+      try {
+        const data = (req.session && req.session.data) || {}
+        const record = findRecord(data, String(req.query.ref || ''))
+        const boundary = record && record.commitment.boundary
+        if (!boundary || !(boundary.coordinates || []).length) {
+          res.redirect(`${journey.basePath}/dashboard`)
+          return
+        }
+        sendShapefile(
+          res,
+          `${record.reference}-red-line-boundary`,
+          boundary.coordinates,
+          {
+            NRL_REF: record.reference,
+            PLAN_REF: record.planningReference || ''
+          }
+        )
+      } catch (error) {
+        next(error)
+      }
+    })
     router.get(routes.ADD_AMENDMENT, (req, res, next) => {
       try {
         addAmendment(req, res, loadJourney(journey.id))

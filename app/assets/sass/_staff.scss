@@ -693,6 +693,11 @@ $app-staff-card-edge: 4px;
   }
 }
 
+// Download boundary shape file sits just below the map
+.app-staff-record__map--with-button {
+  margin-bottom: govuk-spacing(4);
+}
+
 // ------------------------------------------------------------ Timeline
 
 // The MOJ timeline (design-patterns.service.justice.gov.uk/components/

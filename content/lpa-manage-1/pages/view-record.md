@@ -113,6 +113,8 @@ text:
   variationAddedTitle: Commitment updated
   variationAdded: Amendment planning application reference added
   viewCertificate: View full certificate
+  # Below the red line boundary map: a zipped shapefile of the boundary
+  downloadBoundary: Download boundary shape file
   statusLegend: Have you reviewed this commitment?
   # Once the commitment details are reviewed
   planningLegend: What was the outcome of the planning application?
