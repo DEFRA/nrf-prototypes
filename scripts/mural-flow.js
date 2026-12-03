@@ -7,12 +7,14 @@
  *
  * Usage (with `npm run dev` running and after signing in at
  * http://localhost:3000/mural/sign-in):
- *   node scripts/mural-flow.js <mural board URL> <journey> [--happy | --path a,b,c] [--dry-run]
+ *   node scripts/mural-flow.js <mural board URL> <journey> [--happy | --path a,b,c | --top a,b,c] [--dry-run]
  *
  * By default it draws every route: the happy path along the top row and the
  * other routes in the rows below, each in line with the step it leaves from.
  * Change links, the way back to the summary and links back to the start are
- * left out. --happy draws only the happy path (each page's unconditional
+ * left out. --top names the pages of the top row, for a journey whose main
+ * route is not its unconditional next pages (one that goes round a
+ * dashboard). --happy draws only the happy path (each page's unconditional
  * next page) in one row; --path names the pages of that row instead.
  *
  * Screens and wording come from the running prototype and content/, so
@@ -66,7 +68,22 @@ const OTHERWISE_WORDING = {
   'file-preview': 'In an EDP with capacity'
 }
 
-const ANSWER_LABELS = engine.answerLabels()
+let ANSWER_LABELS = engine.answerLabels()
+
+// The options of the journey's hand-written (custom) pages too, which the
+// engine does not count as questions
+function addCustomOptions(journey) {
+  const labels = { ...ANSWER_LABELS }
+  for (const page of journey.pages) {
+    const options = page.type === 'custom' && page.content.options
+    if (page.sessionKey && options && options.length) {
+      labels[page.sessionKey] = Object.fromEntries(
+        options.map((option) => [String(option.value), option.label])
+      )
+    }
+  }
+  ANSWER_LABELS = labels
+}
 
 // ── Wording ──────────────────────────────────────────────────────────────────
 
@@ -89,6 +106,10 @@ function chosenValues(when, options) {
   }
   if (when.in) {
     return when.in.map(String)
+  }
+  // Checkboxes: any of these ticked
+  if (when.includes) {
+    return [].concat(when.includes).map(String)
   }
   if (when.notIn) {
     return all.filter((value) => !when.notIn.map(String).includes(value))
@@ -153,6 +174,12 @@ function otherwiseWording(page, conditions) {
       (when) => chosenValues(when, options) || []
     )
     const rest = Object.keys(options).filter((v) => !chosen.includes(v))
+    if (conditions.every((when) => when.includes)) {
+      const labels = chosen.map((value) => options[value])
+      return labels.length === 2
+        ? `Neither ${labels[0]} nor ${labels[1]}`
+        : `None of ${orList(labels)}`
+    }
     if (rest.length) {
       return orList(rest.map((value) => options[value]))
     }
@@ -247,9 +274,11 @@ function happyPath(journey, edges) {
 }
 
 // Columns by the longest route from the start, so every arrow points right;
-// rows with the happy path on top and each other page in line with the page
-// it comes from where there is room
-function layOutRoutes(journey, edges) {
+// rows with the happy path (or the pages named) on top and each other page
+// in line with the page it comes from, below the top row, where there is
+// room. Pages competing for a column take the rows shortest first, so a tall
+// screen does not push the rows under it down
+function layOutRoutes(journey, edges, top, sizes) {
   const forward = []
   const order = []
   const state = new Map()
@@ -288,10 +317,12 @@ function layOutRoutes(journey, edges) {
     row.set(id, r)
     taken.add(`${column.get(id)},${r}`)
   }
-  for (const id of happyPath(journey, forward)) {
+  for (const id of top || happyPath(journey, forward)) {
     place(id, 0)
   }
-  const byColumn = [...order].sort((a, b) => column.get(a) - column.get(b))
+  const byColumn = [...order].sort(
+    (a, b) => column.get(a) - column.get(b) || sizes.get(a) - sizes.get(b)
+  )
   for (const id of byColumn) {
     if (row.has(id)) {
       continue
@@ -299,7 +330,7 @@ function layOutRoutes(journey, edges) {
     const from = forward
       .filter((e) => e.to === id && row.has(e.from))
       .map((e) => row.get(e.from))
-    let r = from.length ? Math.min(...from) : 1
+    let r = from.length ? Math.max(1, Math.min(...from)) : 1
     while (taken.has(`${column.get(id)},${r}`)) {
       r++
     }
@@ -428,28 +459,57 @@ async function main() {
   const pathIndex = args.indexOf('--path')
   const chosenPath =
     pathIndex === -1 ? null : args.splice(pathIndex, 2)[1].split(',')
+  const topIndex = args.indexOf('--top')
+  const top = topIndex === -1 ? null : args.splice(topIndex, 2)[1].split(',')
   const happy = args.includes('--happy')
   const [boardUrl, journeyId] = args.filter((arg) => !arg.startsWith('--'))
   if (!boardUrl || !journeyId) {
     console.error(
-      'Usage: node scripts/mural-flow.js <mural board URL> <journey> [--happy | --path a,b,c]'
+      'Usage: node scripts/mural-flow.js <mural board URL> <journey> [--happy | --path a,b,c | --top a,b,c]'
     )
     process.exit(1)
   }
   const muralId = mural.muralIdFromUrl(boardUrl)
   const journey = engine.loadJourney(journeyId)
+  addCustomOptions(journey)
   const allEdges = journeyEdges(journey)
 
-  const kind = chosenPath || happy ? 'row' : 'routes'
-  const layout =
-    kind === 'row'
-      ? layOutRow(chosenPath || happyPath(journey, allEdges), allEdges)
-      : layOutRoutes(journey, allEdges)
-  for (const node of layout.nodes) {
-    if (!node.id.startsWith('/') && !journey.byId.has(node.id)) {
-      throw new Error(`No such page in ${journeyId}: ${node.id}`)
+  for (const id of chosenPath || top || []) {
+    if (!id.startsWith('/') && !journey.byId.has(id)) {
+      throw new Error(`No such page in ${journeyId}: ${id}`)
     }
   }
+
+  // Screens first, so a failure leaves the board as it was; the layout
+  // needs their heights
+  const kind = chosenPath || happy ? 'row' : 'routes'
+  const ids =
+    kind === 'row'
+      ? chosenPath || happyPath(journey, allEdges)
+      : journey.pages.map((page) => page.id)
+  const sizes = new Map()
+  const shots = new Map()
+  for (const id of ids) {
+    if (id.startsWith('/')) {
+      sizes.set(id, EXTERNAL_HEIGHT)
+      continue
+    }
+    const shot = await screenshot(journeyId, id)
+    shots.set(id, shot)
+    sizes.set(id, Math.round((shot.height / shot.width) * SCREEN_WIDTH))
+    process.stdout.write('.')
+  }
+  process.stdout.write('\n')
+  for (const edge of allEdges) {
+    if (edge.to.startsWith('/')) {
+      sizes.set(edge.to, EXTERNAL_HEIGHT)
+    }
+  }
+
+  const layout =
+    kind === 'row'
+      ? layOutRow(ids, allEdges)
+      : layOutRoutes(journey, allEdges, top, sizes)
   const left = journey.pages.filter(
     (page) => !layout.nodes.some((node) => node.id === page.id)
   )
@@ -470,21 +530,6 @@ async function main() {
     }
     return
   }
-
-  // Screens first, so a failure leaves the board as it was
-  const sizes = new Map()
-  const shots = new Map()
-  for (const node of layout.nodes) {
-    if (node.id.startsWith('/')) {
-      sizes.set(node.id, EXTERNAL_HEIGHT)
-      continue
-    }
-    const shot = await screenshot(journeyId, node.id)
-    shots.set(node.id, shot)
-    sizes.set(node.id, Math.round((shot.height / shot.width) * SCREEN_WIDTH))
-    process.stdout.write('.')
-  }
-  process.stdout.write('\n')
 
   // Where everything goes, inside the area
   const columns = Math.max(...layout.nodes.map((n) => n.column)) + 1
@@ -671,7 +716,7 @@ async function main() {
         ]
       } else {
         const x1 = lane(from.column)
-        const y = gutter(to.row > from.row ? from.row : from.row - 1)
+        const y = gutter(to.row >= from.row ? from.row : from.row - 1)
         const x2 = lane(to.column - 1)
         points = [
           [sx, sy],

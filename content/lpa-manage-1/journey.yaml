@@ -305,6 +305,14 @@ pages:
     guard: *signed-in
     back: dashboard
     handler: custom
+    # The buttons below the planning details, for the flow diagram
+    links:
+      - goto: certificate
+        text: View the certificate
+      - goto: reserved-matters-reference
+        text: Granted outline application
+      - goto: planning-variation-reference
+        text: Full planning application
     # Every other option changes the record there and then (hooks.js)
     next:
       - when: { key: newStatus, equals: rejected }
@@ -645,6 +653,14 @@ pages:
     template: lpa-manage-1/records
     guard: *signed-in
     back: dashboard
+    # A row's NRL reference (hooks.js), for the flow diagram
+    links:
+      - goto: planning-reference
+        text: Commitment for review
+      - goto: received-before-expiry
+        text: Expired commitment for review
+      - goto: view-record
+        text: Commitment in the records
     preview:
       description: >-
         Every commitment, with the search, filters and table
