@@ -19,5 +19,5 @@ text:
 # Are you sure you want to withdraw this commitment?
 
 :::warning
-You should only withdraw a commitment if the developer has asked you to. The developer will receive an email asking them to cancel their commitment.
+You should only withdraw a commitment if the developer has asked you to. Withdrawing a commitment will send an email to the developer asking them to cancel their commitment.
 :::
