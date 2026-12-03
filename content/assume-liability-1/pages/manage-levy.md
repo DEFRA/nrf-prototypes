@@ -7,8 +7,8 @@ type: custom
 serviceName: Manage the nature restoration levy
 hint: View and manage your nature restoration levy quotes, commitments and developer records. Access your commitment certificates to submit with your planning applications and view and manage developer records to assume liability to pay the levy.
 text:
-  tableHeading: View and manage your developer records
-  tableIntro: Developer records are commitments with granted planning permission. Select a developer record to assume liability and pay the levy.
+  tableHeading: View and manage your commitments with granted planning permission
+  tableIntro: Select a developer record to assume liability and pay the levy.
   columns:
     reference: NRL reference
     site: Development
