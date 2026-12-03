@@ -123,6 +123,8 @@ homepage:
     - granting asks whether there is a commencement date for the development, and Yes asks for it; it shows in the record's planning details
     - adding a commitment that has expired asks whether the planning application was received before it expired; No warns that it will be rejected and adds it already rejected
     - adding a reserved matters application no longer asks which matters it is for, and always asks for the number of units
+    - choosing Refused asks to confirm it with a warning, and a refused record shows an inset about judicial review in place of the appeal and judicial review options
+    - choosing Withdrawn warns that the developer will be emailed to cancel their commitment; it is final and counts with the rejected commitments on the dashboard
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -319,6 +321,10 @@ pages:
         goto: reject-commitment
       - when: { key: newStatus, equals: granted }
         goto: decision-reference
+      - when: { key: newStatus, equals: refused }
+        goto: planning-refused
+      - when: { key: newStatus, equals: withdrawn }
+        goto: withdraw-commitment
       - goto: dashboard
     # Each variant's description says what it shows, on the tools page's
     # Scenarios tab; the record numbers are in records.yaml. No record
@@ -416,6 +422,26 @@ pages:
     guard: { key: recordReference, isSet: true, redirect: dashboard }
     back: view-record
     handler: custom
+
+  # Choosing Refused asks to confirm it with a warning. Confirm sets the
+  # stage to Refused and returns to the dashboard; the record then shows
+  # an inset about judicial review in place of the outcome radios.
+  - id: planning-refused
+    guard: { key: recordReference, isSet: true, redirect: dashboard }
+    back: view-record
+    handler: custom
+    preview:
+      data: { recordReference: NRL-100676 }
+
+  # Choosing Withdrawn warns that the developer will be emailed to cancel
+  # their commitment. Confirm withdraws it for good and returns to the
+  # dashboard, where it counts with the rejected commitments.
+  - id: withdraw-commitment
+    guard: { key: recordReference, isSet: true, redirect: dashboard }
+    back: view-record
+    handler: custom
+    preview:
+      data: { recordReference: NRL-100676 }
 
   # --------------------------------------------------------------------
   # The planning decision details, asked once Granted is chosen on a
