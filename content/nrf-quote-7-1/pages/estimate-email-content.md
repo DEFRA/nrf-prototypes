@@ -66,6 +66,6 @@ Email: [enquiries@naturalengland.org.uk](mailto:enquiries@naturalengland.org.uk)
 Telephone: 0300 060 3900\
 Monday to Friday, 10am to 4pm, except bank holidays
 
-[Find out about call charges (opens in new tab)](https://www.gov.uk/call-charges)
+[Find out about call charges](https://www.gov.uk/call-charges)
 
-[What do you think of this service? (opens in new tab)](./$feedback) (takes 30 seconds)
+[What do you think of this service?](./$feedback) (takes 30 seconds)
