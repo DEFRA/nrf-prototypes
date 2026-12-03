@@ -1,5 +1,5 @@
 ---
-# A developer record (app/views/assume-liability-1/developer-record.html).
+# A commitment whose planning permission is granted (app/views/assume-liability-1/developer-record.html).
 # The heading is the record's NRL reference with its status. The question
 # at the bottom shows only to the primary user of a record whose planning
 # permission is granted; everyone else sees one of the `text:` messages in
@@ -49,7 +49,7 @@ text:
   levyWarning: The amount of the levy may have changed since your commitment. The charging schedule may have been updated or inflation might have been applied.
   question: Are you ready to assume liability to pay the nature restoration levy?
   # In place of the question; {name} is the primary user
-  secondary: '{name} is the lead developer for this developer record. Only they can assume liability to pay the nature restoration levy.'
+  secondary: '{name} is the lead developer for this commitment. Only they can assume liability to pay the nature restoration levy.'
   awaitingPermission: You can assume liability to pay the nature restoration levy once planning permission has been granted.
   # A secondary user named as jointly liable, before they sign; {name} is
   # the primary user

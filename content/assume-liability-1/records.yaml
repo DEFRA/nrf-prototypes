@@ -36,6 +36,11 @@
 #              `organisation` (the signed-in user's when left out), `email`
 #              and the date they `signed` (left out while the document waits
 #              for them), and `you: true` where the signed-in user signs
+#
+# `research: true` on a record, quote or commitment keeps it on the home
+# page and its list in a user research session: open any page of the
+# journey with ?ur=1 (the permission email, say) and the rest are left out
+# until ?ur=0 or Clear data. Their pages still open from their address.
 
 statuses:
   ready: { label: Not started, colour: blue }
@@ -102,6 +107,7 @@ records:
 
   # A bigger development: its levy can be paid in instalments
   - reference: NRL-789012
+    research: true
     role: primary
     status: ready
     site: Land west of the B1146, Dereham
@@ -238,6 +244,7 @@ records:
 # LPA journey's taverham-fleet-road field, inside the Norfolk EDP.
 quotes:
   - reference: NRL-456789
+    research: true
     site: Land off Fleet Road, Taverham
     created: 2026-10-21
     planningType: Full planning permission
@@ -257,6 +264,7 @@ quotes:
 
 commitments:
   - reference: NRL-567890
+    research: true
     site: Land off London Road, Wymondham
     planningType: Full planning permission
     units: 100

@@ -1,0 +1,57 @@
+{#
+  Every quote and commitment the user has, in one table
+  (content/assume-liability-1/pages/quotes-and-commitments.md), most
+  recently updated first, or just those one of the home page's boxes counts:
+  then the heading is that box's label, with a link to them all. Each NRL
+  reference opens its page (quote-details, commitment-details, or
+  developer-record once planning permission is granted). On a phone each
+  row stacks, every value under its column heading (data-label, see
+  app/assets/sass/_assume-liability.scss). Model extras from
+  app/lib/assume-liability-1/hooks.js: items, filtered, listHeading and
+  allPath.
+#}
+{% extends "journey-engine/_page.html" %}
+
+{% set text = content.text %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l" id="list-heading">{{ listHeading if filtered else content.heading }}</h1>
+    {% if filtered %}
+    <p class="govuk-body">
+      <a class="govuk-link govuk-link--no-visited-state" href="{{ allPath }}">{{ text.viewAll }}</a>
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+{% if items | length %}
+{% set rows = [] %}
+{% for item in items %}
+  {% set tagLabel = item.tag.label if item.tag.label else text.statuses[item.tag.status] %}
+  {% set rows = (rows.push([
+    { html: '<a class="govuk-link" href="' + item.href + '">' + item.reference + '</a>', attributes: { "data-label": text.columns.reference } },
+    { text: item.site, attributes: { "data-label": text.columns.site } },
+    { text: text.stages[item.type], attributes: { "data-label": text.columns.stage } },
+    { text: item.date, classes: "app-table__date", attributes: { "data-label": text.columns.date } },
+    { html: '<strong class="govuk-tag govuk-tag--' + item.tag.colour + '">' + (tagLabel | escape) + '</strong>', attributes: { "data-label": text.columns.status } }
+  ]), rows) %}
+{% endfor %}
+
+{{ govukTable({
+  attributes: { "aria-labelledby": "list-heading" },
+  classes: "app-table--stacked govuk-table--small-text-until-tablet govuk-!-margin-bottom-9",
+  head: [
+    { text: text.columns.reference, classes: "app-table__reference" },
+    { text: text.columns.site, classes: "govuk-!-width-one-quarter" },
+    { text: text.columns.stage, classes: "app-table__kind" },
+    { text: text.columns.date, classes: "app-table__date" },
+    { text: text.columns.status }
+  ],
+  rows: rows
+}) }}
+{% else %}
+<p class="govuk-body">{{ text.empty }}</p>
+{% endif %}
+{% endblock %}

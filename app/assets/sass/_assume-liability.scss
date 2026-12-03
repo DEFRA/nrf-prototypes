@@ -1,7 +1,6 @@
-// "Manage the nature restoration levy" (app/views/assume-liability-1/
-// manage-levy.html): both tables give the NRL reference this width (narrower
-// than any GOV.UK width class), and the role or stage column and the date
-// the same ones, so their columns, dates and tags line up. Each date
+// "Your quotes and commitments" (app/views/assume-liability-1/
+// quotes-and-commitments.html): the NRL reference gets this width (narrower
+// than any GOV.UK width class), and the stage and the date these. Each date
 // (02 Sep 2026) stays on one line.
 
 .app-table__reference {
@@ -51,5 +50,45 @@
       font-size: inherit;
       line-height: inherit;
     }
+  }
+}
+
+// "Manage the nature restoration levy": the heading on the left and the
+// green Get a new quote button level with it on the right. Stacked on a
+// phone, the button under the heading.
+.app-page-heading {
+  margin-bottom: govuk-spacing(6);
+
+  @include govuk-media-query($from: tablet) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0 govuk-spacing(6);
+  }
+
+  .govuk-heading-l {
+    margin-bottom: govuk-spacing(4);
+  }
+
+  .app-page-heading__action {
+    margin-bottom: 0;
+  }
+}
+
+// A box on the home page with a tag ("New") in its top right corner. The
+// count sits on the left, so the two never meet.
+.app-staff-card__link--tagged {
+  position: relative;
+}
+
+.app-staff-card__tag {
+  position: absolute;
+  top: govuk-spacing(3);
+  right: govuk-spacing(3);
+
+  @include govuk-media-query($from: desktop) {
+    top: govuk-spacing(4);
+    right: govuk-spacing(4);
   }
 }

@@ -1,96 +1,44 @@
 {#
   The account's home (content/assume-liability-1/pages/manage-levy.md): the
-  heading and hint, then a table of every developer record the user is a
-  primary or secondary user of, each NRL reference linking to its record,
-  then one of their quotes and commitments, each NRL reference linking to
-  its page (quote-details, commitment-details), where its actions are, its
-  stage (quote or commitment) and its status as a tag. Either table is
-  left out when it would be empty. Each table has a heading and intro
-  above it in place of a caption, named by aria-labelledby. Both give
-  their columns the same widths, so the dates and tags line up; each date stays on one line. On a phone each row stacks, every value under its column heading (data-label, see
-  app/assets/sass/_assume-liability.scss).
-  data.records and data.quotesAndCommitments come from
-  app/lib/assume-liability-1/hooks.js.
+  heading with the Get a new quote button beside it, then a box for each
+  group of the user's quotes and commitments (how many, a link to the list
+  of just them and a caption saying what to do), then a link to the list of
+  them all (quotes-and-commitments). The boxes borrow the LPA dashboard's
+  cards (app/assets/sass/_staff.scss). Model extras from
+  app/lib/assume-liability-1/hooks.js: cards [{ count, label, caption,
+  href, tag, tagColour }] and listPath. A box with a `tag` (and something
+  in it) shows it in its top right corner.
 #}
 {% extends "journey-engine/_page.html" %}
 
 {% set text = content.text %}
 
 {% block content %}
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
-    <h1 class="govuk-heading-l govuk-!-margin-bottom-3">{{ content.heading }}</h1>
-    <div class="govuk-!-margin-bottom-8">
-      {% if content.hint %}<p class="govuk-body">{{ content.hint }}</p>{% endif %}
-      {{ content.html | safe }}
-    </div>
-  </div>
+<div class="app-page-heading">
+  <h1 class="govuk-heading-l">{{ content.heading }}</h1>
+  {% if text.newQuote %}
+  {{ govukButton({
+    text: text.newQuote.text,
+    href: text.newQuote.href,
+    classes: "app-page-heading__action"
+  }) }}
+  {% endif %}
 </div>
 
-{% if data.records | length %}
-{% set rows = [] %}
-{% for record in data.records %}
-  {% set rows = (rows.push([
-    { html: '<a class="govuk-link" href="' + routes.DEVELOPER_RECORD + '?ref=' + (record.reference | urlencode) + '">' + record.reference + '</a>', attributes: { "data-label": text.columns.reference } },
-    { text: record.site, attributes: { "data-label": text.columns.site } },
-    { text: text.primary if record.primary else text.secondary, attributes: { "data-label": text.columns.role } },
-    { text: record.lastUpdated, classes: "app-table__date", attributes: { "data-label": text.columns.lastUpdated } },
-    { html: '<strong class="govuk-tag govuk-tag--' + record.status.colour + '">' + (record.status.label | escape) + '</strong>', attributes: { "data-label": text.columns.status } }
-  ]), rows) %}
-{% endfor %}
+<ul class="app-staff-cards app-staff-cards--captioned">
+  {% for card in cards %}
+  <li class="app-staff-card">
+    <a class="app-staff-card__link app-staff-card__link--captioned{% if card.tag and card.count %} app-staff-card__link--tagged{% endif %}" href="{{ card.href }}">
+      {% if card.tag and card.count %}<strong class="govuk-tag{% if card.tagColour %} govuk-tag--{{ card.tagColour }}{% endif %} app-staff-card__tag">{{ card.tag }}</strong>{% endif %}
+      <span class="app-staff-card__count">{{ card.count }}</span>
+      <span class="app-staff-card__label">{{ card.label }}</span>
+      {% if card.caption %}<span class="app-staff-card__caption">{{ card.caption }}</span>{% endif %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
 
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
-    <h2 class="govuk-heading-m" id="developer-records">{{ text.tableHeading }}</h2>
-    <p class="govuk-body">{{ text.tableIntro }}</p>
-  </div>
-</div>
-
-{{ govukTable({
-  attributes: { "aria-labelledby": "developer-records" },
-  classes: "app-table--stacked govuk-table--small-text-until-tablet govuk-!-margin-bottom-9",
-  head: [
-    { text: text.columns.reference, classes: "app-table__reference" },
-    { text: text.columns.site, classes: "govuk-!-width-one-quarter" },
-    { text: text.columns.role, classes: "app-table__kind" },
-    { text: text.columns.lastUpdated, classes: "app-table__date" },
-    { text: text.columns.status }
-  ],
-  rows: rows
-}) }}
-{% endif %}
-
-{% if data.quotesAndCommitments | length %}
-{% set otherRows = [] %}
-{% for item in data.quotesAndCommitments %}
-  {% set detailsHref = (routes.QUOTE_DETAILS if item.type == "quote" else routes.COMMITMENT_DETAILS) + "?ref=" + (item.reference | urlencode) %}
-  {% set otherRows = (otherRows.push([
-    { html: '<a class="govuk-link" href="' + detailsHref + '">' + item.reference + '</a>', attributes: { "data-label": text.otherColumns.reference } },
-    { text: item.site, attributes: { "data-label": text.otherColumns.site } },
-    { text: text.types[item.type], attributes: { "data-label": text.otherColumns.type } },
-    { text: item.date, classes: "app-table__date", attributes: { "data-label": text.otherColumns.date } },
-    { html: '<strong class="govuk-tag govuk-tag--' + item.colour + '">' + (text.statuses[item.status] | escape) + '</strong>', attributes: { "data-label": text.otherColumns.status } }
-  ]), otherRows) %}
-{% endfor %}
-
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
-    <h2 class="govuk-heading-m" id="quotes-and-commitments">{{ text.otherHeading }}</h2>
-    <p class="govuk-body">{{ text.otherIntro }}</p>
-  </div>
-</div>
-
-{{ govukTable({
-  attributes: { "aria-labelledby": "quotes-and-commitments" },
-  classes: "app-table--stacked govuk-table--small-text-until-tablet govuk-!-margin-bottom-9",
-  head: [
-    { text: text.otherColumns.reference, classes: "app-table__reference" },
-    { text: text.otherColumns.site, classes: "govuk-!-width-one-quarter" },
-    { text: text.otherColumns.type, classes: "app-table__kind" },
-    { text: text.otherColumns.date, classes: "app-table__date" },
-    { text: text.otherColumns.status }
-  ],
-  rows: otherRows
-}) }}
-{% endif %}
+<p class="govuk-body">
+  <a class="govuk-link govuk-link--no-visited-state" href="{{ listPath }}">{{ text.viewAll }}</a>
+</p>
 {% endblock %}

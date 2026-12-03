@@ -1,44 +1,56 @@
 ---
-# The account's home (app/views/assume-liability-1/manage-levy.html): every
-# developer record the user is a primary or secondary user of, from
-# records.yaml, each NRL reference linking to the record; then their quotes
-# and commitments, each NRL reference linking to its page.
+# The account's home (app/views/assume-liability-1/manage-levy.html): the
+# heading with the Get a new quote button beside it, then a box for each
+# group of the user's quotes and commitments, from records.yaml: how many
+# there are, a link to the list of just them (pages/quotes-and-commitments.md)
+# and a caption saying what to do. Then a link to the list of them all.
 type: custom
 serviceName: Manage the nature restoration levy
-hint: View and manage your nature restoration levy quotes, commitments and developer records. Access your commitment certificates to submit with your planning applications and view and manage developer records to assume liability to pay the levy.
 text:
-  tableHeading: View and manage your commitments with granted planning permission
-  tableIntro: Select a developer record to assume liability and pay the levy.
-  columns:
-    reference: NRL reference
-    site: Development
-    role: Your role
-    lastUpdated: Last updated
-    status: Status
-  primary: Lead developer
-  secondary: Developer
-  # The quotes and commitments under the records (records.yaml)
-  otherHeading: View and manage your quotes and commitments
-  otherIntro: Select a quote to use it to request to use the nature restoration levy and turn it into a commitment. You can select and submit commitments with planning applications.
-  otherColumns:
-    reference: NRL reference
-    site: Development
-    type: Stage
-    date: Date
-    status: Status
-  types:
-    quote: Quote
-    commitment: Commitment
-  # PLACEHOLDER: each one's tag in the Status column. A commitment near its
-  # expiry date (or past it) is `expiring` (or `expired`; records.yaml),
-  # and one the user has cancelled `cancelled`
-  statuses:
-    active: Active
-    expiring: Expires soon
-    expired: Expired
-    cancelled: Cancelled
+  # The green button beside the heading
+  newQuote:
+    text: Get a new quote
+    href: /nrf-quote-7-1/planning-type
+  # PLACEHOLDER: the boxes, in this order. Each one's label is a link to the
+  # list of just those, and is that list's heading. Which box counts what
+  # is in app/lib/assume-liability-1/hooks.js (groupOf):
+  #   quotes       every quote
+  #   commitments  commitments waiting for planning permission (expiring
+  #                soon too)
+  #   assume       planning permission granted: the user is the lead
+  #                developer and has not started assuming liability
+  #   progress     planning permission granted, assuming liability under
+  #                way: signatures or payment details needed, or ready to
+  #                submit
+  #   liable       liability assumed, ready for payment
+  #   closed       commitments that have expired or been cancelled
+  cards:
+    quotes:
+      label: Quotes
+      caption: Use a quote to request to use the nature restoration levy.
+    commitments:
+      label: Commitments waiting for planning permission
+      caption: Submit the commitment certificate with your planning application before the commitment expires.
+    assume:
+      label: Ready to assume liability
+      caption: Planning permission has been granted. Assume liability to pay the levy before you start development.
+      # A tag in the box's top right corner, shown while the box has
+      # something in it. Any box can have one; `tagColour` is a govuk-tag
+      # colour (grey, green, turquoise, blue, light-blue, purple, pink, red,
+      # orange, yellow), or leave it out for the standard blue.
+      tag: To do
+      tagColour: yellow
+    progress:
+      label: Assuming liability in progress
+      caption: Sign the assumption of liability document, add the payment details or submit.
+    liable:
+      label: Ready for payment
+      caption: Liability to pay the levy has been assumed.
+    closed:
+      label: Expired or cancelled commitments
+      caption: View commitments that have expired or that you have cancelled.
+  # Under the boxes, opening the list of them all
+  viewAll: View all quotes and commitments
 ---
 
 # Manage the nature restoration levy
-
-[Get a new quote](/nrf-quote-7-1/planning-type)

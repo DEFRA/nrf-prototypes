@@ -10,12 +10,17 @@
  *     organisation the header shows (with Change organisation)
  *   - whether each jointly liable person is part of that organisation, and
  *     theirs when they are not
- *   - the developer records (content/assume-liability-1/records.yaml,
- *     re-read when it changes), each with the signed-in user's role, and
+ *   - the commitments whose planning permission is granted (`records` in
+ *     content/assume-liability-1/records.yaml, re-read when it changes),
+ *     each with the signed-in user's role, and
  *     the status of the one they assume liability for kept in the session
  *     (`liabilityProgress`) over the file's own
  *   - the record page opened by ?ref=NRL-123456; each record keeps its own
  *     answers, put aside while another is open (`recordAnswers`)
+ *   - the home page's boxes, counting the quotes and commitments by
+ *     status, and the list of them all (or one box's worth) they open;
+ *     ?ur=1 cuts both down to the ones marked `research: true` for user
+ *     research (`researchList`), ?ur=0 brings the rest back
  *   - the quote and commitment pages opened the same way, a quote's link to
  *     request to use the levy and the commitments cancelled
  *     (`cancelledCommitments`: when and why, by NRL reference), which stay
@@ -41,6 +46,7 @@ const yaml = require('js-yaml')
 const { interpolate } = require('../journey-engine/markdown')
 const { validatePage } = require('../journey-engine/validation')
 const { signedInPages } = require('../journey-engine/flow')
+const { loadJourney } = require('../journey-engine/loader')
 
 const RECORDS_FILE = path.join(
   __dirname,
@@ -81,6 +87,10 @@ const ANSWER_KEYS = [
   'useYourDetails',
   'payerDetails'
 ]
+
+// Kept by "Reset all quotes and commitments" (the home page's research
+// link), with the sign in: whether the research list is on
+const KEPT_ON_RESET = ['researchList']
 
 const SIGN_IN_KEYS = [
   'account',
@@ -329,6 +339,7 @@ function recordFor(raw, store, data) {
   const signatories = signatoriesFor(raw, answers, account)
   const allSigned = signatories.every((person) => person.signedOn)
   let statusValue = progress.status || raw.status
+  const updatedOn = answers.youSigned || progress.updatedOn || raw.lastUpdated
   // A secondary user asked to sign: once they have, the document waits for
   // the others, then it is signed by everyone
   if (!primary && raw.status === 'sign' && answers.youSigned) {
@@ -353,9 +364,8 @@ function recordFor(raw, store, data) {
     instalments: offersInstalments(raw.levyAmount),
     permissionGranted: formatDate(raw.permissionGranted),
     liabilityAssumed: formatDate(progress.assumedOn || raw.liabilityAssumed),
-    lastUpdated: tableDate(
-      answers.youSigned || progress.updatedOn || raw.lastUpdated
-    ),
+    lastUpdated: tableDate(updatedOn),
+    updatedOn: dateOf(updatedOn),
     boundary: { coordinates: raw.boundary || [] }
   }
 }
@@ -380,7 +390,9 @@ function quotesAndCommitmentsFor(store, data) {
     colour: colour('active'),
     reference: quote.reference,
     site: quote.site,
-    date: tableDate(quote.created)
+    research: Boolean(quote.research),
+    date: tableDate(quote.created),
+    updatedOn: dateOf(quote.created)
   }))
   const commitments = store.commitments.map((commitment) => {
     const { issued, status } = commitmentDates(commitment, store, data)
@@ -390,10 +402,78 @@ function quotesAndCommitmentsFor(store, data) {
       colour: colour(status),
       reference: commitment.reference,
       site: commitment.site,
-      date: tableDate(issued)
+      research: Boolean(commitment.research),
+      date: tableDate(issued),
+      updatedOn: issued
     }
   })
   return [...quotes, ...commitments]
+}
+
+// Which box on the home page (manage-levy) counts each quote, commitment
+// and commitment with planning permission granted. The boxes' words and
+// order are the page's `text.cards` (pages/manage-levy.md).
+function groupOf(item) {
+  if (item.type === 'quote') {
+    return 'quotes'
+  }
+  if (item.type === 'commitment') {
+    return ['expired', 'cancelled'].includes(item.status)
+      ? 'closed'
+      : 'commitments'
+  }
+  if (item.canAssume) {
+    return 'assume'
+  }
+  return item.status.value === 'liable' ? 'liable' : 'progress'
+}
+
+/**
+ * Every quote and commitment in one list, most recently updated first:
+ * those with planning permission granted (the records), each opening its
+ * own page, with its stage (`type`), date, tag and home page box (`group`).
+ * In a research session (?ur=1, `researchList`) only those marked
+ * `research: true` in records.yaml; the others' pages still open.
+ */
+function everythingFor(data, routes) {
+  const href = (path, reference) =>
+    `${path}?ref=${encodeURIComponent(reference)}`
+  const granted = data.records.map((record) => ({
+    type: 'granted',
+    reference: record.reference,
+    site: record.site,
+    research: Boolean(record.research),
+    date: record.lastUpdated,
+    updatedOn: record.updatedOn,
+    tag: { label: record.status.label, colour: record.status.colour },
+    href: href(routes.DEVELOPER_RECORD, record.reference),
+    group: groupOf(record)
+  }))
+  const others = data.quotesAndCommitments.map((item) => ({
+    type: item.type,
+    reference: item.reference,
+    site: item.site,
+    research: item.research,
+    date: item.date,
+    updatedOn: item.updatedOn,
+    tag: { status: item.status, colour: item.colour },
+    href: href(
+      item.type === 'quote' ? routes.QUOTE_DETAILS : routes.COMMITMENT_DETAILS,
+      item.reference
+    ),
+    group: groupOf(item)
+  }))
+  const time = (item) => (item.updatedOn ? item.updatedOn.getTime() : 0)
+  return [...granted, ...others]
+    .filter((item) => !data.researchList || item.research)
+    .sort((a, b) => time(b) - time(a))
+}
+
+// The box a link to the list asks for (?show=assume), or `all`
+function listShowing(cards, value) {
+  return Object.prototype.hasOwnProperty.call(cards || {}, value)
+    ? value
+    : 'all'
 }
 
 /**
@@ -506,7 +586,14 @@ function forgetLiablePerson(data) {
  * to sign in
  */
 function context(ctx) {
-  const { data, journey, page, preview } = ctx
+  const { data, journey, page, preview, query } = ctx
+  // ?ur=1 on any page cuts the home page and its list down to the
+  // quotes and commitments marked `research: true` in records.yaml, for
+  // the rest of the session; ?ur=0 shows them all again
+  if (query.ur !== undefined) {
+    data.researchList = !['0', 'off', 'false'].includes(String(query.ur))
+  }
+  delete data.ur
   if (!preview && !data.account) {
     const pages = signedInPages(journey)
     if (page.id === 'choose-organisation' || (pages && pages.has(page.id))) {
@@ -611,11 +698,61 @@ const developerRecord = {
 // certificate reads them, then that page opens with a Back link to the
 // records, or to the commitment's page when it came from there
 // (?_from=commitment-details; see app/lib/nrf-request-to-use-1-1/hooks.js)
+//
+// The page itself: a box for each group of quotes and commitments
+// (`text.cards` in pages/manage-levy.md, in that order), each with how many
+// there are, a link to the list showing just them and a caption. Coming
+// home forgets which list was open, so the pages it opens go Back here.
 const manageLevy = {
+  load(ctx) {
+    if (!ctx.preview) {
+      delete ctx.data.listShowing
+    }
+  },
+  get(ctx, model) {
+    const cards = model.content.text.cards || {}
+    const routes = ctx.journey.routes
+    const all = everythingFor(ctx.data, routes)
+    model.cards = Object.entries(cards).map(([id, card]) => ({
+      count: all.filter((item) => item.group === id).length,
+      label: card.label,
+      caption: card.caption,
+      // A tag in the box's top right corner (`tag: New`), while there is
+      // something in it
+      tag: card.tag,
+      tagColour: card.tagColour,
+      href: `${routes.QUOTES_AND_COMMITMENTS}?show=${id}`
+    }))
+    model.listPath = `${routes.QUOTES_AND_COMMITMENTS}?show=all`
+  },
   routes(router, journey) {
     const routes = {
-      VIEW_CERTIFICATE: `${journey.basePath}/view-commitment-certificate`
+      VIEW_CERTIFICATE: `${journey.basePath}/view-commitment-certificate`,
+      RESET: `${journey.basePath}/reset`
     }
+    // Reset all quotes and commitments (a research link in the footer):
+    // forgets every answer this session (the journey's `session:` keys),
+    // so every record, quote and commitment is as records.yaml has it,
+    // keeping the user signed in, the research list on or off and the
+    // participant's details, and opens the home page
+    router.get(routes.RESET, (req, res, next) => {
+      try {
+        const data = (req.session && req.session.data) || {}
+        const kept = [...SIGN_IN_KEYS, ...KEPT_ON_RESET]
+        for (const key of loadJourney(journey.id).session) {
+          if (!kept.includes(key)) {
+            delete data[key]
+          }
+        }
+        // Saved before redirecting: the session file is written after the
+        // response otherwise, and the home page could read the old one
+        req.session.save((error) =>
+          error ? next(error) : res.redirect(`${journey.basePath}/manage-levy`)
+        )
+      } catch (error) {
+        next(error)
+      }
+    })
     router.get(routes.VIEW_CERTIFICATE, (req, res) => {
       const data = (req.session && req.session.data) || {}
       const reference = String(req.query.ref || data.commitmentReference || '')
@@ -699,6 +836,33 @@ const quoteDetails = {
 }
 
 const commitmentDetails = openDetails('commitmentReference', 'commitment')
+
+// Every quote and commitment in one table, or those one of the home page's
+// boxes counts (?show=assume; ?show=all for everything). The choice is
+// kept (`listShowing`), so a page opened from the table goes Back to the
+// same list, and coming home forgets it.
+const quotesAndCommitments = {
+  load(ctx) {
+    const { data, query, preview } = ctx
+    delete data.show
+    if (!preview && query.show) {
+      data.listShowing = String(query.show)
+    }
+  },
+  get(ctx, model) {
+    const home = ctx.journey.pages.find((page) => page.id === 'manage-levy')
+    const cards = (home && home.content.text.cards) || {}
+    const showing = listShowing(cards, ctx.data.listShowing)
+    const all = everythingFor(ctx.data, ctx.journey.routes)
+    model.items =
+      showing === 'all' ? all : all.filter((item) => item.group === showing)
+    model.filtered = showing !== 'all'
+    if (model.filtered) {
+      model.listHeading = cards[showing].label
+    }
+    model.allPath = `${ctx.journey.routes.QUOTES_AND_COMMITMENTS}?show=all`
+  }
+}
 
 // Cancel commitment: when and why are kept by NRL reference, so it stays
 // in "Your quotes and commitments" as cancelled. The reason box starts
@@ -996,6 +1160,7 @@ module.exports = {
   'government-gateway-sign-in': governmentGatewaySignIn,
   'choose-organisation': chooseOrganisation,
   'manage-levy': manageLevy,
+  'quotes-and-commitments': quotesAndCommitments,
   'developer-record': developerRecord,
   'quote-details': quoteDetails,
   'commitment-details': commitmentDetails,

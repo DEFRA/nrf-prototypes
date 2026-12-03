@@ -26,7 +26,7 @@
 
 id: assume-liability-1
 name: Assume liability to pay the nature restoration levy
-# Signing in and everything from a developer record on pays the levy; the
+# Signing in and everything from a commitment's page on pays the levy; the
 # account's home (manage-levy) and its quote and commitment pages name the
 # service "Manage the nature restoration levy" in their own copy
 serviceName: Pay the nature restoration levy
@@ -53,7 +53,7 @@ homepage:
   title: Assume liability to pay the nature restoration levy (V1)
   description: >-
     Once planning permission is granted, the developer signs in, finds the
-    developer record, assumes liability to pay the levy, chooses how to pay,
+    commitment, assumes liability to pay the levy, chooses how to pay,
     names anyone jointly liable, waits for everyone to sign the assumption
     document and adds the payment details.
   changes:
@@ -61,6 +61,7 @@ homepage:
     - three records on "Manage the nature restoration levy"; only the primary user of a granted record is asked to assume liability
     - jointly liable people are added one at a time (name, then email) and checked after each
     - the assumption document waits for everyone to sign; the "Everyone has signed" link in the footer signs for them
+    - the home page counts the quotes and commitments by status in boxes, each opening a list of them, with every one in a single table under "View all quotes and commitments"
 
 # Every session key this journey writes
 session:
@@ -71,6 +72,8 @@ session:
   - recordReference
   - record
   - records
+  - listShowing
+  - researchList
   - liabilityProgress
   - quoteReference
   - commitmentReference
@@ -191,28 +194,64 @@ pages:
     handler: custom
     next: manage-levy
 
-  # The account's home: every developer record the user is a primary or
-  # secondary user of (records.yaml), then their quotes and commitments.
-  # The landing page, so no Back link. Each NRL reference links to its
-  # page; `next` and `links` only draw that on the tools page (there is no
-  # form to submit).
+  # The account's home: the user's quotes and commitments (records.yaml)
+  # counted by status in boxes, each opening the list of just those, and a
+  # link to the list of them all. The landing page, so no Back link. `next`
+  # only draws that on the tools page (there is no form to submit).
   - id: manage-levy
     template: assume-liability-1/manage-levy
+    handler: custom # counts the boxes, see hooks.js
     back: []
+    next: quotes-and-commitments
+    research: &researchList
+      - text: Show the research list
+        href: manage-levy?ur=1
+        newTab: false
+      - text: Show every quote and commitment
+        href: manage-levy?ur=0
+        newTab: false
+      # Forgets everything done this session, keeping the user signed in,
+      # and opens this page again (a route in hooks.js)
+      - text: Reset all quotes and commitments
+        href: reset
+        newTab: false
+
+  # Every quote and commitment in one table, or one box's worth
+  # (?show=assume; hooks.js). Each NRL reference opens its page, whose Back
+  # link returns to this list until the user goes home again (listShowing).
+  - id: quotes-and-commitments
+    template: assume-liability-1/quotes-and-commitments
+    handler: custom
+    back: manage-levy
+    research: *researchList
     next: developer-record
     links:
       - goto: quote-details
         text: A quote's NRL reference
       - goto: commitment-details
         text: A commitment's NRL reference
+    preview:
+      label: All quotes and commitments
+      description: Every quote and commitment in one table
+      variants:
+        - id: assume
+          label: One box's list
+          description: >-
+            Opened from the "Ready to assume liability" box: just those,
+            under that heading
+          data: { listShowing: assume }
 
   # A quote: quote-details?ref=NRL-456789 (hooks.js). Request to use opens
   # the request to use journey with its NRL reference filled in; Delete
   # borrows the quote journey's delete pages, whose Back and Cancel return
-  # here.
+  # here. Opened from the list, it goes Back to the list (as the commitment
+  # pages do); otherwise home.
   - id: quote-details
     handler: custom
-    back: manage-levy
+    back: &toList
+      - when: { key: listShowing, isSet: true }
+        goto: quotes-and-commitments
+      - goto: manage-levy
     preview:
       data: { quoteReference: NRL-456789 }
 
@@ -223,7 +262,7 @@ pages:
   - id: commitment-details
     template: assume-liability-1/commitment-details
     handler: custom
-    back: manage-levy
+    back: *toList
     preview:
       data: { commitmentReference: NRL-567890 }
       variants:
@@ -271,7 +310,8 @@ pages:
     preview:
       data: { commitmentReference: NRL-567890 }
 
-  # A record: developer-record?ref=NRL-123456. The question at the bottom
+  # A commitment whose planning permission is granted (a record in
+  # records.yaml): developer-record?ref=NRL-123456. The question at the bottom
   # shows only to the primary user of a record whose planning permission is
   # granted; everyone else sees why not (hooks.js, `text:` in the page).
   - id: developer-record
@@ -279,7 +319,7 @@ pages:
     field: assume-liability
     sessionKey: assumeLiability
     handler: custom # opens the record named by ?ref=
-    back: manage-levy
+    back: *toList
     next:
       # A levy under £50,000 cannot be paid in instalments (hooks.js), so
       # it skips "How would you like to pay?" and is paid in full
