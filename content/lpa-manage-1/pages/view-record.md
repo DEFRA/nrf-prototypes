@@ -151,6 +151,9 @@ text:
   # After the NRL reference of a linked commitment, in brackets
   linkedOriginal: original planning application
   linkedVariation: amendment
+  # The "I have reviewed this commitment" hint on a record linked to
+  # another, in place of the option's own
+  reviewedHintLinked: The details match validated planning applications
   timelineComment: Comment
   by: by
   at: at

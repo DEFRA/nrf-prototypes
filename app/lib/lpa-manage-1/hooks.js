@@ -1540,6 +1540,16 @@ const viewRecord = {
     model.content.items = model.content.items.filter((item, index) =>
       offered.has(page.content.options[index])
     )
+    // A record linked to another was checked against both planning
+    // applications
+    const reviewedHint = model.content.text.reviewedHintLinked
+    if (links.length && reviewedHint) {
+      for (const item of model.content.items) {
+        if (item.value === 'reviewed' && item.hint) {
+          item.hint = { text: reviewedHint }
+        }
+      }
+    }
     model.planningStep = stepOf(data.record) === PLANNING_STEP
     if (takesReservedMatters(data.record)) {
       model.reservedMattersHref = `${ctx.journey.routes.ADD_RESERVED_MATTERS}?ref=${encodeURIComponent(data.record.reference)}`
@@ -1848,7 +1858,7 @@ function typedDate(body, prefix) {
   return { parts, date: real ? date.toISOString().slice(0, 10) : '' }
 }
 
-// "Is there a commencement date for this development?", among the planning
+// "Is there a commencement date set for this development?", among the planning
 // decision details. Yes reveals the date, which must be a real one; the
 // check answers page shows it as decisionCommencementText
 const decisionCommencement = {
