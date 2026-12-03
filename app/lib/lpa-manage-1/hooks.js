@@ -85,7 +85,6 @@ const RESERVED_MATTERS = 'reserved-matters'
 // start again
 const RESERVED_MATTERS_KEYS = [
   'reservedMattersReference',
-  'reservedMattersMatters',
   'reservedMattersUnits',
   'reservedMattersDescription'
 ]
@@ -98,8 +97,6 @@ const RESERVED_MATTERS_KEYS = [
 const RECEIVED_FIELD = 'received-before-expiry'
 const RECEIVED_LATE = 'no'
 const RECEIVED_KEYS = ['receivedBeforeExpiry', RECEIVED_FIELD]
-// The matters that settle how many units there are
-const UNIT_MATTERS = ['layout', 'scale']
 // Choosing Granted asks for the planning decision details first; the
 // answers each page keeps, cleared when the questions start again
 const DECISION_KEYS = [
@@ -174,7 +171,6 @@ function loadStore() {
     return {
       statuses: {},
       planningStages: {},
-      reservedMatters: {},
       planningTypes: {},
       boundaries: {},
       officers: {},
@@ -190,7 +186,6 @@ function loadStore() {
       store: {
         statuses: raw.statuses || {},
         planningStages: raw.planningStages || {},
-        reservedMatters: raw.reservedMatters || {},
         planningTypes: raw.planningTypes || {},
         boundaries: raw.boundaries || {},
         officers: raw.officers || {},
@@ -479,9 +474,6 @@ function recordOf({ entry, record }, store, today = new Date()) {
     reservedMatters: (record.reservedMatters || []).map((item) => ({
       reference: item.reference,
       status: planningStageOf(item.status || ADDED_STAGE, store),
-      matters: (item.matters || []).map(
-        (value) => store.reservedMatters[value] || value
-      ),
       units: item.units || '',
       description: item.description || ''
     })),
@@ -1353,16 +1345,6 @@ function takesAmendment(data, record) {
   )
 }
 
-// "Appearance, layout and scale"
-function mattersText(labels) {
-  const words = labels.map((label, index) =>
-    index ? label.toLowerCase() : label
-  )
-  return words.length > 1
-    ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
-    : words.join('')
-}
-
 // The record's reserved matters as one line, for the planning details row
 // (which only shows when there are some); viewRecord.get swaps it for a list
 function withReservedMatters(data) {
@@ -1380,9 +1362,6 @@ function reservedMattersHtml(record, text) {
     (item) =>
       `<li><span class="govuk-!-font-weight-bold">${escapeHtml(item.reference)}</span>` +
       ` (${escapeHtml(item.status.label)})` +
-      (item.matters.length
-        ? `<br>${escapeHtml(mattersText(item.matters))}`
-        : '') +
       (item.units
         ? `<br>${escapeHtml(String(text.reservedMattersUnits || '').replace('{units}', item.units))}`
         : '') +
@@ -1409,11 +1388,6 @@ function startReservedMatters(data, reference) {
   }
   data.recordReference = reference
   data.reservedMattersRecord = reference
-}
-
-// Whether the reserved matters ticked settle the number of units
-function needsUnits(matters) {
-  return [].concat(matters || []).some((value) => UNIT_MATTERS.includes(value))
 }
 
 // The options for the record's step; a planning stage option only at the
@@ -1739,7 +1713,7 @@ const reservedMattersReference = {
 
 // Submit on the reserved matters check answers page: the application joins
 // the record's reserved matters and its history, and the dashboard says the
-// commitment was updated. The number of units is kept only while layout or scale is ticked.
+// commitment was updated.
 const reservedMattersCheckAnswers = {
   process(ctx) {
     const { data } = ctx
@@ -1747,14 +1721,10 @@ const reservedMattersCheckAnswers = {
     const found = allEntries(data).find(
       (item) => item.entry.reference === reference
     )
-    const matters = [].concat(data.reservedMattersMatters || [])
     const added = {
       reference: data.reservedMattersReference,
-      matters,
+      units: data.reservedMattersUnits,
       description: data.reservedMattersDescription || ''
-    }
-    if (needsUnits(matters)) {
-      added.units = data.reservedMattersUnits
     }
     for (const key of ['reservedMattersRecord', ...RESERVED_MATTERS_KEYS]) {
       delete data[key]

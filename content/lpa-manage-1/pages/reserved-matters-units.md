@@ -1,6 +1,5 @@
 ---
-# Asked when the reserved matters include layout or scale (journey.yaml),
-# worded as the planning decision's units question (decision-units)
+# Worded as the planning decision's units question (decision-units)
 type: number
 caption: '{{ reservedMattersRecord }}'
 hint: A housing unit is a house or a flat.

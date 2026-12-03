@@ -63,14 +63,8 @@ const expiredCommitment = commitmentOf(expired, {
 async function addReservedMatters(page, answers) {
   await fillAnswer(page, 'reserved-matters-reference', answers.reference)
   await submit(page, 'reserved-matters-reference')
-  for (const matter of answers.matters) {
-    await answer(page, 'reserved-matters-matters', matter)
-  }
-  await submit(page, 'reserved-matters-matters')
-  if (answers.units) {
-    await fillAnswer(page, 'reserved-matters-units', answers.units)
-    await submit(page, 'reserved-matters-units')
-  }
+  await fillAnswer(page, 'reserved-matters-units', answers.units)
+  await submit(page, 'reserved-matters-units')
   await fillAnswer(page, 'reserved-matters-description', answers.description)
   await submit(page, 'reserved-matters-description')
   await act(page, 'reserved-matters-check-answers', 'submit')
@@ -633,13 +627,10 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expectError(page, 'reserved-matters-reference', 'added')
     await fillAnswer(page, 'reserved-matters-reference', '2026/0577/REM')
     await submit(page, 'reserved-matters-reference')
-    await submit(page, 'reserved-matters-matters')
-    await expectError(page, 'reserved-matters-matters', 'required')
-
-    // Landscaping alone does not change the number of units, so it is not
-    // asked
-    await answer(page, 'reserved-matters-matters', 'landscaping')
-    await submit(page, 'reserved-matters-matters')
+    await submit(page, 'reserved-matters-units')
+    await expectError(page, 'reserved-matters-units', 'required')
+    await fillAnswer(page, 'reserved-matters-units', '100')
+    await submit(page, 'reserved-matters-units')
     await submit(page, 'reserved-matters-description')
     await expectError(page, 'reserved-matters-description', 'required')
     await fillAnswer(
@@ -649,22 +640,13 @@ test.describe('lpa-manage-1: manage commitments', () => {
     )
     await submit(page, 'reserved-matters-description')
     await expectHeading(page, 'reserved-matters-check-answers')
-    await expect(
-      changeLink(
-        page,
-        'reserved-matters-check-answers',
-        'reserved-matters-units'
-      )
-    ).toHaveCount(0)
 
-    // Adding layout asks for them, then returns to check the answers
+    // Changing the number of units returns to check the answers
     await changeLink(
       page,
       'reserved-matters-check-answers',
-      'reserved-matters-matters'
+      'reserved-matters-units'
     ).click()
-    await answer(page, 'reserved-matters-matters', 'layout')
-    await submit(page, 'reserved-matters-matters')
     await expectHeading(page, 'reserved-matters-units')
     await fillAnswer(page, 'reserved-matters-units', '120')
     await submit(page, 'reserved-matters-units')
@@ -684,7 +666,6 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expectHeading(page, 'view-record', { record: granted })
     await expect(details).toContainText(existing.reference)
     await expect(details).toContainText('2026/0577/REM')
-    await expect(details).toContainText(store.reservedMatters.landscaping)
     await expect(details).toContainText(
       text('view-record', 'reservedMattersUnits').replace('{units}', '120')
     )

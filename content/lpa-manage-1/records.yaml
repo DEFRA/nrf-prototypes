@@ -8,8 +8,6 @@
 #
 #   planningStages  the stages a planning application can be at, with
 #                 the label the pages show for each
-#   reservedMatters the matters a reserved matters application can be
-#                 for, with the label the pages show for each
 #   planningTypes   the short name the tables show for each planning
 #                 permission type a commitment can have
 #   statuses      every status a record can have: its tag label and the
@@ -73,9 +71,7 @@
 #   reservedMatters    for an outline planning application that has been
 #                      granted, the reserved matters applications made
 #                      under it: each a `reference`, a `status` (one of the
-#                      planningStages), the `matters` it is for (from
-#                      reservedMatters above), the number of `units` when
-#                      those include layout or scale, and a short
+#                      planningStages), the number of `units` and a short
 #                      `description`. The record's Add a reserved matters
 #                      application button adds more
 #   overdue            true when an action on the record is overdue (the
@@ -99,13 +95,6 @@ planningStages:
   under-appeal: Under appeal
   judicial-review: Under judicial review
   withdrawn: Withdrawn
-
-reservedMatters:
-  access: Access
-  appearance: Appearance
-  landscaping: Landscaping
-  layout: Layout
-  scale: Scale
 
 planningTypes:
   Full planning permission: Full
@@ -590,7 +579,6 @@ commitments:
       reservedMatters:
         - reference: 2026/0498/REM
           status: applied
-          matters: [appearance, layout, scale]
           units: 85
           description: Phase 1 (85 homes)
       history:
