@@ -27,13 +27,13 @@ text:
   cards:
     quotes:
       label: Quotes
-      caption: Use a quote to request to use the nature restoration levy.
+      caption: Use these quotes to turn into requests to use the nature restoration levy.
     commitments:
-      label: Commitments waiting for planning permission
-      caption: Submit the commitment certificate with your planning application before the commitment expires.
+      label: Commitments to be sent with planning applications
+      caption: Submit these commitments with your planning applications. You can save them as a PDF or print them.
     assume:
-      label: Ready to assume liability
-      caption: Planning permission has been granted. Assume liability to pay the levy before you start development.
+      label: Commitments ready to assume liabilty
+      caption: Planning permission has been granted, you can assume liability for these commitments before you commence your development.
       # A tag in the box's top right corner, shown while the box has
       # something in it. Any box can have one; `tagColour` is a govuk-tag
       # colour (grey, green, turquoise, blue, light-blue, purple, pink, red,
@@ -41,14 +41,14 @@ text:
       tag: To do
       tagColour: yellow
     progress:
-      label: Assuming liability in progress
-      caption: Sign the assumption of liability document, add the payment details or submit.
+      label: Commitments with assuming liability in progress
+      caption: Add signatures and payment details to submit.
     liable:
-      label: Ready for payment
-      caption: Liability to pay the levy has been assumed.
+      label: Commitments ready for payment
+      caption: Liability has been assumed and an invoice has been sent.
     closed:
-      label: Expired or cancelled commitments
-      caption: View commitments that have expired or that you have cancelled.
+      label: Previous commitments
+      caption: View commitments that have been paid, expired or cancelled.
   # Under the boxes, opening the list of them all
   viewAll: View all quotes and commitments
 ---
