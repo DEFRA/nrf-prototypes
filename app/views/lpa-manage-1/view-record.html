@@ -64,11 +64,20 @@
     {% for group in content.rowGroups %}
       {# The red line boundary sits between the commitment and planning details,
          as wide as them, with zoom, map styles and a reset view button
-         (data-boundary-map-controls, see boundary-map.js) #}
+         (data-boundary-map-controls, see boundary-map.js), then a button
+         to download it as a shapefile #}
       {% if loop.last %}
-        <div class="app-staff-record__map" data-boundary-map-controls>
+        <div class="app-staff-record__map{% if record and record.commitment.boundary %} app-staff-record__map--with-button{% endif %}" data-boundary-map-controls>
           {{ content.html | safe }}
         </div>
+        {% if record and record.commitment.boundary %}
+          {{ govukButton({
+            text: text.downloadBoundary,
+            href: routes.DOWNLOAD_BOUNDARY + "?ref=" + (record.reference | urlencode),
+            classes: "govuk-button--secondary govuk-!-margin-bottom-9",
+            attributes: { download: "" }
+          }) }}
+        {% endif %}
       {% endif %}
       {% if group.heading %}<h2 class="govuk-heading-m">{{ group.heading }}</h2>{% endif %}
       {% set buttonBelow = (loop.first and record) or (loop.last and (reservedMattersHref or amendmentHref)) %}
