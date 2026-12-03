@@ -22,7 +22,7 @@ Thank you for submitting details of the relevant development on [Request to use 
 
 Submit this certificate with your planning application.
 
-Your commitment will expire after 6 months from the date of issue stated above, unless an application for planning permission is made.
+Your commitment will expire after 6 months from the date of issue, unless an application for planning permission is made.
 
 This commitment certificate will disapply the relevant environmental obligations that would otherwise have arisen because of the environmental impact of the development.
 
