@@ -618,7 +618,8 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(details).toContainText(existing.description)
     const entries = await page.locator('.app-timeline__item').count()
 
-    // Every question needs an answer; the same reference twice is refused
+    // The reference and units need an answer (the description is
+    // optional); the same reference twice is refused
     await startReservedMatters()
     await submit(page, 'reserved-matters-reference')
     await expectError(page, 'reserved-matters-reference', 'required')
@@ -631,8 +632,6 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expectError(page, 'reserved-matters-units', 'required')
     await fillAnswer(page, 'reserved-matters-units', '100')
     await submit(page, 'reserved-matters-units')
-    await submit(page, 'reserved-matters-description')
-    await expectError(page, 'reserved-matters-description', 'required')
     await fillAnswer(
       page,
       'reserved-matters-description',
