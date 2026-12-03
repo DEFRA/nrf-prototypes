@@ -9,7 +9,7 @@ errors:
 button: Continue
 ---
 
-# Housing developers: Enter your email address to access the Manage the nature restoration levy service
+# Enter your email address to access the Manage the nature restoration levy service
 
 ## Understanding how you will help shape our service in private beta
 
