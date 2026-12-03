@@ -29,8 +29,8 @@ text:
       label: Quotes
       caption: Turn these quotes into requests to use the nature restoration levy.
     commitments:
-      label: Commitments that are ready to be sent or have been submitted with planning applications
-      caption: You can save these commitments as a PDF or print them to send. You can also withdraw these commitments. 
+      label: Commitments for planning applications
+      caption: You can save these commitments as a PDF or print them to submit with your planning applications. You can also withdraw submitted commitments too.
     assume:
       label: Commitments ready to assume liabilty
       caption: Planning permission has been granted, you can assume liability for these commitments before you commence your development.
