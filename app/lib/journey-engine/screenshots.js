@@ -177,6 +177,10 @@ async function shoot(page, baseUrl, screen, quality, stamp) {
   const isCustom = screen.type === 'custom'
   // Documents may carry a map, so give its tiles a moment too
   const waitForMap = isCustom || screen.type === 'document'
+  // A fresh session per screen: one Playwright page walks every preview
+  // URL, and the kit's session cookie grows with each. After a few dozen
+  // Chromium refuses the response (`ERR_RESPONSE_HEADERS_TOO_BIG`).
+  await page.context().clearCookies()
   // `load`, not `networkidle`: BrowserSync and map tiles keep connections
   // open, so networkidle never fires and the export times out.
   await page.goto(baseUrl + screen.url, {
