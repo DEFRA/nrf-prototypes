@@ -1,7 +1,7 @@
 ---
 type: textarea
 caption: '{{ reservedMattersRecord }}'
-hint: You can copy and paste this XXX content needed
+hint: You can copy and paste this from the reserved matters application
 lines: 6
 maxLength: 1000
 errors:

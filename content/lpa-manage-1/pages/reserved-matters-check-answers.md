@@ -8,13 +8,8 @@ rows:
     value: '{{ reservedMattersReference }}'
     change: reserved-matters-reference
     changeHidden: planning application reference
-  - key: Reserved matters
-    value: '{{ reservedMattersMatters | list | lower | capitalize }}'
-    change: reserved-matters-matters
-    changeHidden: reserved matters
   - key: Number of units
     value: '{{ reservedMattersUnits }}'
-    when: { key: reservedMattersMatters, includes: [layout, scale] }
     change: reserved-matters-units
     changeHidden: number of units
   - key: Description

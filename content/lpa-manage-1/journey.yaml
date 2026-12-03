@@ -122,6 +122,7 @@ homepage:
     - no "Enter an NRL reference" page or Create a commitment link: commitments are added from the table, and signing in always opens the dashboard
     - granting asks whether there is a commencement date for the development, and Yes asks for it; it shows in the record's planning details
     - adding a commitment that has expired asks whether the planning application was received before it expired; No warns that it will be rejected and adds it already rejected
+    - adding a reserved matters application no longer asks which matters it is for, and always asks for the number of units
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -145,7 +146,6 @@ session:
   - decisionCommencementText
   - reservedMattersRecord
   - reservedMattersReference
-  - reservedMattersMatters
   - reservedMattersUnits
   - reservedMattersDescription
   - lpaRecords
@@ -305,6 +305,14 @@ pages:
     guard: *signed-in
     back: dashboard
     handler: custom
+    # The buttons below the planning details, for the flow diagram
+    links:
+      - goto: certificate
+        text: View the certificate
+      - goto: reserved-matters-reference
+        text: Granted outline application
+      - goto: planning-variation-reference
+        text: Full planning application
     # Every other option changes the record there and then (hooks.js)
     next:
       - when: { key: newStatus, equals: rejected }
@@ -539,32 +547,10 @@ pages:
     next:
       - when: { key: $navFromSummary, truthy: true }
         goto: $summary
-      - goto: reserved-matters-matters
+      - goto: reserved-matters-units
     preview:
       data: &reserved-matters-preview
         reservedMattersRecord: NRL-100958
-
-  # Layout or scale settles how many homes the application is for, so
-  # either asks for the number of units; the other matters do not
-  - id: reserved-matters-matters
-    group: reserved-matters
-    field: reserved-matters-matters
-    sessionKey: reservedMattersMatters
-    guard: *adding-reserved-matters
-    changeable: true
-    next:
-      - when:
-          all:
-            - { key: $navFromSummary, truthy: true }
-            - any:
-                - not: { key: reservedMattersMatters, includes: [layout, scale] }
-                - { key: reservedMattersUnits, isSet: true }
-        goto: $summary
-      - when: { key: reservedMattersMatters, includes: [layout, scale] }
-        goto: reserved-matters-units
-      - goto: reserved-matters-description
-    preview:
-      data: *reserved-matters-preview
 
   - id: reserved-matters-units
     group: reserved-matters
@@ -579,25 +565,17 @@ pages:
         goto: $summary
       - goto: reserved-matters-description
     preview:
-      data:
-        <<: *reserved-matters-preview
-        reservedMattersMatters: [layout, scale]
+      data: *reserved-matters-preview
 
   - id: reserved-matters-description
     group: reserved-matters
     field: reserved-matters-description
     sessionKey: reservedMattersDescription
     guard: *adding-reserved-matters
-    back:
-      - when: { key: reservedMattersMatters, includes: [layout, scale] }
-        goto: reserved-matters-units
-      - goto: reserved-matters-matters
     changeable: true
     next: reserved-matters-check-answers
     preview:
-      data:
-        <<: *reserved-matters-preview
-        reservedMattersMatters: [layout, scale]
+      data: *reserved-matters-preview
 
   - id: reserved-matters-check-answers
     group: reserved-matters
@@ -608,7 +586,6 @@ pages:
       data:
         <<: *reserved-matters-preview
         reservedMattersReference: 2026/0577/REM
-        reservedMattersMatters: [appearance, layout, scale]
         reservedMattersUnits: 120
         reservedMattersDescription: Phase 2 (120 homes)
 
@@ -645,6 +622,14 @@ pages:
     template: lpa-manage-1/records
     guard: *signed-in
     back: dashboard
+    # A row's NRL reference (hooks.js), for the flow diagram
+    links:
+      - goto: planning-reference
+        text: Commitment for review
+      - goto: received-before-expiry
+        text: Expired commitment for review
+      - goto: view-record
+        text: Commitment in the records
     preview:
       description: >-
         Every commitment, with the search, filters and table
