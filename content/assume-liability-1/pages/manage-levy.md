@@ -27,7 +27,7 @@ text:
   cards:
     quotes:
       label: Quotes
-      caption: Use these quotes to turn into requests to use the nature restoration levy.
+      caption: Turn these quotes into requests to use the nature restoration levy.
     commitments:
       label: Commitments to be sent with planning applications
       caption: Submit these commitments with your planning applications. You can save them as a PDF or print them.
@@ -42,7 +42,7 @@ text:
       tagColour: yellow
     progress:
       label: Commitments with assuming liability in progress
-      caption: Add signatures and payment details to submit.
+      caption: Add signatures and payment details.
     liable:
       label: Commitments ready for payment
       caption: Liability has been assumed and an invoice has been sent.
