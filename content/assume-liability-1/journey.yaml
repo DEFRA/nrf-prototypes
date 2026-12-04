@@ -564,6 +564,18 @@ pages:
             signatures:
               sam.patel@patelland.co.uk: 2026-10-30
               jo.wright@example.com: 2026-10-31
+        - id: signed-in-full
+          label: Everyone has signed, paying in full
+          description: >-
+            A levy under £50,000 (NRL-123456), so paid in full: no
+            instalment amounts. Everyone has signed
+          data:
+            recordReference: NRL-123456
+            howToPay: one-off
+            youSigned: 2026-11-02
+            signatures:
+              sam.patel@patelland.co.uk: 2026-10-30
+              jo.wright@example.com: 2026-10-31
         - id: only-you
           label: No one else is jointly liable
           description: >-
