@@ -10,6 +10,6 @@ panel:
 
 ## What happens next
 
-Your commitment certificate is no longer valid. If you still want to use the nature restoration levy for this development, you will need to get a new quote.
+Your commitment to use the nature restoration levy has been cancelled. You will no longer be able to use this certificate with any planning applications.
 
 [Return to manage the nature restoration levy](./manage-levy)
