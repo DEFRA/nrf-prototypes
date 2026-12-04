@@ -16,7 +16,8 @@ text:
   # is in app/lib/assume-liability-1/hooks.js (groupOf):
   #   quotes       every quote
   #   commitments  commitments waiting for planning permission (expiring
-  #                soon too)
+  #                soon too, and any the council has withdrawn, to be
+  #                cancelled)
   #   assume       planning permission granted: the user is the lead
   #                developer and has not started assuming liability
   #   progress     planning permission granted, assuming liability under
@@ -31,6 +32,11 @@ text:
     commitments:
       label: Commitments for planning applications
       caption: You can save these commitments as a PDF or print them to submit with your planning applications. You can also withdraw submitted commitments too.
+      # Only while the council has withdrawn one of them and it needs
+      # cancelling (`tagWhen` is the status it waits for)
+      tag: To do
+      tagColour: yellow
+      tagWhen: withdrawn
     assume:
       label: Commitments ready to assume liabilty
       caption: Planning permission has been granted, you can assume liability for these commitments before you commence your development.

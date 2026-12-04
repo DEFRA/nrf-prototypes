@@ -3,9 +3,10 @@
 # Manage the nature restoration levy (commitment-details?ref=NRL-567890),
 # drawn by app/views/assume-liability-1/commitment-details.html. The
 # details come from records.yaml. The heading carries the commitment's tag,
-# as on the table; near its expiry date, past it or once cancelled a
-# warning shows under the heading, and an expired or cancelled commitment
-# has no Cancel link.
+# as on the table; near its expiry date, past it, once the council has
+# withdrawn it (it is to be cancelled) or once cancelled a warning shows
+# under the heading, and an expired or cancelled commitment has no Cancel
+# link.
 type: check-answers
 serviceName: Manage the nature restoration levy
 caption: Commitment
@@ -20,6 +21,12 @@ rows:
     value: '{{ commitment.issued }}'
   - key: Commitment expires
     value: '{{ commitment.expires }}'
+  - key: Withdrawn by
+    value: '{{ commitment.withdrawnBy }}'
+    when: { key: commitment.withdrawnOn, isSet: true }
+  - key: Commitment withdrawn
+    value: '{{ commitment.withdrawnOn }}'
+    when: { key: commitment.withdrawnOn, isSet: true }
   - key: Commitment cancelled
     value: '{{ commitment.cancelledOn }}'
     when: { key: commitment.status, equals: cancelled }
@@ -46,10 +53,14 @@ text:
     active: Active
     expiring: Expires soon
     expired: Expired
+    withdrawn: To be cancelled
     cancelled: Cancelled
-  # Under the heading; {date} is the expiry date, or the date it was
-  # cancelled
+  # Under the heading; {date} is the expiry date, the date the council
+  # withdrew it or the date it was cancelled. {council} is the council that
+  # withdrew it.
   expiring: This commitment expires on {date}, unless a planning application is submitted before then.
+  # PLACEHOLDER COPY
+  withdrawn: '{council} withdrew this commitment on {date}. You need to cancel it. You cannot use it with a planning application.'
   expired: This commitment expired on {date}. You cannot use it with a planning application. Get a new quote if you still want to use the nature restoration levy for this development.
   cancelled: This commitment was cancelled on {date}. You cannot use it with a planning application.
 ---

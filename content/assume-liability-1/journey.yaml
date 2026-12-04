@@ -23,6 +23,12 @@
 # app/lib/assume-liability-1/hooks.js. Any page after signing in can be
 # opened straight from its address: hooks.js signs the user in as the
 # participant (or stand-in) and opens NRL-123456 when no record is open.
+#
+# A second email (withdrawn-email, a research link on the home page) is the
+# one the service sends when a council withdraws a commitment: opening it
+# withdraws the commitment marked `withdrawn` in records.yaml, which then
+# shows on the home page as "To be cancelled", with To do on the
+# commitments box, until the developer cancels it from its page.
 
 id: assume-liability-1
 name: Assume liability to pay the nature restoration levy
@@ -62,6 +68,7 @@ homepage:
     - jointly liable people are added one at a time (name, then email) and checked after each
     - the assumption document waits for everyone to sign; the "Everyone has signed" link in the footer signs for them
     - the home page counts the quotes and commitments by status in boxes, each opening a list of them, with every one in a single table under "View all quotes and commitments"
+    - when a council withdraws a commitment the developer gets an email asking them to cancel it; the commitment then shows as "To be cancelled", with To do on the commitments box, and is cancelled from its page
 
 # Every session key this journey writes
 session:
@@ -79,6 +86,7 @@ session:
   - commitmentReference
   - cancelReason
   - cancelledCommitments
+  - commitmentWithdrawn
   - assumeLiability
   - howToPay
   - acceptLevy
@@ -203,12 +211,28 @@ pages:
     handler: custom # counts the boxes, see hooks.js
     back: []
     next: quotes-and-commitments
+    preview:
+      label: Home page
+      description: The user's quotes and commitments counted in boxes
+      variants:
+        - id: withdrawn
+          label: A commitment to cancel
+          description: >-
+            The council has withdrawn a commitment (NRL-912345): the
+            commitments box says To do and the commitment is "To be
+            cancelled"
+          data: { commitmentWithdrawn: true }
     research: &researchList
       - text: Show the research list
         href: manage-levy?ur=1
         newTab: false
       - text: Show every quote and commitment
         href: manage-levy?ur=0
+        newTab: false
+      # The council withdraws a commitment: the email asking the developer
+      # to cancel it (opening it withdraws it, see hooks.js)
+      - text: Email to cancel a withdrawn commitment
+        href: withdrawn-email
         newTab: false
       # Forgets everything done this session, keeping the user signed in,
       # and opens this page again (a route in hooks.js)
@@ -240,6 +264,18 @@ pages:
             Opened from the "Ready to assume liability" box: just those,
             under that heading
           data: { listShowing: assume }
+        - id: withdrawn
+          label: A commitment to cancel
+          description: >-
+            Every quote and commitment once the council has withdrawn one
+            (NRL-912345): it is "To be cancelled", at the top
+          data: { commitmentWithdrawn: true }
+        - id: withdrawn-commitments
+          label: Commitments box, one to cancel
+          description: >-
+            Opened from the commitments box once the council has withdrawn
+            one: NRL-912345 is "To be cancelled", at the top
+          data: { listShowing: commitments, commitmentWithdrawn: true }
 
   # A quote: quote-details?ref=NRL-456789 (hooks.js). Request to use opens
   # the request to use journey with its NRL reference filled in; Delete
@@ -278,6 +314,12 @@ pages:
             A commitment past its expiry date: a red tag, a warning and no
             Cancel link
           data: { commitmentReference: NRL-891234 }
+        - id: withdrawn
+          label: To be cancelled
+          description: >-
+            A commitment the council has withdrawn: an orange tag, a warning
+            asking the user to cancel it, who withdrew it and when
+          data: { commitmentReference: NRL-912345, commitmentWithdrawn: true }
         - id: cancelled
           label: Cancelled
           description: >-
@@ -736,6 +778,16 @@ pages:
   - id: assumption-email
     layout: email
     back: confirmation
+
+  # DRAFT: the email the service sends when a council withdraws a
+  # commitment, asking the developer to cancel it (a research link on the
+  # home page). Opening it withdraws the commitment (hooks.js); its link
+  # (`./$next`) carries on to signing in, then the home page.
+  - id: withdrawn-email
+    layout: email
+    back: []
+    ownRow: true
+    next: sign-in-method
 
 groups:
   liable-people:

@@ -28,6 +28,10 @@
  *   - each commitment's dates (`issued: 60 days ago` counts back from
  *     today; it expires 6 months later) and whether it expires soon or
  *     has expired
+ *   - the commitment the council withdraws (`withdrawn` in records.yaml):
+ *     hidden until the developer opens the email asking them to cancel it
+ *     (withdrawn-email, `commitmentWithdrawn`), then "To be cancelled",
+ *     with "To do" on the home page's commitments box, until they do
  *   - a secondary user named as jointly liable signs the record's
  *     assumption document (its `signatories` in records.yaml)
  *   - the jointly liable people, added one at a time (name, then email)
@@ -192,11 +196,20 @@ function dateOf(value) {
   return value ? new Date(value) : null
 }
 
+// Whether the council has withdrawn a commitment: one with `withdrawn` in
+// records.yaml, once the developer has opened the email asking them to
+// cancel it (withdrawn-email)
+function isWithdrawn(raw, data) {
+  return Boolean(raw.withdrawn && data.commitmentWithdrawn)
+}
+
 /**
  * A commitment's issue and expiry dates (6 months after it was issued,
  * unless records.yaml gives one) and its status: `cancelled` once the
- * user has cancelled it, else `active`, `expiring` within the file's
- * `expiringWithin` days of expiring, or `expired`
+ * user has cancelled it, else `withdrawn` once the council has withdrawn
+ * it (to be cancelled, `withdrawnOn` the day it did), else `active`,
+ * `expiring` within the file's `expiringWithin` days of expiring, or
+ * `expired`
  */
 function commitmentDates(raw, store, data) {
   const issued = dateOf(raw.issued)
@@ -209,15 +222,18 @@ function commitmentDates(raw, store, data) {
   now.setHours(0, 0, 0, 0)
   const daysLeft = expires ? Math.round((expires - now) / 86400000) : Infinity
   const cancelled = (data.cancelledCommitments || {})[raw.reference]
+  const withdrawnOn = isWithdrawn(raw, data) ? dateOf(raw.withdrawn.on) : null
   let status = 'active'
   if (cancelled) {
     status = 'cancelled'
+  } else if (withdrawnOn) {
+    status = 'withdrawn'
   } else if (daysLeft < 0) {
     status = 'expired'
   } else if (daysLeft <= store.expiringWithin) {
     status = 'expiring'
   }
-  return { issued, expires, status, cancelled }
+  return { issued, expires, status, cancelled, withdrawnOn }
 }
 
 /**
@@ -380,7 +396,8 @@ function requestToUseHref(reference) {
  * The quotes and commitments under the records, each opening its own page
  * (quote-details, commitment-details), with its status and that status's
  * tag colour from records.yaml (see commitmentDates; a quote is always
- * active).
+ * active). A commitment the council withdraws is left out until it has
+ * (isWithdrawn), and is last updated the day it did.
  */
 function quotesAndCommitmentsFor(store, data) {
   const colour = (status) => store.tags[status] || 'grey'
@@ -394,19 +411,28 @@ function quotesAndCommitmentsFor(store, data) {
     date: tableDate(quote.created),
     updatedOn: dateOf(quote.created)
   }))
-  const commitments = store.commitments.map((commitment) => {
-    const { issued, status } = commitmentDates(commitment, store, data)
-    return {
-      type: 'commitment',
-      status,
-      colour: colour(status),
-      reference: commitment.reference,
-      site: commitment.site,
-      research: Boolean(commitment.research),
-      date: tableDate(issued),
-      updatedOn: issued
-    }
-  })
+  const commitments = store.commitments
+    .filter(
+      (commitment) => !commitment.withdrawn || isWithdrawn(commitment, data)
+    )
+    .map((commitment) => {
+      const { issued, status, withdrawnOn } = commitmentDates(
+        commitment,
+        store,
+        data
+      )
+      const updatedOn = withdrawnOn || issued
+      return {
+        type: 'commitment',
+        status,
+        colour: colour(status),
+        reference: commitment.reference,
+        site: commitment.site,
+        research: Boolean(commitment.research),
+        date: tableDate(updatedOn),
+        updatedOn
+      }
+    })
   return [...quotes, ...commitments]
 }
 
@@ -447,7 +473,8 @@ function everythingFor(data, routes) {
     updatedOn: record.updatedOn,
     tag: { label: record.status.label, colour: record.status.colour },
     href: href(routes.DEVELOPER_RECORD, record.reference),
-    group: groupOf(record)
+    group: groupOf(record),
+    status: record.status.value
   }))
   const others = data.quotesAndCommitments.map((item) => ({
     type: item.type,
@@ -461,7 +488,8 @@ function everythingFor(data, routes) {
       item.type === 'quote' ? routes.QUOTE_DETAILS : routes.COMMITMENT_DETAILS,
       item.reference
     ),
-    group: groupOf(item)
+    group: groupOf(item),
+    status: item.status
   }))
   const time = (item) => (item.updatedOn ? item.updatedOn.getTime() : 0)
   return [...granted, ...others]
@@ -479,8 +507,8 @@ function listShowing(cards, value) {
 /**
  * A quote or commitment from records.yaml as its page shows it: dates
  * written out, the boundary in the shape `:::map` draws and, for a
- * commitment, its status (see commitmentDates) with its tag's colour, and
- * when and why it was cancelled
+ * commitment, its status (see commitmentDates) with its tag's colour, when
+ * and by whom it was withdrawn, and when and why it was cancelled
  */
 function detailsFor(raw, store, data) {
   if (!raw) {
@@ -492,7 +520,7 @@ function detailsFor(raw, store, data) {
     boundary: { coordinates: raw.boundary || [] }
   }
   if (raw.issued) {
-    const { issued, expires, status, cancelled } = commitmentDates(
+    const { issued, expires, status, cancelled, withdrawnOn } = commitmentDates(
       raw,
       store,
       data
@@ -501,6 +529,8 @@ function detailsFor(raw, store, data) {
     details.expires = formatDate(expires)
     details.status = status
     details.colour = store.tags[status] || 'grey'
+    details.withdrawnBy = raw.withdrawn ? raw.withdrawn.by : ''
+    details.withdrawnOn = formatDate(withdrawnOn)
     if (cancelled) {
       details.cancelledOn = formatDate(cancelled.on)
       details.cancelReason = cancelled.reason
@@ -527,6 +557,12 @@ function refresh(data) {
     store.commitments.find(
       (commitment) => commitment.reference === data.commitmentReference
     ),
+    store,
+    data
+  )
+  // The one the council withdraws, which withdrawn-email names
+  data.withdrawnCommitment = detailsFor(
+    store.commitments.find((commitment) => commitment.withdrawn),
     store,
     data
   )
@@ -701,8 +737,10 @@ const developerRecord = {
 //
 // The page itself: a box for each group of quotes and commitments
 // (`text.cards` in pages/manage-levy.md, in that order), each with how many
-// there are, a link to the list showing just them and a caption. Coming
-// home forgets which list was open, so the pages it opens go Back here.
+// there are, a link to the list showing just them and a caption. A box's
+// tag shows while it has something in it, or with `tagWhen: withdrawn`
+// only while it holds something at that status. Coming home forgets which
+// list was open, so the pages it opens go Back here.
 const manageLevy = {
   load(ctx) {
     if (!ctx.preview) {
@@ -713,16 +751,22 @@ const manageLevy = {
     const cards = model.content.text.cards || {}
     const routes = ctx.journey.routes
     const all = everythingFor(ctx.data, routes)
-    model.cards = Object.entries(cards).map(([id, card]) => ({
-      count: all.filter((item) => item.group === id).length,
-      label: card.label,
-      caption: card.caption,
-      // A tag in the box's top right corner (`tag: New`), while there is
-      // something in it
-      tag: card.tag,
-      tagColour: card.tagColour,
-      href: `${routes.QUOTES_AND_COMMITMENTS}?show=${id}`
-    }))
+    model.cards = Object.entries(cards).map(([id, card]) => {
+      const items = all.filter((item) => item.group === id)
+      const tagged = card.tagWhen
+        ? items.filter((item) => item.status === card.tagWhen)
+        : items
+      return {
+        count: items.length,
+        label: card.label,
+        caption: card.caption,
+        // A tag in the box's top right corner (`tag: New`), while there is
+        // something in it (or something at its `tagWhen` status)
+        tag: tagged.length ? card.tag : '',
+        tagColour: card.tagColour,
+        href: `${routes.QUOTES_AND_COMMITMENTS}?show=${id}`
+      }
+    })
     model.listPath = `${routes.QUOTES_AND_COMMITMENTS}?show=all`
   },
   routes(router, journey) {
@@ -875,6 +919,18 @@ const cancelCommitment = {
       [data.commitmentReference]: { on: today(), reason: data.cancelReason }
     }
     delete data.cancelReason
+  }
+}
+
+// The email asking the developer to cancel the commitment the council has
+// withdrawn: opening it is the council withdrawing it, so it shows on the
+// home page as "To be cancelled" from now on
+const withdrawnEmail = {
+  load(ctx) {
+    if (!ctx.preview) {
+      ctx.data.commitmentWithdrawn = true
+      refresh(ctx.data)
+    }
   }
 }
 
@@ -1165,6 +1221,7 @@ module.exports = {
   'quote-details': quoteDetails,
   'commitment-details': commitmentDetails,
   'cancel-commitment': cancelCommitment,
+  'withdrawn-email': withdrawnEmail,
   'how-to-pay': howToPay,
   'anyone-else': anyoneElse,
   'liable-person-name': liablePersonName,

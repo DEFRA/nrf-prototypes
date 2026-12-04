@@ -1,7 +1,8 @@
 {#
   A commitment (content/assume-liability-1/pages/commitment-details.md):
   its NRL reference with the same tag as the table's Status column, a
-  warning when it expires soon, has expired or was cancelled, the levy and
+  warning when it expires soon, has expired, was withdrawn by the council
+  (to be cancelled) or was cancelled, the levy and
   development details, the red line boundary (the page's copy), then its
   actions. An expired or cancelled commitment has nothing left to cancel,
   so its destructive link is left out. data.commitment comes from app/lib/assume-liability-1/hooks.js.
@@ -20,8 +21,14 @@
 </h1>
 
 {% if commitment and text[commitment.status] %}
-  {% set warningDate = commitment.cancelledOn if commitment.status == 'cancelled' else commitment.expires %}
-  {{ govukWarningText({ text: text[commitment.status] | replace("{date}", warningDate) }) }}
+  {% if commitment.status == 'cancelled' %}
+    {% set warningDate = commitment.cancelledOn %}
+  {% elif commitment.status == 'withdrawn' %}
+    {% set warningDate = commitment.withdrawnOn %}
+  {% else %}
+    {% set warningDate = commitment.expires %}
+  {% endif %}
+  {{ govukWarningText({ text: text[commitment.status] | replace("{date}", warningDate) | replace("{council}", commitment.withdrawnBy) }) }}
 {% endif %}
 
 {% for group in content.rowGroups %}

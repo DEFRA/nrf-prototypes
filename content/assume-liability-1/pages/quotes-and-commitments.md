@@ -27,6 +27,7 @@ text:
     active: Active
     expiring: Expires soon
     expired: Expired
+    withdrawn: To be cancelled
     cancelled: Cancelled
   # When a box's list has nothing in it
   empty: You do not have any of these.

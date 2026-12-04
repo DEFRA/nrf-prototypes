@@ -55,12 +55,14 @@ statuses:
 # commitment's page (the labels are in pages/manage-levy.md and
 # pages/commitment-details.md). Quotes and commitments are `active`; a
 # commitment within `expiringWithin` days of its expiry date is
-# `expiring`, after it `expired`, and once the user cancels it
+# `expiring`, after it `expired`, once the council withdraws it
+# `withdrawn` (to be cancelled) and once the user cancels it
 # `cancelled`.
 tags:
   active: blue
   expiring: orange
   expired: red
+  withdrawn: orange
   cancelled: grey
 expiringWithin: 30
 
@@ -242,6 +244,13 @@ records:
 # `boundary` the red line boundary its map draws (an open ring of
 # [longitude, latitude] pairs, as the records'). The quote's boundary is the
 # LPA journey's taverham-fleet-road field, inside the Norfolk EDP.
+#
+# A commitment with `withdrawn` is one the council withdraws (the LPA
+# journey's withdraw-commitment, which emails the developer to cancel it).
+# It stays off the home page and its lists until the developer opens that
+# email (withdrawn-email, or `commitmentWithdrawn` in the session), then
+# shows as "To be cancelled" and puts "To do" on the commitments box until
+# they cancel it. `by` is the council and `on` the day it withdrew it.
 quotes:
   - reference: NRL-456789
     research: true
@@ -316,6 +325,42 @@ commitments:
       - [1.250112, 52.799898]
       - [1.250127, 52.799924]
       - [1.250070, 52.799937]
+
+  # Withdrawn by the council at the developer's request: hidden until the
+  # withdrawal email is opened, then "To be cancelled" until it is
+  # cancelled. The boundary is the LPA journey's long-stratton-st-marys-road
+  # field.
+  - reference: NRL-912345
+    research: true
+    site: Land off St Mary's Road, Long Stratton
+    planningReference: 2026/0689/FUL
+    planningType: Full planning permission
+    units: 100
+    edp: *edp
+    levyAmount: 'X,XXX'
+    issued: 45 days ago
+    withdrawn:
+      by: South Norfolk Council
+      on: 1 day ago
+    address:
+      addressLine1: 12 Station Road
+      town: March
+      postcode: PE15 8AA
+    boundary:
+      - [1.226683, 52.481647]
+      - [1.229412, 52.481256]
+      - [1.229546, 52.481687]
+      - [1.229613, 52.482013]
+      - [1.229626, 52.482124]
+      - [1.229610, 52.482194]
+      - [1.229610, 52.482284]
+      - [1.228082, 52.482509]
+      - [1.227862, 52.482556]
+      - [1.227631, 52.482586]
+      - [1.227518, 52.482581]
+      - [1.227481, 52.482568]
+      - [1.227451, 52.482543]
+      - [1.227237, 52.482311]
 
   # Expired a few weeks ago: a red "Expired" tag
   - reference: NRL-891234
