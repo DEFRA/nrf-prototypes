@@ -1,5 +1,6 @@
 ---
-# PLACEHOLDER COPY: the email confirming liability, with its Pay now link
+# PLACEHOLDER COPY: the email confirming liability, with a link to the
+# liability notice
 type: content
 layout: email
 title: Email sent from the Nature Restoration Fund service
@@ -20,7 +21,7 @@ XXXX XXXX XXXX XXXX XXXX XXXX. You have assumed liability to pay the nature rest
 Amount to pay: **£{{ record.levyAmount }}**
 
 :::inset
-**[Pay now](#)**
+**[View your liability notice](./$next)**
 :::
 
 XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX. XXXX XXXX XXXX XXXX XXXX XXXX XXXX.

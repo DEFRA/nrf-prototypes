@@ -51,6 +51,7 @@ const { interpolate } = require('../journey-engine/markdown')
 const { validatePage } = require('../journey-engine/validation')
 const { signedInPages } = require('../journey-engine/flow')
 const { loadJourney } = require('../journey-engine/loader')
+const requestToUseHooks = require('../nrf-request-to-use-1-1/hooks')
 
 const RECORDS_FILE = path.join(
   __dirname,
@@ -1209,8 +1210,16 @@ const reviewLiability = {
   }
 }
 
+// The liability notice, on the request to use journey's commitment
+// certificate template: that page's hook gives its contents list and print
+// link (app/lib/nrf-request-to-use-1-1/hooks.js)
+const liabilityNotice = {
+  get: requestToUseHooks['commitment-certificate'].get
+}
+
 module.exports = {
   context,
+  'liability-notice': liabilityNotice,
   'sign-in-method': signInMethod,
   'one-login-password': oneLoginSignIn,
   'government-gateway-sign-in': governmentGatewaySignIn,

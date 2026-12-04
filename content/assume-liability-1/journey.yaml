@@ -16,7 +16,7 @@
 # how to pay, names anyone jointly liable (one person at a time, name then
 # email, checked after each), waits for everyone to sign the assumption
 # document, adds the payment details, reviews and submits. The confirmation
-# page leads to the assumption email with its Pay now link.
+# page leads to the assumption email, which links to the liability notice.
 #
 # Behaviour that needs code (the signed-in account, the records, the list of
 # jointly liable people, the signatures) is in
@@ -774,10 +774,23 @@ pages:
         href: assumption-email
         newTab: false
 
-  # PLACEHOLDER: the email confirming liability, with its Pay now link
+  # PLACEHOLDER: the email confirming liability. Its link (`./$next`)
+  # opens the liability notice.
   - id: assumption-email
     layout: email
     back: confirmation
+    next: liability-notice
+
+  # PLACEHOLDER: the liability notice, on the request to use journey's
+  # commitment certificate template (its print link and contents list come
+  # from that page's hook, see hooks.js). Opened from the email, so no Back
+  # link.
+  - id: liability-notice
+    layout: default
+    template: nrf-request-to-use-1-1/commitment-certificate
+    guard: *assuming
+    handler: custom
+    back: []
 
   # DRAFT: the email the service sends when a council withdraws a
   # commitment, asking the developer to cancel it (a research link on the
