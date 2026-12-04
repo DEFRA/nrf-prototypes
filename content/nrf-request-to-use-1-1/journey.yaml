@@ -1142,3 +1142,11 @@ pages:
               accountType: individual
               fullName: Trevor Barker
               email: individual@example.com
+
+  # Shared 403 page (content/shared/pages/no-permission.md): an account
+  # trying to open a part of the service it cannot use. Reached by URL only.
+  - id: no-permission
+    shared: true
+    handoff: 2026-12-04
+    back: []
+    ownRow: true
