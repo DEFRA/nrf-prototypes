@@ -96,6 +96,8 @@ pages:
     field: email
     sessionKey: privateBetaEmail
     handler: custom
+    # Before the shared start page, so the same service name as it
+    serviceName: Manage the nature restoration levy
     back: []
     next: start
     handoff: 2026-12-03
