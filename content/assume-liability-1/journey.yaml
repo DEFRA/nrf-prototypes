@@ -591,7 +591,22 @@ pages:
           description: >-
             A secondary user's record (NRL-234567): the primary user has
             signed and named them as jointly liable, so they sign too
-          data: { recordReference: NRL-234567, liablePeople: null }
+          # A secondary user does not choose how to pay, so no instalments
+          data:
+            recordReference: NRL-234567
+            liablePeople: null
+            howToPay: null
+        - id: secondary-signed
+          label: Named as jointly liable, signed
+          description: >-
+            Back from signing on a secondary user's record (NRL-234567): a
+            success banner says so; Mark Ellis has still to sign
+          data:
+            recordReference: NRL-234567
+            liablePeople: null
+            howToPay: null
+            youSigned: 2026-11-02
+            justSigned: true
 
   # PLACEHOLDER: the user signs the assumption document by ticking that they
   # agree. Signing (hooks.js) returns to the document. Typing a name to sign
