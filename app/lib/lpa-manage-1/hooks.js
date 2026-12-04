@@ -430,7 +430,30 @@ function allEntries(data) {
   )) {
     byReference.set(reference, { entry: saved.commitment, record: saved })
   }
+  // Screen wall sample data only (the canned records have neither): the
+  // records `lpaAsAdded` names as they were when added, and those
+  // `lpaOverdue` names with an overdue action
+  const asAdded = [].concat((data && data.lpaAsAdded) || [])
+  const overdue = [].concat((data && data.lpaOverdue) || [])
+  for (const item of byReference.values()) {
+    if (asAdded.includes(item.entry.reference)) {
+      item.record = asAddedRecord(item.record)
+    }
+    if (overdue.includes(item.entry.reference)) {
+      item.record = { ...item.record, overdue: true }
+    }
+  }
   return [...byReference.values()]
+}
+
+// A record as it was when added: in review, with only its first history
+// entry
+function asAddedRecord(record) {
+  return {
+    ...record,
+    status: ADDED_STATUS,
+    history: (record.history || []).slice(0, 1)
+  }
 }
 
 // "Full" for "Full planning permission": the tables' short name
@@ -606,13 +629,7 @@ function findRecord(data, reference, asAdded = false) {
   if (!found) {
     return null
   }
-  const record = asAdded
-    ? {
-        ...found.record,
-        status: ADDED_STATUS,
-        history: (found.record.history || []).slice(0, 1)
-      }
-    : found.record
+  const record = asAdded ? asAddedRecord(found.record) : found.record
   return recordOf({ entry: found.entry, record }, store)
 }
 
@@ -835,10 +852,11 @@ function blankQuery() {
 // ?_overdue= (the kit never keeps a query key starting with `_` in the
 // session, so a search never follows the officer around). Values no
 // filter offers are dropped. A screen wall variant searches with
-// `lpaSearch` in its sample data.
+// `lpaSearch` and opens as a dashboard card does with `lpaCard` in its
+// sample data (previewQuery).
 function queryOf(ctx, store) {
   const raw = {
-    ...(ctx.preview && ctx.data.lpaSearch ? { _q: ctx.data.lpaSearch } : {}),
+    ...(ctx.preview ? previewQuery(ctx.data) : {}),
     ...ctx.query
   }
   const options = filterOptions(store)
@@ -868,6 +886,20 @@ function queryOf(ctx, store) {
     type: pick('type'),
     overdue: [].concat(raw._overdue || []).includes('1')
   }
+}
+
+// A screen wall variant's search (`lpaSearch`) and card (`lpaCard`, the
+// filters that card on the dashboard opens the records page with), as the
+// query keys queryOf reads
+function previewQuery(data) {
+  const raw = data.lpaSearch ? { _q: data.lpaSearch } : {}
+  const card = CARDS.find((item) => item.id === data.lpaCard)
+  if (card) {
+    for (const [name, value] of Object.entries(card.filters)) {
+      raw[`_${name}`] = value === true ? '1' : value
+    }
+  }
+  return raw
 }
 
 // A link to the records table showing `query` with `changes` made to it
@@ -2113,6 +2145,53 @@ function loadRecords(ctx) {
   }
 }
 
+// The dashboard's cards, in order: the `{text}Count` and `{text}Caption`
+// of its copy, the records page's filters it opens with and which records
+// it counts. "For review" counts the commitments waiting for a record and
+// "in review" the records waiting to be reviewed. A screen wall variant
+// of the records page opens as a card does with `lpaCard: <id>` in its
+// sample data.
+const isShown = (status) => (record) => record.status.shown === status
+const CARDS = [
+  {
+    id: 'for-review',
+    text: 'forReview',
+    filters: { status: [PENDING_STATUS] },
+    test: isShown(PENDING_STATUS)
+  },
+  {
+    id: 'in-review',
+    text: 'inReview',
+    filters: { status: [ADDED_STATUS] },
+    test: isShown(ADDED_STATUS)
+  },
+  {
+    id: 'active',
+    text: 'reviewedActive',
+    filters: { status: ['reviewed'], stage: ['applied'] },
+    test: (r) => isShown('reviewed')(r) && r.planningStage.value === 'applied'
+  },
+  {
+    id: 'granted',
+    text: 'granted',
+    filters: { status: ['reviewed'], stage: [GRANTED_STAGE] },
+    test: (r) =>
+      isShown('reviewed')(r) && r.planningStage.value === GRANTED_STAGE
+  },
+  {
+    id: 'overdue',
+    text: 'overdue',
+    filters: { overdue: true },
+    test: (r) => r.overdue
+  },
+  {
+    id: 'rejected',
+    text: 'rejected',
+    filters: { status: FINAL_STATUSES },
+    test: (r) => FINAL_STATUSES.includes(r.status.shown)
+  }
+]
+
 // The landing page: counts as cards with a caption, each opening the
 // records page filtered to them
 const dashboard = {
@@ -2136,54 +2215,12 @@ const dashboard = {
     const all = tableRecords(ctx.data)
     // Each card counts the records the records page shows with its
     // filters set, and links to it with them
-    const card = (label, caption, filters, test) => ({
-      count: all.filter(test).length,
-      label,
-      caption,
-      href: hrefFor(recordsPath, blankQuery(), filters)
-    })
-    const isStatus = (status) => (r) => r.status.shown === status
-    // "For review" counts the commitments waiting for a record and "in
-    // review" the records waiting to be reviewed
-    model.cards = [
-      card(
-        text.forReviewCount,
-        text.forReviewCaption,
-        { status: [PENDING_STATUS] },
-        isStatus(PENDING_STATUS)
-      ),
-      card(
-        text.inReviewCount,
-        text.inReviewCaption,
-        { status: [ADDED_STATUS] },
-        isStatus(ADDED_STATUS)
-      ),
-      card(
-        text.reviewedActiveCount,
-        text.reviewedActiveCaption,
-        { status: ['reviewed'], stage: ['applied'] },
-        (r) => isStatus('reviewed')(r) && r.planningStage.value === 'applied'
-      ),
-      card(
-        text.grantedCount,
-        text.grantedCaption,
-        { status: ['reviewed'], stage: [GRANTED_STAGE] },
-        (r) =>
-          isStatus('reviewed')(r) && r.planningStage.value === GRANTED_STAGE
-      ),
-      card(
-        text.overdueCount,
-        text.overdueCaption,
-        { overdue: true },
-        (r) => r.overdue
-      ),
-      card(
-        text.rejectedCount,
-        text.rejectedCaption,
-        { status: FINAL_STATUSES },
-        (r) => FINAL_STATUSES.includes(r.status.shown)
-      )
-    ]
+    model.cards = CARDS.map((card) => ({
+      count: all.filter(card.test).length,
+      label: text[`${card.text}Count`],
+      caption: text[`${card.text}Caption`],
+      href: hrefFor(recordsPath, blankQuery(), card.filters)
+    }))
     model.recordsPath = recordsPath
   }
 }

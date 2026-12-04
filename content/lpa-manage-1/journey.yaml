@@ -125,6 +125,7 @@ homepage:
     - adding a reserved matters application no longer asks which matters it is for, and always asks for the number of units
     - choosing Refused asks to confirm it with a warning, and a refused record shows an inset about judicial review in place of the appeal and judicial review options
     - choosing Withdrawn warns that the developer will be emailed to cancel their commitment; it is final and counts with the rejected commitments on the dashboard
+    - adding a planning amendment's reference shows the commitment's NRL reference over the heading
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -246,6 +247,10 @@ pages:
     handler: custom
     back: view-record
     next: view-record
+    # The record's NRL reference over the heading, on the screen wall
+    preview:
+      data:
+        commitmentEntry: { reference: NRL-100676 }
 
   # A commitment that has already expired (NRL-176254 in records.yaml):
   # its NRL reference in the records table opens this first (hooks.js).
@@ -659,3 +664,47 @@ pages:
     preview:
       description: >-
         Every commitment, with the search, filters and table
+      # The table as each dashboard card opens it (CARDS in hooks.js)
+      variants:
+        - id: for-review
+          label: New commitments for review
+          description: >-
+            Opened from the dashboard's card for commitments sent to the
+            council with no planning application reference yet
+          data: { lpaCard: for-review }
+        - id: in-review
+          label: Commitments in review
+          description: >-
+            Opened from the dashboard's card for commitments added and
+            waiting to be reviewed
+          # No canned record is in review, so these show as when added
+          data:
+            lpaCard: in-review
+            lpaAsAdded: [NRL-100231, NRL-100903, NRL-101305]
+        - id: active
+          label: Planning applications in progress
+          description: >-
+            Opened from the dashboard's card for reviewed commitments whose
+            planning application has been applied for
+          data: { lpaCard: active }
+        - id: granted
+          label: Granted planning permission
+          description: >-
+            Opened from the dashboard's card for reviewed commitments with
+            planning permission granted
+          data: { lpaCard: granted }
+        - id: overdue
+          label: Overdue actions
+          description: >-
+            Opened from the dashboard's card for commitments with an overdue
+            action
+          # No canned record is overdue, so these are, on the wall only
+          data:
+            lpaCard: overdue
+            lpaOverdue: [NRL-100676, NRL-100792]
+        - id: rejected
+          label: Rejected or withdrawn
+          description: >-
+            Opened from the dashboard's card for commitments rejected or
+            withdrawn
+          data: { lpaCard: rejected }
