@@ -296,6 +296,14 @@
         if (svg) {
           svg.setAttribute('hidden', '')
         }
+        // Says when the basemap tiles and the boundary have all been drawn,
+        // so the JPG export (journey-engine/screenshots.js) can wait for it
+        // rather than guess
+        if (event && event.map && typeof event.map.once === 'function') {
+          event.map.once('idle', function () {
+            figure.setAttribute('data-map-drawn', 'true')
+          })
+        }
       })
     } catch (error) {
       canvas.hidden = true

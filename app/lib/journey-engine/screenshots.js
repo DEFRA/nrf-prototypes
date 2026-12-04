@@ -22,6 +22,8 @@ const VIEWPORTS = {
 // is: a full-page capture of it is unreliable. Every other page, custom
 // ones included, is captured full length.
 const CUSTOM_PAGE_WAIT_MS = 3000
+// The longest a red line boundary map is given to finish drawing
+const BOUNDARY_MAP_WAIT_MS = 20000
 const FULL_SCREEN_MAP = 'body.app-draw-boundary-body'
 
 /**
@@ -168,6 +170,28 @@ async function withPage(viewportName, run) {
 }
 
 /**
+ * Waits for each red line boundary map (`:::map`, boundary-map.js) to
+ * finish drawing its basemap tiles and boundary: OS tiles come through the
+ * proxy slowly, and a fixed wait captured empty frames. A map that never
+ * says so (no map plugin, so the inline SVG shows) is captured as it is
+ * after BOUNDARY_MAP_WAIT_MS.
+ */
+async function waitForBoundaryMaps(page) {
+  await page
+    .waitForFunction(
+      () =>
+        !window.defra ||
+        Array.prototype.every.call(
+          document.querySelectorAll('[data-module="app-boundary-map"]'),
+          (figure) => figure.getAttribute('data-map-drawn') === 'true'
+        ),
+      null,
+      { timeout: BOUNDARY_MAP_WAIT_MS }
+    )
+    .catch(() => {})
+}
+
+/**
  * Capture one preview URL on an open page. Pages that may carry a map get
  * a moment for its tiles; only the full-screen map is captured
  * viewport-only. `stamp`, when given, is the text of a date stamp drawn
@@ -190,6 +214,9 @@ async function shoot(page, baseUrl, screen, quality, stamp) {
   if (waitForMap) {
     await page.waitForTimeout(CUSTOM_PAGE_WAIT_MS)
   }
+  // Any type of page may carry a boundary map (commitment-details is a
+  // check-answers page); one without returns at once
+  await waitForBoundaryMaps(page)
   if (stamp) {
     await page.evaluate(addStamp, stamp)
   }
