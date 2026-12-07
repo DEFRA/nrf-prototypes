@@ -11,7 +11,7 @@ serviceName: Manage the nature restoration levy
 
 Use this service to find out if your relevant development is in an area with an [Environmental Delivery Plan (EDP) (opens in new tab)](https://www.gov.uk/government/collections/environmental-delivery-plans).
 
-If your development falls into an area with an EDP, you can get a quote and request to use [the nature restoration levy (opens in new tab)](https://www.gov.uk/guidance/understanding-the-nature-restoration-fund)
+If your development falls into an area with an EDP, you can get a quote and request to use [the nature restoration levy (opens in new tab)](https://www.gov.uk/guidance/understanding-the-nature-restoration-fund).
 
 You will receive a commitment certificate that may be relied upon through the planning application process to disapply the relevant environmental obligations that would otherwise have arisen because of the environmental impact of the development.
 
