@@ -17,9 +17,9 @@ text:
   # hide the link, its heading and the copy above and below it
   printLink: Save or print this notice
   # The heading above the print link
-  printLinkHeading: XXXX XXXX XXXX XXXX
+  printLinkHeading: Save or print this notice
   # Optional copy above or below the print link, in markdown
-  printLinkBefore: XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+  printLinkBefore: Save as a PDF or print this certificate for your records.
   # printLinkAfter: XXXX XXXX XXXX XXXX.
   # Copy shown under the heading in place of the print link when JavaScript
   # is off, in markdown. Put a # in front of the line to hide the whole
@@ -29,34 +29,37 @@ text:
 
 # Nature restoration levy – liability notice
 
-**Full name:** {{ account.fullName or "XXXX XXXX" }}\
+**Lead developer:** {{ account.fullName or "XXXX XXXX" }}\
+**Developer:** {{ account.fullName or "XXXX XXXX" }}\
+**Developer:** {{ account.fullName or "XXXX XXXX" }}\
 **Business name:** {{ account.organisationName or account.businessName or "XXXX XXXX" }}\
 **NRL reference:** {{ recordReference }}\
 **Date of issue:** XX XXXX XXXX
 
-## XXXX XXXX XXXX
+## Nature restoration levy 
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX. XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+You are liable to pay the nature restoration levy charged under Part 3 of the Planning and Infrastructure Act 2025 in relation to the relevant development set out above.
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+## Levy amount due
 
-## XXXX XXXX
+### Provisional nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
 
-### XXXX XXXX XXXX
+The provisional amount is calculated from the charging schedule in the relevant EDP.
 
-£XX,XXX (plus VAT)
+### Inflation-adjusted nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+The inflation-adjusted amount shows the indicative levy amount for the year this commitment was issued.
 
-### XXXX XXXX XXXX
+Inflation adjustments will continue to apply until the total levy amount has been paid.
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX. XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+The levy amount has been calculated from the details of the relevant development specified above. [Read about requesting a review and appealing against the calculation of the levy amount](*).
 
-## XXXX XXXX XXXX
+## Paying the levy in full
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+The total levy amount is to be paid in full, as set out in the payment terms agreed when assuming liability. An invoice will be issued to the lead developer after the 28-day review period has ended unless a review is outstanding. Payment must then be made within 30 days from the date specified on the invoice.
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+The first instalment must be paid before commencement of development to meet the pre-commencement planning condition impose
+
 
 ## Get help with the nature restoration levy
 

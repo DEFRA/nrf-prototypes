@@ -84,7 +84,16 @@ FileStore.prototype.set = async function set(
     const temporary = `${filename}.${process.pid}.${Date.now()}.${Math.random()
       .toString(36)
       .slice(2)}.tmp`
-    await fs.writeFile(temporary, JSON.stringify(session, escapeString))
+    let body
+    try {
+      body = JSON.stringify(session, escapeString)
+    } catch (error) {
+      // A session that has grown past V8's string limit (map GeoJSON in
+      // preview, for example) locks every later request on stringify.
+      await fs.rm(filename, { force: true })
+      throw error
+    }
+    await fs.writeFile(temporary, body)
     await fs.rename(temporary, filename)
     callback()
   } catch (error) {

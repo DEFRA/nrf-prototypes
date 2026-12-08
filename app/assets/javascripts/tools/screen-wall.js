@@ -210,6 +210,122 @@
     )
   }
 
+  function withEmbed(url) {
+    if (!url) {
+      return url
+    }
+    if (/[?&]embed=1(?:&|$)/.test(url)) {
+      return url
+    }
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'embed=1'
+  }
+
+  function withBase(html) {
+    const base = '<base href="' + window.location.origin + '/">'
+    const start = html.toLowerCase().indexOf('<head')
+    const end = start === -1 ? -1 : html.indexOf('>', start)
+    if (end === -1) {
+      return base + html
+    }
+    return html.slice(0, end + 1) + base + html.slice(end + 1)
+  }
+
+  // Cursor's browser blocks nested localhost documents (chrome-error).
+  // Fetch the preview as HTML and paint it with srcdoc. One card at a
+  // time, and only those in view, so the kit does not OOM.
+  const fillQueue = []
+  let filling = false
+
+  function pumpFill() {
+    if (filling) {
+      return
+    }
+    const job = fillQueue.shift()
+    if (!job) {
+      return
+    }
+    filling = true
+    fillFrame(job.frame, job.url, function () {
+      filling = false
+      pumpFill()
+    })
+  }
+
+  function enqueueFill(frame, url) {
+    fillQueue.push({ frame: frame, url: url })
+    pumpFill()
+  }
+
+  function fillFrame(frame, url, done) {
+    const finish = done || function () {}
+    if (!frame || !url || !window.fetch) {
+      finish()
+      return
+    }
+    const src = withEmbed(url)
+    frame.setAttribute('data-src', src)
+    frame.setAttribute('src', src)
+    const token = String(Date.now()) + Math.random()
+    frame.fillToken = token
+    window
+      .fetch(src, { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error(response.statusText)
+        }
+        return response.text()
+      })
+      .then(function (html) {
+        if (frame.fillToken !== token) {
+          return
+        }
+        frame.srcdoc = withBase(html)
+      })
+      .catch(function () {
+        // Nested iframe src still works in Chrome
+      })
+      .then(finish, finish)
+  }
+
+  function watchFrames() {
+    const frames = Array.from(
+      document.querySelectorAll(
+        '.wall-card__frame iframe[src], .wall-card__frame iframe[data-src]'
+      )
+    )
+    const enqueue = function (frame) {
+      enqueueFill(
+        frame,
+        frame.getAttribute('data-src') || frame.getAttribute('src')
+      )
+    }
+    if (!window.IntersectionObserver) {
+      frames.slice(0, 4).forEach(enqueue)
+      return
+    }
+    const seen = new WeakSet()
+    const observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) {
+            return
+          }
+          const frame = entry.target
+          if (seen.has(frame)) {
+            return
+          }
+          seen.add(frame)
+          observer.unobserve(frame)
+          enqueue(frame)
+        })
+      },
+      { root: null, rootMargin: '600px', threshold: 0.01 }
+    )
+    frames.forEach(function (frame) {
+      observer.observe(frame)
+    })
+  }
+
   // A card's menu offers what to show in its preview: the live page, its
   // error state or the copy as handed over. The preview swaps in place and
   // Open, Copy link and Export follow the chosen view
@@ -226,7 +342,7 @@
     const exportLink = card.querySelector('.wall-card__export')
     const showing = card.querySelector('.wall-card__showing')
     if (frame && url) {
-      frame.src = url + '&embed=1'
+      fillFrame(frame, url)
     }
     if (shield && url) {
       shield.href = url
@@ -450,6 +566,7 @@
   }
 
   restore()
+  watchFrames()
 
   // Group sections have walls of their own below the main one, so listen
   // on the document rather than the main wall
