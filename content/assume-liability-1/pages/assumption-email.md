@@ -14,14 +14,43 @@ title: Email sent from the Nature Restoration Fund service
 
 # You are now liable to pay the nature restoration levy
 
-## NRL reference: {{ recordReference }}
+**Lead developer:** {{ account.fullName or "XXXX XXXX" }}\
+**Developer:** {{ account.fullName or "XXXX XXXX" }}\
+**Developer:** {{ account.fullName or "XXXX XXXX" }}\
+**Business name:** {{ account.organisationName or account.businessName or "XXXX XXXX" }}\
+**NRL reference:** {{ recordReference }}\
 
-XXXX XXXX XXXX XXXX XXXX XXXX. You have assumed liability to pay the nature restoration levy for the development at {{ record.site }}.
+## Nature restoration levy 
 
-Amount to pay: **£{{ record.levyAmount }}**
+You are liable to pay the nature restoration levy charged under Part 3 of the Planning and Infrastructure Act 2025 in relation to the relevant development set out above.
 
-:::inset
-**[View your liability notice](./$next)**
-:::
+## Levy amount due
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX. XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
+### Provisional nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
+
+The provisional amount is calculated from the charging schedule in the relevant EDP.
+
+### Inflation-adjusted nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
+
+The inflation-adjusted amount shows the indicative levy amount for the year this commitment was issued.
+
+Inflation adjustments will continue to apply until the total levy amount has been paid.
+
+The levy amount has been calculated from the details of the relevant development specified above. [Read about requesting a review and appealing against the calculation of the levy amount](*).
+
+## Paying the levy in full
+
+The total levy amount is to be paid in full, as set out in the payment terms agreed when assuming liability. An invoice will be issued to the lead developer after the 28-day review period has ended unless a review is outstanding. Payment must then be made within 30 days from the date specified on the invoice.
+
+The first instalment must be paid before commencement of development to meet the pre-commencement planning condition impose
+
+
+## Get help with the nature restoration levy
+
+If you need help with the nature restoration levy, contact Natural England.
+
+Email: [enquiries@naturalengland.org.uk](mailto:enquiries@naturalengland.org.uk)\
+Telephone: 0300 060 3900\
+Monday to Friday, 10am to 4pm, except bank holidays
+
+[Find out about call charges (opens in new tab)](https://www.gov.uk/call-charges)
