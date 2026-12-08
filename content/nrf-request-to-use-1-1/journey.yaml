@@ -352,7 +352,7 @@ pages:
   # opens, in this tab in place of the email's link
   - id: retrieve-email
     back: email-sent
-    handoff: 2026-12-03
+    handoff: 2026-12-08
     research:
       - text: Expired link
         href: link-expired
@@ -1101,7 +1101,7 @@ pages:
 
   - id: request-email
     back: confirmation
-    handoff: 2026-12-03 # handed over again at 11:09
+    handoff: 2026-12-08
 
   # The certificate, linked from the email, on the service's own layout with a
   # print link beside it (printing or saving as a PDF gives the certificate

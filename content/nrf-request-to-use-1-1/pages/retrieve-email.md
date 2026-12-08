@@ -7,7 +7,7 @@ title: Email sent from the Nature Restoration Fund service
 :::inset
 **To:** {{ retrievalEmail or "user@example.com" }}
 
-**Subject:** Nature restoration levy – retrieve your quote details
+**Subject:** {{ quoteReference }} – Nature restoration levy retrieve quote
 :::
 
 # Nature restoration levy – retrieve your quote details
