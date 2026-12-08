@@ -6,9 +6,9 @@
  * copy has moved since, so the tools page and the homepage card can say
  * "Ready for dev" or "Changed since handoff" without anyone keeping a list.
  *
- * The answer comes from git: a page has changed when a commit touched its
- * markdown after the commit that wrote the `handoff:` line, or when the
- * markdown has uncommitted edits. The deployed prototype ships without a
+ * The answer comes from git: a page has changed when its markdown differs
+ * from the markdown at the commit that wrote the `handoff:` line, or has
+ * uncommitted edits. The deployed prototype ships without a
  * .git folder, so scripts/content-history.js asks the same questions at
  * build time and writes app/data/content-history.json, which is read here
  * in preference to git when it exists.
@@ -16,9 +16,10 @@
 
 const fs = require('fs')
 const path = require('path')
-const { execFileSync } = require('child_process')
+const { execFile, execFileSync } = require('child_process')
 
 const REPO_ROOT = path.join(__dirname, '../../..')
+const CONTENT_DIR = path.join(REPO_ROOT, 'content')
 const MANIFEST_FILE = path.join(REPO_ROOT, 'app/data/content-history.json')
 const REPO_URL = 'https://github.com/DEFRA/nrf-prototypes'
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -26,12 +27,18 @@ const LABELS = {
   ready: 'Ready for dev',
   changed: 'Changed since handoff'
 }
-// How long a git answer is reused before asking again
-const CACHE_MS = 10 * 1000
+// How old the snapshot may get before a page asks for a fresh one in the
+// background (catches commits and pulls, which the content watcher misses)
+const SNAPSHOT_MS = 10 * 1000
+const GIT_OPTIONS = {
+  cwd: REPO_ROOT,
+  encoding: 'utf8',
+  maxBuffer: 64 * 1024 * 1024,
+  windowsHide: true
+}
 
 let gitAvailable = null
 let manifestCache = { mtimeMs: null, manifest: null }
-const memo = new Map()
 
 function isHandoffDate(value) {
   return typeof value === 'string' && DATE_RE.test(value)
@@ -145,66 +152,246 @@ function handoffLine(yamlText, pageId) {
   return entry && entry.handoffAt !== -1 ? entry.handoffAt + 1 : null
 }
 
-/**
- * The commit that wrote the page's `handoff:` line. Uncommitted (blame
- * reports the all-zero hash) comes back as { commit: null }.
+/*
+ * The answers come from a snapshot of git. Asking per page took four git
+ * processes a page, run while the server waited: 276 for the homepage and
+ * 146 for one screen wall, every ten seconds and after every save. The
+ * snapshot answers every page of every journey from a fixed handful of
+ * calls (status, one log of content/, a blame per journey.yaml that hands
+ * pages over and one cat-file), and the running app takes it in the
+ * background so a page never waits on git.
+ *
+ * A page has changed when its copy now (committed or not) differs from
+ * its copy at the commit that wrote its `handoff:` line. Comparing the
+ * files themselves means an edit later put back, such as on a branch
+ * merged since, leaves the page ready for dev.
  */
-function stampInfo(journey, pageId, options) {
-  const yamlFile = path.join(REPO_ROOT, 'content', journey.id, 'journey.yaml')
-  let text
+
+let snapshot = null
+let refreshing = null
+let refreshAgain = false
+
+// Git paths use forward slashes; contentFile uses the platform's
+const gitPath = (file) => file.split(path.sep).join('/')
+const isZeroCommit = (commit) => !commit || /^0+$/.test(commit)
+
+/**
+ * The questions a snapshot needs, as a generator that yields git argument
+ * lists (or { args, input }) and is sent back each answer, null on
+ * failure, so the same steps run synchronously or in the background
+ */
+function* readSnapshot() {
+  const status = yield [
+    'status',
+    '--porcelain',
+    '-z',
+    '--untracked-files=all',
+    '--',
+    'content'
+  ]
+  const uncommitted = new Set()
+  const entries = (status || '').split('\0')
+  for (let i = 0; i < entries.length; i++) {
+    if (entries[i].length > 3) {
+      uncommitted.add(entries[i].slice(3))
+      // A rename or copy is followed by the path it came from
+      if (/^[RC]/.test(entries[i])) {
+        i++
+      }
+    }
+  }
+
+  // When each file under content/ was last committed, newest first
+  const log = yield ['log', '--format=%x01%cI', '--name-only', '--', 'content']
+  const lastChanged = new Map()
+  let date = null
+  for (const line of (log || '').split('\n')) {
+    if (line.startsWith('\x01')) {
+      date = line.slice(1)
+    } else if (line && !lastChanged.has(line)) {
+      lastChanged.set(line, date)
+    }
+  }
+
+  // Who wrote each line of every journey.yaml that hands pages over
+  const blamed = new Map()
+  const stampCommits = new Set()
+  let ids = []
   try {
-    text = fs.readFileSync(yamlFile, 'utf8')
-  } catch (error) {
-    return { commit: null, at: null }
-  }
-  const line = handoffLine(text, pageId)
-  if (!line) {
-    return { commit: null, at: null }
-  }
-  const blame = git(
-    [
+    ids = fs.readdirSync(CONTENT_DIR).sort()
+  } catch (error) {}
+  for (const id of ids) {
+    let text
+    try {
+      text = fs.readFileSync(path.join(CONTENT_DIR, id, 'journey.yaml'), 'utf8')
+    } catch (error) {
+      continue
+    }
+    if (!/^\s*handoff:/m.test(text)) {
+      continue
+    }
+    const blame = yield [
       'blame',
       '--porcelain',
-      '-L',
-      `${line},${line}`,
       '--',
-      path.relative(REPO_ROOT, yamlFile)
-    ],
-    options
-  )
-  if (!blame) {
-    return { commit: null, at: null }
+      `content/${id}/journey.yaml`
+    ]
+    const lines = []
+    const times = new Map()
+    let commit = null
+    let lineNo = 0
+    for (const line of (blame || '').split('\n')) {
+      const header = line.match(/^([0-9a-f]{40}) \d+ (\d+)(?: \d+)?$/)
+      if (header) {
+        commit = header[1]
+        lineNo = Number(header[2])
+      } else if (line.startsWith('committer-time ')) {
+        times.set(commit, Number(line.slice('committer-time '.length)))
+      } else if (line.startsWith('\t')) {
+        lines[lineNo - 1] = { commit, text: line.slice(1) }
+      }
+    }
+    for (const line of lines) {
+      if (!line) {
+        continue
+      }
+      const time = times.get(line.commit)
+      line.at = time ? new Date(time * 1000).toISOString() : null
+      if (/^\s*handoff:/.test(line.text) && !isZeroCommit(line.commit)) {
+        stampCommits.add(line.commit)
+      }
+    }
+    blamed.set(id, lines)
   }
-  const commit = blame.split(/\s/)[0]
-  if (!commit || /^0+$/.test(commit)) {
-    return { commit: null, at: null }
+
+  // Which version of every file each handoff commit and HEAD hold
+  const files = [...lastChanged.keys()].sort()
+  const asked = []
+  for (const commit of ['HEAD', ...[...stampCommits].sort()]) {
+    for (const file of files) {
+      asked.push(`${commit}:${file}`)
+    }
   }
-  const time = blame.match(/^committer-time (\d+)/m)
-  const at = time ? new Date(Number(time[1]) * 1000).toISOString() : null
-  return { commit, at }
+  const objects = yield {
+    args: ['cat-file', '--batch-check=%(objectname)'],
+    input: asked.length ? `${asked.join('\n')}\n` : ''
+  }
+  const blobs = new Map()
+  const answers = (objects || '').split('\n')
+  asked.forEach((key, i) => {
+    if (/^[0-9a-f]{40}$/.test(answers[i] || '')) {
+      blobs.set(key, answers[i])
+    }
+  })
+
+  return {
+    at: Date.now(),
+    uncommitted,
+    lastChanged,
+    blamed,
+    blobs
+  }
 }
 
-function gitHistory(journey, page, options) {
-  const stamp = stampInfo(journey, page.id, options)
-  const file = page.contentFile
-  const lastChanged = git(['log', '-1', '--format=%cI', '--', file], options)
-  const uncommitted = Boolean(
-    git(['status', '--porcelain', '--', file], options)
-  )
+function runSync(steps, exec = execFileSync) {
+  let step = steps.next()
+  while (!step.done) {
+    const { args, input } = Array.isArray(step.value)
+      ? { args: step.value }
+      : step.value
+    let out = null
+    try {
+      out = exec('git', args, {
+        ...GIT_OPTIONS,
+        input,
+        stdio: ['pipe', 'pipe', 'ignore']
+      })
+    } catch (error) {}
+    step = steps.next(typeof out === 'string' ? out : null)
+  }
+  return step.value
+}
+
+async function runAsync(steps) {
+  let step = steps.next()
+  while (!step.done) {
+    const { args, input } = Array.isArray(step.value)
+      ? { args: step.value }
+      : step.value
+    const out = await new Promise((resolve) => {
+      const child = execFile('git', args, GIT_OPTIONS, (error, stdout) =>
+        resolve(error ? null : stdout)
+      )
+      child.stdin.on('error', () => {})
+      child.stdin.end(input || '')
+    })
+    step = steps.next(out)
+  }
+  return step.value
+}
+
+/**
+ * Take a fresh snapshot in the background, resolving when it is in use. A
+ * call while one is running asks for one more run after it and shares its
+ * promise
+ */
+function refreshHistory() {
+  if (!hasGit()) {
+    return Promise.resolve()
+  }
+  if (refreshing) {
+    refreshAgain = true
+    return refreshing
+  }
+  refreshing = (async () => {
+    do {
+      refreshAgain = false
+      try {
+        snapshot = await runAsync(readSnapshot())
+      } catch (error) {
+        console.warn(`handoff history: git snapshot failed (${error.message})`)
+      }
+    } while (refreshAgain)
+    refreshing = null
+  })()
+  return refreshing
+}
+
+// The snapshot to answer from now: taken while the page waits only the
+// first time, then refreshed in the background when old while the last
+// one keeps answering
+function currentSnapshot() {
+  if (!snapshot) {
+    snapshot = runSync(readSnapshot())
+  } else if (!refreshing && Date.now() - snapshot.at > SNAPSHOT_MS) {
+    refreshHistory()
+  }
+  return snapshot
+}
+
+/**
+ * Whether a page's copy has moved since its handoff, read from a snapshot
+ */
+function snapshotHistory(journey, page, snap) {
+  const file = gitPath(page.contentFile)
+  const lines = snap.blamed.get(journey.id) || []
+  const yamlText = lines.map((line) => (line ? line.text : '')).join('\n')
+  const line = handoffLine(yamlText, page.id)
+  const stamp = line ? lines[line - 1] : null
+  const stampCommit = stamp && !isZeroCommit(stamp.commit) ? stamp.commit : null
+  const uncommitted = snap.uncommitted.has(file)
   let changed = false
-  if (stamp.commit) {
-    const after = git(
-      ['log', '-1', '--format=%H', `${stamp.commit}..HEAD`, '--', file],
-      options
-    )
-    // Edits after a committed stamp count, committed or not. Edits alongside
-    // an uncommitted stamp are part of the same handoff.
-    changed = Boolean(after) || uncommitted
+  if (stampCommit) {
+    // Edits after a committed stamp count, committed or not. Edits
+    // alongside an uncommitted stamp are part of the same handoff
+    const then = snap.blobs.get(`${stampCommit}:${file}`)
+    const now = snap.blobs.get(`HEAD:${file}`)
+    changed = then !== now || uncommitted
   }
   return {
-    stampedAt: stamp.at,
-    stampCommit: stamp.commit,
-    lastChanged: lastChanged || null,
+    stampedAt: stampCommit ? stamp.at : null,
+    stampCommit,
+    lastChanged: snap.lastChanged.get(file) || null,
     changed,
     uncommitted,
     source: 'git'
@@ -281,8 +468,11 @@ function history(journey, page, options) {
   if (manifest && manifest.pages && manifest.pages[key]) {
     return { ...manifest.pages[key], source: 'manifest' }
   }
-  if (hasGit(options)) {
-    return gitHistory(journey, page, options)
+  if (options.exec) {
+    return snapshotHistory(journey, page, runSync(readSnapshot(), options.exec))
+  }
+  if (hasGit()) {
+    return snapshotHistory(journey, page, currentSnapshot())
   }
   return {
     stampedAt: null,
@@ -303,16 +493,7 @@ function pageHandoff(journey, page, options = {}) {
   if (!isHandoffDate(page.handoff)) {
     return null
   }
-  const key = `${journey.id}/${page.id}/${page.handoff}/${page.contentFile}`
-  const cached = memo.get(key)
-  const fresh = cached && Date.now() - cached.at < CACHE_MS
-  const detail =
-    fresh && !options.exec && options.manifest === undefined
-      ? cached.value
-      : history(journey, page, options)
-  if (!fresh) {
-    memo.set(key, { at: Date.now(), value: detail })
-  }
+  const detail = history(journey, page, options)
   const tag = tagFor(journey.id, page.handoff)
   return {
     id: page.id,
@@ -350,6 +531,7 @@ function journeyHandoffs(journey, options = {}) {
  * without it.
  */
 function collectHistory(journeys) {
+  const snap = runSync(readSnapshot())
   const pages = {}
   for (const journey of journeys) {
     for (const page of journey.pages) {
@@ -357,7 +539,7 @@ function collectHistory(journeys) {
         continue
       }
       const { stampedAt, stampCommit, lastChanged, changed, uncommitted } =
-        gitHistory(journey, page, {})
+        snapshotHistory(journey, page, snap)
       pages[`${journey.id}/${page.id}`] = {
         on: page.handoff,
         stampedAt,
@@ -388,5 +570,6 @@ module.exports = {
   tagCommit,
   pageHandoff,
   journeyHandoffs,
-  collectHistory
+  collectHistory,
+  refreshHistory
 }

@@ -111,8 +111,10 @@ function closeDatabases() {
   })
 }
 
-process.on('SIGTERM', closeDatabases)
-process.on('SIGINT', closeDatabases)
+// On exit, not on SIGTERM/SIGINT: a signal listener replaces Node's own
+// exit, so Ctrl+C or a kill left the server running on its port, serving
+// old code, and the next `npm run dev` could not start
+process.once('exit', closeDatabases)
 
 /**
  * Get or create an MBTiles database connection

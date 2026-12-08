@@ -7,11 +7,17 @@
  * all that is missing is a nudge to the browser. On any change under
  * content/ this touches a file inside .tmp/public, which browser-sync is
  * watching, and the open tab reloads itself.
+ *
+ * The handoff tags on the homepage and the wall come from a snapshot of
+ * git (history.js). A change refreshes it in the background after the
+ * reload, and the tab reloads once more only if a tag now reads
+ * differently, so a save never waits on git.
  */
 
 const fs = require('fs')
 const path = require('path')
-const { CONTENT_DIR } = require('./loader')
+const { CONTENT_DIR, getJourneyIds, loadJourney } = require('./loader')
+const { journeyHandoffs, refreshHistory } = require('./history')
 
 const RELOAD_FILE = path.join(
   __dirname,
@@ -41,6 +47,28 @@ function isSkipped(filename) {
 function isDevelopment() {
   const env = (process.env.NODE_ENV || 'development').toLowerCase()
   return env === 'development'
+}
+
+// How every handoff tag reads now, to compare before and after a refresh
+function handoffTags() {
+  const tags = []
+  for (const id of getJourneyIds()) {
+    try {
+      for (const item of journeyHandoffs(loadJourney(id))) {
+        tags.push(
+          [
+            id,
+            item.id,
+            item.changed,
+            item.uncommitted,
+            item.stampCommit,
+            item.lastChangedOn
+          ].join(' ')
+        )
+      }
+    } catch (error) {}
+  }
+  return tags.sort().join('\n')
 }
 
 function pokeBrowserSync(changed) {
@@ -75,7 +103,16 @@ function watchContent() {
         }
         lastChanged = filename || eventType
         clearTimeout(timer)
-        timer = setTimeout(() => pokeBrowserSync(lastChanged), DEBOUNCE_MS)
+        timer = setTimeout(() => {
+          const changed = lastChanged
+          const before = handoffTags()
+          pokeBrowserSync(changed)
+          refreshHistory().then(() => {
+            if (handoffTags() !== before) {
+              pokeBrowserSync(`${changed}, handoff tags`)
+            }
+          })
+        }, DEBOUNCE_MS)
       }
     )
     watcher.on('error', (error) => {
@@ -87,6 +124,8 @@ function watchContent() {
     )
     return false
   }
+  // The first handoff snapshot, taken now so no page waits for it
+  refreshHistory()
   return true
 }
 

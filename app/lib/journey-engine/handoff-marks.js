@@ -19,7 +19,8 @@ const {
   git,
   hasGit,
   isHandoffDate,
-  findEntry
+  findEntry,
+  refreshHistory
 } = require('./history')
 const { skipReload } = require('./watch')
 
@@ -110,7 +111,8 @@ function writeHandoff(text, pageId, on, note = null) {
 /**
  * Set (or with null, remove) a page's handoff date in its journey.yaml.
  * The write is kept from reloading the open tabs: the wall reloads itself
- * and puts back where you were
+ * and puts back where you were. Resolves once the handoff tags have caught
+ * up, so the wall reloads into the new state
  */
 function setHandoff(journeyId, pageId, on, note = null) {
   const file = path.join(REPO_ROOT, yamlPath(journeyId))
@@ -121,6 +123,7 @@ function setHandoff(journeyId, pageId, on, note = null) {
     fs.writeFileSync(file, next)
   }
   committedCache.delete(journeyId)
+  return refreshHistory()
 }
 
 // The committed journey.yaml, or '' when it is new

@@ -187,27 +187,57 @@ test.describe('handoff history', () => {
     expect(result.source).toBe('git')
   })
 
-  test('a commit after the stamp means changed since handoff', () => {
-    const exec = (cmd, args) => {
-      const joined = args.join(' ')
-      if (joined.startsWith('blame')) {
-        return `abc123 1 1 1\ncommitter-time 1789000000\n\thandoff: ${samplePage.handoff}\n`
+  // A git that blames the sample page's handoff line on one commit and
+  // holds its copy there as `then` and at HEAD as `now`
+  const fakeGit = (then, now) => {
+    const stamp = 'a'.repeat(40)
+    const file = samplePage.contentFile.split(path.sep).join('/')
+    const yamlLines = fs.readFileSync(yamlFile, 'utf8').split('\n')
+    const stampLine = handoffLine(yamlLines.join('\n'), samplePage.id)
+    return (cmd, args, options) => {
+      if (args[0] === 'blame') {
+        return yamlLines
+          .map((text, i) => {
+            const commit = i + 1 === stampLine ? stamp : 'b'.repeat(40)
+            return `${commit} ${i + 1} ${i + 1} 1\ncommitter-time 1789000000\n\t${text}`
+          })
+          .join('\n')
       }
-      if (joined.startsWith('log -1 --format=%H abc123..HEAD')) {
-        return 'def456\n'
+      if (args[0] === 'log') {
+        return `\x012026-09-18T10:00:00+01:00\n${file}\n`
       }
-      if (joined.startsWith('log -1 --format=%cI')) {
-        return '2026-09-18T10:00:00+01:00\n'
-      }
-      if (joined.startsWith('status')) {
-        return ''
+      if (args[0] === 'cat-file') {
+        return options.input
+          .trim()
+          .split('\n')
+          .map((key) =>
+            key === `${stamp}:${file}`
+              ? then
+              : key === `HEAD:${file}`
+                ? now
+                : `${key} missing`
+          )
+          .join('\n')
       }
       return ''
     }
+  }
+
+  test('copy that differs from the handoff commit means changed since handoff', () => {
+    const exec = fakeGit('1'.repeat(40), '2'.repeat(40))
     const result = pageHandoff(journey, samplePage, { manifest: null, exec })
     expect(result.changed).toBe(true)
-    expect(result.stampCommit).toBe('abc123')
+    expect(result.stampCommit).toBe('a'.repeat(40))
+    expect(result.lastChangedOn).toBe('2026-09-18')
     expect(result.label).toBe(LABELS.changed)
+  })
+
+  test('copy edited and put back is still ready for dev', () => {
+    const exec = fakeGit('1'.repeat(40), '1'.repeat(40))
+    const result = pageHandoff(journey, samplePage, { manifest: null, exec })
+    expect(result.changed).toBe(false)
+    expect(result.stampCommit).toBe('a'.repeat(40))
+    expect(result.label).toBe(LABELS.ready)
   })
 })
 

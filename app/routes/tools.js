@@ -424,7 +424,7 @@ router.get('/tools/journeys/:journey/compare/:page', (req, res) => {
 // comment to the line instead, as the date cannot change
 router.post(
   '/tools/journeys/:journey/pages/:page/handoff/:action',
-  (req, res) => {
+  async (req, res) => {
     if (!canMarkHandoffs()) {
       res.status(404).type('text/plain').send('Not available here')
       return
@@ -456,7 +456,7 @@ router.post(
     }
     const { on, note } = lines[req.params.action]()
     try {
-      setHandoff(journey.id, page.id, on, note)
+      await setHandoff(journey.id, page.id, on, note)
     } catch (error) {
       res.status(500).type('text/plain').send(error.message)
       return
