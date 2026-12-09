@@ -3,8 +3,9 @@
 # is the record's NRL reference; `text:` holds the rest of the page's words.
 # The review options sit at the bottom of the page, none chosen, and
 # Confirm returns to the dashboard. A record In review offers the first
-# three options (rejecting asks why on reject-commitment and is final;
-# later keeps it In review and notes it on the timeline). Once its
+# three options (Yes asks to confirm it with a tick box on confirm-review;
+# No asks why on reject-commitment and is final; later keeps it In review
+# and notes it on the timeline). Once its
 # commitment details are reviewed the planning stage options (`step:
 # planning`) take their place: they set the planning application's stage
 # (see records.yaml), and each shows only at the stages in its `stages`.
@@ -77,13 +78,11 @@ rows:
       then: '{{ record.reviewedBy }}'
       else: Not reviewed yet
 options:
-  - label: I have reviewed this commitment
+  - label: Yes, the details match
     value: reviewed
-    hint: The details match a validated planning application
-  - label: I want to reject this commitment
+  - label: No, the details do not match
     value: rejected
-    hint: The details are incorrect or don't match a validated planning application
-  - label: I want to review this later
+  - label: I'll review this later
     value: review-later
   # Once the commitment details are reviewed: each shows only while the
   # planning application is at one of its `stages`
@@ -100,7 +99,7 @@ options:
     step: planning
     stages: [applied]
 errors:
-  required: Select a new status for this commitment
+  required: Select whether the commitment details match the planning application
   stageRequired: Select the stage the planning application has reached
 button: Confirm
 text:
@@ -115,7 +114,7 @@ text:
   viewCertificate: View full certificate
   # Below the red line boundary map: a zipped shapefile of the boundary
   downloadBoundary: Download boundary shape file
-  statusLegend: Have you reviewed this commitment?
+  statusLegend: Do the commitment details match the planning application?
   # Once the commitment details are reviewed
   planningLegend: What was the outcome of the planning application?
   # PLACEHOLDER COPY: in an inset in place of the radios once the planning
@@ -153,9 +152,6 @@ text:
   # After the NRL reference of a linked commitment, in brackets
   linkedOriginal: original planning application
   linkedVariation: amendment
-  # The "I have reviewed this commitment" hint on a record linked to
-  # another, in place of the option's own
-  reviewedHintLinked: The details match validated planning applications
   timelineComment: Comment
   by: by
   at: at

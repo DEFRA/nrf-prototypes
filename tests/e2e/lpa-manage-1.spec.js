@@ -10,7 +10,8 @@ const {
 } = require('../../app/lib/lpa-manage-1/hooks')
 
 /**
- * lpa-manage-1: a planning officer signs in with the mock GOV.UK One Login,
+ * lpa-manage-1: a planning officer signs in with a passcode sent to their
+ * email (mock TTP),
  * adds a commitment from an NRL reference, reviews it and sets its
  * planning application's stage, and
  * finds it in the table of records.
@@ -87,12 +88,12 @@ async function answerDecision(page, planningType = 'outline') {
 }
 
 async function signIn(page, email = 'officer@scarfolk.gov.uk') {
-  await page.goto(`${base}/one-login-email`)
-  await expectOnPage(page, 'one-login-email')
-  await fillAnswer(page, 'one-login-email', email)
-  await submit(page, 'one-login-email')
-  await fillAnswer(page, 'one-login-password', 'not-a-real-password')
-  await submit(page, 'one-login-password')
+  await page.goto(`${base}/sign-in`)
+  await expectOnPage(page, 'sign-in')
+  await fillAnswer(page, 'sign-in', email)
+  await submit(page, 'sign-in')
+  await fillAnswer(page, 'sign-in-passcode', '123456')
+  await submit(page, 'sign-in-passcode')
   await expectOnPage(page, 'dashboard')
 }
 
@@ -121,7 +122,7 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await page.goto(`${base}/${journey.start}`)
     await expectHeading(page, 'start')
     await page.getByRole('button', { name: 'Start now' }).click()
-    await expectOnPage(page, 'one-login-email')
+    await expectOnPage(page, 'sign-in')
   })
 
   test('the staff header shows the service, the officer and the council', async ({
@@ -348,10 +349,25 @@ test.describe('lpa-manage-1: manage commitments', () => {
       text('view-record', 'timelineReviewLater')
     )
 
-    // Reviewing moves it on: the options become the planning stages
+    // The details matching asks to confirm it with a tick box first; the
+    // link beside Confirm goes back without changing anything
+    await answer(page, 'view-record', 'reviewed')
+    await submit(page, 'view-record')
+    await expectHeading(page, 'confirm-review')
+    await submit(page, 'confirm-review')
+    await expectError(page, 'confirm-review', 'required')
+    await act(page, 'confirm-review', 'link')
+    await expectHeading(page, 'view-record', { record: forReview })
+    await expect(page.locator('h1 .govuk-tag')).toHaveText(
+      store.statuses['in-review'].label
+    )
+
+    // Confirming moves it on: the options become the planning stages
     // possible from Applied, and the history says so in sentence case
     await answer(page, 'view-record', 'reviewed')
     await submit(page, 'view-record')
+    await answer(page, 'confirm-review', 'confirmed')
+    await submit(page, 'confirm-review')
     await expectHeading(page, 'dashboard')
     await page.goto(viewPath)
     await expect(page.locator('h1 .govuk-tag')).toHaveText(
@@ -1143,6 +1159,6 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await page.goto(`${base}/sign-out`)
     await expectOnPage(page, 'start')
     await page.goto(`${base}/dashboard`)
-    await expectOnPage(page, 'one-login-email')
+    await expectOnPage(page, 'sign-in')
   })
 })

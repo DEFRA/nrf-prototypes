@@ -6,8 +6,8 @@
 # are canned in records.yaml. This file decides the order of pages and where
 # each answer leads. See content/README.md.
 #
-# A planning officer at Scarfolk Council signs in with the mock GOV.UK One
-# Login and lands on the records the council already has (a dashboard with
+# A planning officer at Scarfolk Council signs in with a mock TTP sign in
+# (a passcode sent to their email) and lands on the records the council already has (a dashboard with
 # a table of every record). A commitment the developer sent the council is
 # in the table for review: its NRL reference leads to adding the planning
 # application reference, which adds the record. Each record has its own
@@ -18,8 +18,7 @@
 #
 # Every page wears the staff layout: the service name and the officer's
 # account (a dropdown holding the menu) in the header, and a wider page for
-# tables. The start page is a regular GOV.UK start page, and the One Login
-# pages keep their own look.
+# tables. The start page is a regular GOV.UK start page.
 
 id: lpa-manage-1
 name: Manage commitments for the nature restoration levy
@@ -75,8 +74,8 @@ homepage:
   status: in-progress
   title: Manage commitments for the nature restoration levy (V5)
   description: >-
-    A planning officer at the local planning authority signs in with GOV.UK
-    One Login, finds a developer's commitment in the table for review, adds
+    A planning officer at the local planning authority signs in with a
+    passcode sent to their email, finds a developer's commitment in the table for review, adds
     the planning application reference and adds it to the council's records.
     They can change a record's status and look through every record in a
     searchable table on the dashboard.
@@ -126,6 +125,8 @@ homepage:
     - choosing Refused asks to confirm it with a warning, and a refused record shows an inset about judicial review in place of the appeal and judicial review options
     - choosing Withdrawn warns that the developer will be emailed to cancel their commitment; it is final and counts with the rejected commitments on the dashboard
     - adding a planning amendment's reference shows the commitment's NRL reference over the heading
+    - signing in is through TTP with a passcode sent to the officer's email, in place of GOV.UK One Login
+    - the review options ask whether the commitment details match the planning application, and Yes asks to confirm it with a tick box
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -139,6 +140,7 @@ session:
   - recordReference
   - record
   - newStatus
+  - confirmReview
   - rejectReason
   - decisionRecord
   - decisionReference
@@ -194,8 +196,8 @@ preview:
           - [1.103847, 52.574914]
 
 groups:
-  one-login:
-    title: GOV.UK One Login
+  sign-in:
+    title: Sign in with TTP
   planning-decision:
     title: Planning decision details
   reserved-matters:
@@ -216,24 +218,27 @@ pages:
   - id: start
     layout: default
     back: []
-    next: one-login-email
+    next: sign-in
 
-  # Mock GOV.UK One Login, shared with other journeys
-  # (content/shared/one-login/). Officers already have an account, so the
-  # journey opens on the sign in page itself: no "create or sign in" page
-  # and no account creation.
-  - id: one-login-email
-    shared: one-login
+  # Mock TTP sign in: officers sign in with a passcode sent to their email,
+  # not a password. Officers already have an account, so there is no
+  # account creation.
+  - id: sign-in
+    group: sign-in
     handler: custom # registers the sign-out route, see hooks.js
-    next: one-login-password
+    next: sign-in-passcode
+    preview:
+      data: { signInEmail: john.smith@scarfolk.gov.uk }
 
   # Signing in makes the participant (or a stand-in) the officer and opens
   # the council's records
-  - id: one-login-password
-    shared: one-login
-    guard: { key: signInEmail, isSet: true, redirect: one-login-email }
+  - id: sign-in-passcode
+    group: sign-in
+    guard: { key: signInEmail, isSet: true, redirect: sign-in }
     handler: custom # signs the officer in, see hooks.js
     next: dashboard
+    preview:
+      data: { signInEmail: john.smith@scarfolk.gov.uk }
 
   # --------------------------------------------------------------------
   # A planning amendment's new planning application reference, from the
@@ -260,7 +265,7 @@ pages:
     template: lpa-manage-1/received-before-expiry
     field: received-before-expiry
     sessionKey: receivedBeforeExpiry
-    guard: &signed-in { key: officer, isSet: true, redirect: one-login-email }
+    guard: &signed-in { key: officer, isSet: true, redirect: sign-in }
     handler: custom # rejects it on No, see hooks.js
     back: records
     next: planning-reference
@@ -322,6 +327,8 @@ pages:
         text: Full planning application
     # Every other option changes the record there and then (hooks.js)
     next:
+      - when: { key: newStatus, equals: reviewed }
+        goto: confirm-review
       - when: { key: newStatus, equals: rejected }
         goto: reject-commitment
       - when: { key: newStatus, equals: granted }
@@ -417,6 +424,18 @@ pages:
             recordReference: NRL-100958
             lpaFlash: reserved-matters
             lpaFlashReference: 2026/0498/REM
+
+  # "Yes, the details match" asks to confirm it with a tick box. Confirm
+  # marks the commitment reviewed for good and returns to the dashboard;
+  # Back to commitment changes nothing.
+  - id: confirm-review
+    field: confirm-review
+    sessionKey: confirmReview
+    guard: { key: recordReference, isSet: true, redirect: dashboard }
+    back: view-record
+    handler: custom
+    preview:
+      data: { recordReference: NRL-100231, lpaAsAdded: NRL-100231 }
 
   # Why the commitment details are rejected, with an optional comment.
   # Confirm rejects the record for good and returns to the dashboard.

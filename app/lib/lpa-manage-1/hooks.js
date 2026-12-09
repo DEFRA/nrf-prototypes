@@ -3,7 +3,8 @@
  * nature restoration levy" (content/lpa-manage-1). The engine renders the
  * pages and follows journey.yaml; this file adds the bits that need code:
  *
- *   - the officer signing in with the mock GOV.UK One Login: the name the
+ *   - the officer signing in with the mock TTP sign in (a passcode sent
+ *     to their email): the name the
  *     facilitator gave in the footer's "Participant details" box, or a
  *     stand-in, shown in the staff header over "Scarfolk Council" (or the
  *     participant's local planning authority, given in the same box, whose
@@ -36,11 +37,13 @@
  *     planning application not linked with another record has a button to
  *     "Enter the planning application reference for this amendment"
  *     (add-amendment), which the record takes and keeps the original
+ *   - "Yes, the details match" asks to confirm it with a tick box on a
+ *     page of its own (confirm-review) before the record is reviewed
  *   - choosing Refused or Withdrawn asks to confirm it on a page of its
  *     own (planning-refused, withdraw-commitment); withdrawing is final,
  *     like rejecting, and notes the email to the developer on the history
  *
- * Nothing here is real: no passwords are checked or stored.
+ * Nothing here is real: no passcodes are checked or stored.
  */
 
 const fs = require('fs')
@@ -1016,10 +1019,10 @@ function filtersFor(query, text, store, path) {
 // ------------------------------------------------------------ Page hooks
 
 // Signing in: the officer is the participant, or the stand-in
-const oneLoginSignIn = {
+const signIn = {
   process(ctx) {
     const { data } = ctx
-    delete data._password
+    delete data._passcode
     const email = String(data.signInEmail || '').trim()
     data.officer = {
       fullName: participantOf(data).fullName || MOCK_OFFICER,
@@ -1035,12 +1038,13 @@ function scenario(ctx) {
   const { data } = ctx
   data.signInEmail =
     data.signInEmail || officerEmail(MOCK_OFFICER, storeFor(data))
-  oneLoginSignIn.process(ctx)
+  signIn.process(ctx)
 }
 
 // The pages that show one record, and keep it when they are posted
 const RECORD_PAGES = [
   'view-record',
+  'confirm-review',
   'reject-commitment',
   'planning-refused',
   'withdraw-commitment',
@@ -1058,7 +1062,7 @@ function preview(ctx) {
   if (!data.officer) {
     const signInEmail = data.signInEmail
     data.signInEmail = officerEmail(MOCK_OFFICER, storeFor(data))
-    oneLoginSignIn.process({ data })
+    signIn.process({ data })
     data.signInEmail = signInEmail
   }
   if (RECORD_PAGES.includes(page.id) && sample.recordReference) {
@@ -1615,16 +1619,6 @@ const viewRecord = {
     model.content.items = model.content.items.filter((item, index) =>
       offered.has(page.content.options[index])
     )
-    // A record linked to another was checked against both planning
-    // applications
-    const reviewedHint = model.content.text.reviewedHintLinked
-    if (links.length && reviewedHint) {
-      for (const item of model.content.items) {
-        if (item.value === 'reviewed' && item.hint) {
-          item.hint = { text: reviewedHint }
-        }
-      }
-    }
     model.planningStep = stepOf(data.record) === PLANNING_STEP
     if (takesReservedMatters(data.record)) {
       model.reservedMattersHref = `${ctx.journey.routes.ADD_RESERVED_MATTERS}?ref=${encodeURIComponent(data.record.reference)}`
@@ -1683,8 +1677,14 @@ const viewRecord = {
     if (!found || !value) {
       return { redirect: dashboardPath }
     }
-    // Rejecting asks why, and Granted asks for the planning decision
-    // details: journey.yaml's rules on newStatus lead there
+    // "Yes, the details match" asks to confirm it, rejecting asks why,
+    // and Granted asks for the planning decision details: journey.yaml's
+    // rules on newStatus lead there
+    if (value.choice === REVIEWED_STATUS) {
+      delete data.confirmReview
+      data.newStatus = value.choice
+      return null
+    }
     if (value.choice === REJECTED_STATUS) {
       delete data.rejectReason
       data.newStatus = value.choice
@@ -1830,6 +1830,49 @@ const reservedMattersCheckAnswers = {
     )
     // The dashboard says the commitment was updated, with a link back to it
     data.recordReference = reference
+  }
+}
+
+// Confirming the commitment details match the planning application, after
+// "Yes, the details match" on the record page: the box must be ticked (the
+// engine checks it), and Confirm marks the record reviewed, notes it on
+// the history and returns to the dashboard. A record no longer waiting to
+// be reviewed opens its own page.
+function awaitingReview(record) {
+  return Boolean(record && record.status.value === ADDED_STATUS)
+}
+
+const confirmReview = {
+  load(ctx) {
+    const redirect = loadRecord(ctx)
+    if (redirect) {
+      return redirect
+    }
+    const { data } = ctx
+    delete data[ctx.page.field]
+    if (!ctx.preview && !awaitingReview(data.record)) {
+      return {
+        redirect: `${ctx.journey.routes.VIEW_RECORD}?ref=${encodeURIComponent(data.record.reference)}`
+      }
+    }
+  },
+  process(ctx) {
+    const { data } = ctx
+    delete data.confirmReview
+    delete data[ctx.page.field]
+    const found = allEntries(data).find(
+      (item) => item.entry.reference === data.recordReference
+    )
+    const record = found && findRecord(data, data.recordReference)
+    if (awaitingReview(record)) {
+      updateRecord(
+        data,
+        found,
+        { status: REVIEWED_STATUS },
+        { event: 'status', status: REVIEWED_STATUS }
+      )
+    }
+    return { redirect: ctx.journey.routes.DASHBOARD }
   }
 }
 
@@ -2244,12 +2287,13 @@ const records = {
 }
 
 module.exports = {
-  'one-login-email': signOut,
-  'one-login-password': oneLoginSignIn,
+  'sign-in': signOut,
+  'sign-in-passcode': signIn,
   'planning-reference': addRecord,
   'received-before-expiry': receivedBeforeExpiry,
   'planning-variation-reference': addVariation,
   'view-record': viewRecord,
+  'confirm-review': confirmReview,
   'reject-commitment': rejectCommitment,
   'planning-refused': planningRefused,
   'withdraw-commitment': withdrawCommitment,
