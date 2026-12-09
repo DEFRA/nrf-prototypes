@@ -29,6 +29,10 @@ rows:
     value: '{{ payerDetails.businessName }}'
     change: add-payment-details
     changeHidden: business name
+  - key: Email address
+    value: '{{ payerDetails.emailAddress }}'
+    change: add-payment-details
+    changeHidden: payment email address
   - key: Address
     value:
       lines:

@@ -62,15 +62,13 @@ The levy amount has been calculated from the details of the relevant development
 ## Paying the levy in full
 
 The total levy amount is to be paid in full, as set out in the payment terms agreed when assuming liability. An invoice will be issued to the lead developer after the 28-day review period has ended unless a review is outstanding. Payment must then be made within 30 days from the date specified on the invoice.
-
-The first instalment must be paid before commencement of development to meet the pre-commencement planning condition impose.
 :::
 
 :::if howToPay equals instalments
 
 ## Paying the levy in instalments
 
-Content about instalments here...
+The first instalment must be paid before commencement of development to meet the pre-commencement planning condition imposed.
 
 :::
 

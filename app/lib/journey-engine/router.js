@@ -40,7 +40,7 @@ const { evaluate, firstMatch, isTruthy } = require('./expressions')
 const { validatePage, previewErrors, message } = require('./validation')
 const { previewErrorKey, signedInPages } = require('./flow')
 const { resolveBackLink, toPath, withDetourParams } = require('./back-link')
-const { createRenderer } = require('./markdown')
+const { createRenderer, escapeHtml } = require('./markdown')
 const { usesImpactAssessor } = require('../map/production-services')
 const {
   loadJourney,
@@ -328,6 +328,7 @@ function resolveRow(row, ctx) {
       text: renderer.interpolate(row.value, data, { escape: false })
     }
   }
+  result.value = breakableEmail(result.value)
   let changeTarget
   if (typeof row.change === 'string') {
     changeTarget = row.change
@@ -360,6 +361,20 @@ function resolveRow(row, ctx) {
     }
   }
   return result
+}
+
+/**
+ * An email address on its own as a row's value may wrap after its @, so a
+ * long one breaks there ("name@" / "example.co.uk") rather than wherever
+ * the narrow column runs out
+ */
+function breakableEmail(value) {
+  const text = value.text === undefined ? '' : String(value.text).trim()
+  const match = text.match(/^([^\s@]+)@([^\s@]+\.[^\s@]+)$/)
+  if (!match) {
+    return value
+  }
+  return { html: `${escapeHtml(match[1])}@<wbr>${escapeHtml(match[2])}` }
 }
 
 /**
