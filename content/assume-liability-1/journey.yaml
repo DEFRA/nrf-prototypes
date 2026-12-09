@@ -101,6 +101,7 @@ session:
   - signature
   - youSigned
   - signatories
+  - otherSignatories
   - reminderSent
   - justSigned
   - sharedLiability
@@ -145,6 +146,7 @@ preview:
     payerDetails:
       payerName: Trevor Barker
       businessName: Fenland Homes
+      emailAddress: trevor.barker@fenlandhomes.co.uk
       addressLine1: 12 Station Road
       town: March
       postcode: PE15 8AA
@@ -711,7 +713,8 @@ pages:
       label: Using your details
       description: >-
         Yes to "Do you want to use your details for payment?": the user's
-        name, organisation, address and Company Registration Number
+        name, organisation, email address, address and Company
+        Registration Number
       variants:
         - id: blank
           label: Someone else's details
@@ -780,6 +783,24 @@ pages:
     layout: email
     back: confirmation
     next: liability-notice
+    preview:
+      label: Paying in instalments
+      description: >-
+        Paying in instalments (NRL-789012), with others jointly liable:
+        everyone is listed with the lead developer first
+      variants:
+        - id: in-full
+          label: Paying in full
+          description: >-
+            A levy under £50,000 (NRL-123456), so paid in full, with others
+            jointly liable
+          data: { recordReference: NRL-123456, howToPay: one-off }
+        - id: only-you
+          label: No one else is jointly liable
+          description: >-
+            Paying in instalments, and the user alone is liable: their name
+            on its own, not a list
+          data: { jointlyLiable: 'no', liablePeople: null }
 
   # PLACEHOLDER: the liability notice, on the request to use journey's
   # commitment certificate template (its print link and contents list come

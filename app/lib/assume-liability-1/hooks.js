@@ -571,6 +571,9 @@ function refresh(data) {
     data.records.find((record) => record.reference === data.recordReference) ||
     null
   data.signatories = data.record ? data.record.signatories : []
+  // Everyone liable but the lead developer (the first signatory), listed
+  // as developers under them in the assumption email
+  data.otherSignatories = data.signatories.slice(1)
   data.sharedLiability = data.signatories.length > 1
 }
 
@@ -1182,8 +1185,9 @@ const signAssumption = {
   }
 }
 
-// Yes fills the payment details with the user's own: their name and
-// organisation, and its address and Company Registration Number from
+// Yes fills the payment details with the user's own: their name,
+// organisation and email address (blank if they signed in without one, as
+// through Government Gateway), and its address and Company Registration Number from
 // records.yaml (`yourDetails`), keeping any VAT registration or purchase
 // order number already entered. No leaves every field blank.
 const useYourDetails = {
@@ -1195,6 +1199,7 @@ const useYourDetails = {
         ...(data.payerDetails || {}),
         payerName: account.fullName,
         businessName: account.businessName,
+        emailAddress: account.email || '',
         ...loadStore().yourDetails
       }
     } else {

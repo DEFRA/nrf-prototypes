@@ -123,8 +123,9 @@ function formatPostcode(raw) {
 }
 
 /**
- * A `type: form` page: every non-optional field must be filled in, and a
- * postcode field with a `format` error must hold a full UK postcode. Returns
+ * A `type: form` page: every non-optional field must be filled in, a
+ * postcode field with a `format` error must hold a full UK postcode and an
+ * email field with a `format` error a valid email address. Returns
  * every problem so the error summary can list one link per field, and the
  * submitted values so the form can be redrawn with them.
  */
@@ -147,6 +148,16 @@ function validateForm(page, body) {
           message: field.errors.format
         })
       }
+    } else if (
+      raw &&
+      field.type === 'email' &&
+      field.errors.format &&
+      !validateEmail(raw).valid
+    ) {
+      errors.push({
+        field: field.name,
+        message: field.errors.format
+      })
     } else if (raw) {
       value[field.key] = raw
     }

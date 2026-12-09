@@ -67,7 +67,7 @@
 {% set rows = [] %}
 {% for person in data.signatories %}
   {% set row = [
-    { text: person.fullName + (" " + text.you if person.you else "") },
+    { text: person.fullName + (" " + text.you if person.you else "") + (" " + text.leadDeveloper if loop.first and not primary else "") },
     { text: person.organisation }
   ] %}
   {% if primary %}

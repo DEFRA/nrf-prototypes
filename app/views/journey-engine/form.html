@@ -54,6 +54,7 @@
         type: field.type or "text",
         classes: field.classes,
         autocomplete: field.autocomplete,
+        spellcheck: false if field.type == "email" else undefined,
         label: { text: fieldLabel },
         hint: { text: field.hint } if field.hint,
         value: fieldValue,

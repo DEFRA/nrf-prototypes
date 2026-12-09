@@ -12,6 +12,13 @@ fields:
     autocomplete: organization
     errors:
       required: Enter the business name
+  - name: email-address
+    label: Email address
+    type: email
+    autocomplete: email
+    errors:
+      required: Enter an email address
+      format: Enter an email address in the correct format, like name@example.com
   - name: address-line-1
     label: Address line 1
     autocomplete: address-line1

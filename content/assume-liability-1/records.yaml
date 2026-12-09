@@ -26,6 +26,8 @@
 #              only they can assume liability) or `secondary` (someone
 #              else, `primaryUser`, is the primary user). A primary record
 #              with no `developer` shows the signed-in user's organisation.
+#              `description` is the description of development from the
+#              planning permission (shown in the assumption email).
 #              `boundary` is the red line boundary, an open ring of
 #              [longitude, latitude] pairs. Dates are YYYY-MM-DD.
 #              A `levyAmount` under £50,000 cannot be paid in
@@ -85,6 +87,7 @@ records:
     planningReference: 2026/0412/FUL
     planningType: Full planning permission
     units: 120
+    description: Erection of 120 dwellings with associated access, parking, open space and landscaping
     lpa: South Norfolk Council
     edp: *edp
     levyAmount: '24,000'
@@ -116,6 +119,7 @@ records:
     planningReference: 2026/0731/OUT
     planningType: Outline planning permission
     units: 250
+    description: Outline application for up to 250 dwellings with access, public open space and drainage, all other matters reserved
     lpa: Breckland Council
     edp: *edp
     levyAmount: '75,000'
@@ -161,6 +165,7 @@ records:
     planningReference: 2026/0577/OUT
     planningType: Outline planning permission
     units: 45
+    description: Outline application for up to 45 dwellings with access, all other matters reserved
     lpa: Broadland District Council
     edp: *edp
     levyAmount: 'X,XXX'
@@ -199,6 +204,7 @@ records:
     planningReference: 2026/0198/FUL
     planningType: Full planning permission
     units: 64
+    description: Erection of 64 dwellings with associated access, parking and landscaping
     lpa: South Norfolk Council
     edp: *edp
     levyAmount: 'X,XXX'
@@ -258,6 +264,7 @@ quotes:
     created: 2026-10-21
     planningType: Full planning permission
     units: 60
+    description: Erection of 60 dwellings with associated access, parking and landscaping
     edp: *edp
     levyAmount: 'X,XXX'
     boundary:
@@ -277,6 +284,7 @@ commitments:
     site: Land off London Road, Wymondham
     planningType: Full planning permission
     units: 100
+    description: Erection of 100 dwellings with associated access, open space and landscaping
     edp: *edp
     levyAmount: 'X,XXX'
     issued: 60 days ago
@@ -309,6 +317,7 @@ commitments:
     site: Land off Cromer Road, Aylsham
     planningType: Full planning permission
     units: 24
+    description: Erection of 24 dwellings with associated access and parking
     edp: *edp
     levyAmount: 'X,XXX'
     issued: 165 days ago
@@ -336,6 +345,7 @@ commitments:
     planningReference: 2026/0689/FUL
     planningType: Full planning permission
     units: 100
+    description: Erection of 100 dwellings with associated access, open space and landscaping
     edp: *edp
     levyAmount: 'X,XXX'
     issued: 45 days ago
@@ -367,6 +377,7 @@ commitments:
     site: Land off Hawthorn Drive, Dereham
     planningType: Full planning permission
     units: 16
+    description: Erection of 16 dwellings with associated access and parking
     edp: *edp
     levyAmount: 'X,XXX'
     issued: 210 days ago

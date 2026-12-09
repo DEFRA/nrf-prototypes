@@ -18,6 +18,9 @@ text:
     # In place of Action once everyone has signed: the date each signed
     date: Date
   you: (you)
+  # On a secondary user's record, after the first person's name (the
+  # primary user)
+  leadDeveloper: (Lead developer)
   signed: Signed
   # Until the user has signed: the button to the signing page
   continueToSign: Sign the assumption of liability
@@ -70,6 +73,7 @@ Inflation adjustments will continue to apply until the total levy amount has bee
 If you confirm you want to pay using an instalment plan, your payment will be made up of 3 instalments.
 
 ### Levy instalment amounts based on inflation-adjusted nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
+
 :::
 
 :::details How the nature restoration levy was calculated
