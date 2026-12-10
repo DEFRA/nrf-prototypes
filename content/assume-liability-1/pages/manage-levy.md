@@ -38,7 +38,7 @@ text:
       tagColour: yellow
       tagWhen: withdrawn
     assume:
-      label: Commitments ready to assume liabilty
+      label: Commitments ready to assume liability
       caption: Planning permission has been granted, you can assume liability for these commitments before you commence your development.
       # A tag in the box's top right corner, shown while the box has
       # something in it. Any box can have one; `tagColour` is a govuk-tag

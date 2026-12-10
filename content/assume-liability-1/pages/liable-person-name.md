@@ -21,7 +21,7 @@ fields:
     label: Business name
     optional: true
     errors:
-      required: Enter the name of their Business
+      required: Enter the name of their business
 # The answers to "Is this person also part of...?"; No reveals the
 # organisation's name
 options:

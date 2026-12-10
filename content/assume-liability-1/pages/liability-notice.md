@@ -19,7 +19,7 @@ text:
   # The heading above the print link
   printLinkHeading: Save or print this notice
   # Optional copy above or below the print link, in markdown
-  printLinkBefore: Save as a PDF or print this certificate for your records.
+  printLinkBefore: Save as a PDF or print this notice for your records.
   # printLinkAfter: XXXX XXXX XXXX XXXX.
   # Copy shown under the heading in place of the print link when JavaScript
   # is off, in markdown. Put a # in front of the line to hide the whole
@@ -58,7 +58,7 @@ The levy amount has been calculated from the details of the relevant development
 
 The total levy amount is to be paid in full, as set out in the payment terms agreed when assuming liability. An invoice will be issued to the lead developer after the 28-day review period has ended unless a review is outstanding. Payment must then be made within 30 days from the date specified on the invoice.
 
-The first instalment must be paid before commencement of development to meet the pre-commencement planning condition impose
+The first instalment must be paid before commencement of development to meet the pre-commencement planning condition imposed.
 
 
 ## Get help with the nature restoration levy
