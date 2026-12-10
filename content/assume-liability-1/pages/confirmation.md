@@ -9,9 +9,8 @@ panel:
 
 ## What happens next
 
-We will contact youxxx. We have sent an email to {{ account.email or "your email address" }} with the details of how to pay.
+ We have sent an email to {{ account.email or "your email address" }} with details of your liability and details of when you will receive your invoice and how to pay. 
 
-XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX. XXXX XXXX XXXX XXXX XXXX XXXX XXXX.
 
 [Return to manage the nature restoration levy](./manage-levy)
 
