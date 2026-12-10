@@ -168,6 +168,8 @@
       })
       .catch(function (error) {
         feedback(button, 'failed', 'Export failed', idleTitle, FEEDBACK_MS * 2)
+        // Hovering the button says why, such as Chromium not installed
+        button.setAttribute('title', 'Export failed: ' + error.message)
         window.console.error('Screen export failed', error)
       })
   }
@@ -256,19 +258,47 @@
     pumpFill()
   }
 
+  // The longest one card may hold up the queue: a request that never
+  // finishes would otherwise leave every card after it spinning
+  const FILL_TIMEOUT_MS = 15000
+
+  // Load the page in the iframe itself. Only a fallback: on :3000 the
+  // page then carries browser-sync's live-reload script, and every card
+  // with one holds a connection open (the browser allows only six to one
+  // host). The fetch below gets the page without it.
+  function loadDirectly(frame, src) {
+    frame.removeAttribute('srcdoc')
+    frame.setAttribute('src', src)
+  }
+
+  // The cards carry data-src, not src, so the browser does not load each
+  // page as well as the fetch
   function fillFrame(frame, url, done) {
     const finish = done || function () {}
-    if (!frame || !url || !window.fetch) {
+    if (!frame || !url) {
       finish()
       return
     }
     const src = withEmbed(url)
     frame.setAttribute('data-src', src)
-    frame.setAttribute('src', src)
+    if (!window.fetch) {
+      loadDirectly(frame, src)
+      finish()
+      return
+    }
     const token = String(Date.now()) + Math.random()
     frame.fillToken = token
+    const controller = window.AbortController ? new AbortController() : null
+    const timer = window.setTimeout(function () {
+      if (controller) {
+        controller.abort()
+      }
+    }, FILL_TIMEOUT_MS)
     window
-      .fetch(src, { credentials: 'same-origin' })
+      .fetch(src, {
+        credentials: 'same-origin',
+        signal: controller ? controller.signal : undefined
+      })
       .then(function (response) {
         if (!response.ok) {
           throw new Error(response.statusText)
@@ -282,9 +312,14 @@
         frame.srcdoc = withBase(html)
       })
       .catch(function () {
-        // Nested iframe src still works in Chrome
+        if (frame.fillToken === token) {
+          loadDirectly(frame, src)
+        }
       })
-      .then(finish, finish)
+      .then(function () {
+        window.clearTimeout(timer)
+        finish()
+      })
   }
 
   function watchFrames() {

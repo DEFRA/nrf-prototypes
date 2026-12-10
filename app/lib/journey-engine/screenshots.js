@@ -157,7 +157,19 @@ async function withPage(viewportName, run) {
   const viewport = VIEWPORTS[viewportName] || VIEWPORTS.desktop
   useInstalledBrowsers()
   const chromium = loadChromium()
-  const browser = await chromium.launch({ headless: true })
+  let browser
+  try {
+    browser = await chromium.launch({ headless: true })
+  } catch (error) {
+    // `npm ci` installs Playwright but not its browser, so a fresh clone
+    // (or a Playwright upgrade) lands here until Chromium is downloaded
+    if (/Executable doesn't exist/.test(error.message)) {
+      throw new Error(
+        'Screen export needs Playwright’s Chromium. Run `npx playwright install chromium` in the prototype folder, then try again.'
+      )
+    }
+    throw error
+  }
   try {
     const context = await browser.newContext({
       viewport,
