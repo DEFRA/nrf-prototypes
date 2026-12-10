@@ -1,5 +1,6 @@
 ---
 type: radios
+hint: These details will be used to send the invoice.
 options:
   - label: Yes, use my details
     value: 'yes'
@@ -11,3 +12,4 @@ button: Continue
 ---
 
 # Do you want to use your details for payment?
+
