@@ -246,6 +246,12 @@
     if (!job) {
       return
     }
+    // A card the menu has already switched to another view is filled (or
+    // filling) with that view: loading the queued one would undo the choice
+    if (job.frame.fillToken) {
+      pumpFill()
+      return
+    }
     filling = true
     fillFrame(job.frame, job.url, function () {
       filling = false
@@ -270,6 +276,11 @@
     frame.removeAttribute('srcdoc')
     frame.setAttribute('src', src)
   }
+
+  // A page with a map (@defra/interactive-map) cannot run from srcdoc: its
+  // tile worker will not load there and the document's origin is "null".
+  // Those few cards load directly, live-reload script and all.
+  const MAP_ASSETS = '/plugin-assets/%40defra%2Finteractive-map'
 
   // The cards carry data-src, not src, so the browser does not load each
   // page as well as the fetch
@@ -307,6 +318,10 @@
       })
       .then(function (html) {
         if (frame.fillToken !== token) {
+          return
+        }
+        if (html.indexOf(MAP_ASSETS) !== -1) {
+          loadDirectly(frame, src)
           return
         }
         frame.srcdoc = withBase(html)

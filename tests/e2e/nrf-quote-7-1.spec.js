@@ -495,7 +495,7 @@ test.describe('journey tools', () => {
     )
     await expect(
       page.locator('.wall-card--variant iframe').first()
-    ).toHaveAttribute('src', /file-preview\?preview=1&embed=1&variant=/)
+    ).toHaveAttribute('data-src', /file-preview\?preview=1&embed=1&variant=/)
   })
 
   test('a card menu can show the error state in place', async ({ page }) => {
@@ -505,7 +505,7 @@ test.describe('journey tools', () => {
     await card.locator('.wall-card__menu-button').click()
     await card.locator('.wall-card__views input[value=error]').check()
     await expect(card.locator('iframe')).toHaveAttribute(
-      'src',
+      'data-src',
       /planning-type\?preview=1&error=1&embed=1$/
     )
     await expect(card.locator('.wall-card__showing')).toHaveText('Error state')
@@ -539,7 +539,7 @@ test.describe('journey tools', () => {
       card.locator('.wall-card__views input[value=error]')
     ).toBeChecked()
     await expect(card.locator('iframe')).toHaveAttribute(
-      'src',
+      'data-src',
       /units\?preview=1&error=max&embed=1$/
     )
     await expect(card.locator('.wall-card__showing')).toHaveText('Error: max')
@@ -635,15 +635,17 @@ test.describe('journey tools', () => {
     await page.goto(`/tools/journeys/${journey.id}`)
     await page.getByRole('tab', { name: 'Screens' }).click()
     // The map preview focuses its boundary panel heading once the saved
-    // boundary check completes; that must not drag the wall down to it
-    const mapFrame = page.frameLocator(
-      `iframe[title="${journey.byId.get('map').content.title}"]`
-    )
+    // boundary check completes; that must not move the wall. Cards load
+    // only near the viewport, so bring the map's card into view first.
+    const mapSelector = `iframe[title="${journey.byId.get('map').content.title}"]`
+    await page.locator(mapSelector).scrollIntoViewIfNeeded()
+    const scrolledTo = await page.evaluate(() => window.scrollY)
+    const mapFrame = page.frameLocator(mapSelector)
     await expect(
       mapFrame.locator('[data-boundary-info-results]:not([hidden])')
     ).toHaveCount(1, { timeout: 30000 })
     await page.waitForTimeout(500)
-    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo)
   })
 
   test('flow.json has the figma-journey shape', async ({ request }) => {

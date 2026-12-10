@@ -1568,7 +1568,7 @@ test.describe('journey tools', () => {
     // Thumbnails are embedded previews (no user research footer); the Open
     // links are plain previews, which show it
     await expect(page.locator('iframe').first()).toHaveAttribute(
-      'src',
+      'data-src',
       /\?preview=1&embed=1$/
     )
     await expect(page.locator('.wall-card__shield').first()).toHaveAttribute(

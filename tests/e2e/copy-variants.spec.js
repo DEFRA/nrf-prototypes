@@ -155,7 +155,7 @@ test.describe('copy variants', () => {
     const card = page.locator(`#screen-${pageId}\\~${variantId}`)
     await expect(card).toHaveClass(/wall-card--copy/)
     await expect(card.locator('iframe')).toHaveAttribute(
-      'src',
+      'data-src',
       new RegExp(`/${pageId}\\?preview=1&embed=1&_copy=${variantId}$`)
     )
     await expect(card.locator('.wall-card__file')).toHaveText(

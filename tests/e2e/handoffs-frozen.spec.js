@@ -163,7 +163,7 @@ test.describe('frozen copy of a handoff', () => {
     await card.locator('.wall-card__menu-button').click()
     await card.locator('.wall-card__views input[value=handoff]').check()
     await expect(card.locator('iframe')).toHaveAttribute(
-      'src',
+      'data-src',
       `${frozen.frozenUrl}?preview=1&embed=1`
     )
     await expect(card.locator('.wall-card__showing')).toBeVisible()
@@ -185,7 +185,7 @@ test.describe('frozen copy of a handoff', () => {
     // Back to live, and the copy link is the live page again
     await card.locator('.wall-card__views input[value=live]').check()
     await expect(card.locator('iframe')).toHaveAttribute(
-      'src',
+      'data-src',
       `${journey.basePath}/${frozen.id}?preview=1&embed=1`
     )
     await expect(card.locator('.wall-card__showing')).toBeHidden()
