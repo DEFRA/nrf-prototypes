@@ -39,11 +39,11 @@ When we have all your details confirmed, you will be sent a quote email with an 
 
 You will receive an indicative nature restoration levy quote, based on the details you provided. For the purposes of section 72 of the Planning and Infrastructure Act 2025, this quote will not commit you to pay the nature restoration levy and will not disapply any relevant environmental obligations. A local planning authority must not accept this quote as part of any planning and decision-making processes.
 
-## Request to use nature restoration levy
+## Request to use the nature restoration levy
 
 Do this as part of your planning application.
 
-To request to use nature restoration levy you will need to:
+To request to use the nature restoration levy you will need to:
 
 - enter the NRL reference from your quote
 - confirm the details of your development
