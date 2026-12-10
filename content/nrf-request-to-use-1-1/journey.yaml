@@ -444,7 +444,8 @@ pages:
   # checks the original application's red line boundary matches this one by
   # at least 95%. The prototype cannot, so NRL-000000 stands in for a
   # reference that does not match our records and NRL-222222 for an original
-  # whose boundary does not match
+  # whose boundary does not match, and NRL-333333 for one where the user
+  # should use the original commitment
   - id: original-reference
     field: original-reference
     sessionKey: originalReference
@@ -455,6 +456,8 @@ pages:
         goto: original-reference-not-matched
       - when: { key: originalReference, equals: NRL-222222 }
         goto: original-boundary-not-matched
+      - when: { key: originalReference, equals: NRL-333333 }
+        goto: use-original-commitment
       - when: { key: $navFromSummary, truthy: true }
         goto: $summary
       - goto: defra-account-user-type
@@ -472,6 +475,12 @@ pages:
   - id: original-boundary-not-matched
     back: original-reference
     handoff: 2026-11-03
+
+  # The original commitment certificate already covers this planning
+  # application, so the user can use it rather than request an amendment
+  - id: use-original-commitment
+    back: original-reference
+    handoff: 2026-12-10
 
   # Before signing in, the user says who they are requesting to use the levy
   # for and reads the Defra account guidance for that kind of user. The answer
