@@ -257,7 +257,7 @@ pages:
     # Shared by the quote and request to use, so the generic survey
     feedbackUrl: https://defragroup.eu.qualtrics.com/jfe/form/SV_9yRhrdtbb3vmw86?Journey=Generic
     next: what-would-you-like-to-do
-    handoff: 2026-12-10 # handed over again at 15:17
+    handoff: 2026-12-10 # handed over again at 16:01
 
   - id: what-would-you-like-to-do
     shared: true
