@@ -48,7 +48,7 @@ To request to use nature restoration levy you will need to:
 - enter the NRL reference from your quote
 - confirm the details of your development
 - review and agree the cost of the levy
-- confirm if it is a amendment to a previous planning permission
+- confirm if it is an amendment to a previous planning permission
 - create a Defra ID account [Learn more about creating a Defra ID account (opens in new tab)](#)
 - review your company details
 - confirm and submit your details to receive a commitment certificate
