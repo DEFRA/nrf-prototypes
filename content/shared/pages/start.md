@@ -31,7 +31,7 @@ To get a quote you will need to tell us:
 
 You will need to upload a red line boundary file to tell us where your relevant development is planned. Upload a GeoJSON file (.geojson or .json), keyhole markup language file (.kml) or a shapefile (.shp). Shapefiles (.shp) must be .zip files and must contain at least the .shp, .shx, .dbf and .prj files.
 
-If you don't have access to these file types, you will be able to draw on a map instead. [Learn more about telling us where your development is (opens in a new tab)](*)
+If you don't have access to these file types, you will be able to draw on a map instead. [Learn more about telling us where your development is (opens in new tab)](*)
 
 When we have all your details confirmed, you will be sent a quote email with an NRL reference and the amount of the levy. You can get as many quotes as you like.
 
