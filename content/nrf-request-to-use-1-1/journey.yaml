@@ -480,7 +480,7 @@ pages:
   # application, so the user can use it rather than request an amendment
   - id: use-original-commitment
     back: original-reference
-    handoff: 2026-12-10
+    handoff: 2026-12-10 # handed over again at 15:57
 
   # Before signing in, the user says who they are requesting to use the levy
   # for and reads the Defra account guidance for that kind of user. The answer
