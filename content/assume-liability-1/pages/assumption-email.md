@@ -57,6 +57,18 @@ Inflation adjustments will continue to apply until the total levy amount has bee
 
 The levy amount has been calculated from the details of the relevant development specified above. [Read about requesting a review and appealing against the calculation of the levy amount](*).
 
+:::if howToPay equals instalments
+
+### Instalment amounts
+
+The levy will be paid in 3 instalments:
+
+- first instalment: £{{ record.instalmentAmounts.0 }} (excluding VAT)
+- second instalment: £{{ record.instalmentAmounts.1 }} (excluding VAT)
+- third instalment: £{{ record.instalmentAmounts.2 }} (excluding VAT)
+
+:::
+
 :::if howToPay notEquals instalments
 
 ## Paying the levy in full

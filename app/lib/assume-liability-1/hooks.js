@@ -62,6 +62,9 @@ const REFERENCE = /^NRL-\d{6}$/i
 // A levy under this many pounds is paid in full: no instalments
 const INSTALMENTS_FROM = 50000
 
+// A levy paid in instalments is split into this many
+const INSTALMENT_COUNT = 3
+
 // A commitment expires this many months after it is issued
 const COMMITMENT_MONTHS = 6
 
@@ -342,6 +345,23 @@ function offersInstalments(levyAmount) {
 }
 
 /**
+ * A levy split into its instalments, as pounds written out ('25,000'):
+ * equal whole pounds, any remainder on the first. A placeholder amount
+ * ('X,XXX') gives placeholder instalments.
+ */
+function instalmentAmounts(levyAmount) {
+  const pounds = Number(String(levyAmount || '').replace(/[£,\s]/g, ''))
+  if (!levyAmount || !Number.isFinite(pounds)) {
+    return Array(INSTALMENT_COUNT).fill('X,XXX')
+  }
+  const each = Math.floor(pounds / INSTALMENT_COUNT)
+  const first = pounds - each * (INSTALMENT_COUNT - 1)
+  return [first, ...Array(INSTALMENT_COUNT - 1).fill(each)].map((amount) =>
+    amount.toLocaleString('en-GB')
+  )
+}
+
+/**
  * A record from records.yaml as the pages show it: who signs, its status
  * (moved on by the journey: the primary user's record as they assume
  * liability, a secondary user's once they have signed), dates written
@@ -379,6 +399,7 @@ function recordFor(raw, store, data) {
     canAssume: primary && statusValue === 'ready',
     // A levy under £50,000 skips "How would you like to pay?" (journey.yaml)
     instalments: offersInstalments(raw.levyAmount),
+    instalmentAmounts: instalmentAmounts(raw.levyAmount),
     permissionGranted: formatDate(raw.permissionGranted),
     liabilityAssumed: formatDate(progress.assumedOn || raw.liabilityAssumed),
     lastUpdated: tableDate(updatedOn),
