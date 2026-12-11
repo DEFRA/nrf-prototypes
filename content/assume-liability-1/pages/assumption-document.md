@@ -72,7 +72,11 @@ Inflation adjustments will continue to apply until the total levy amount has bee
 
 If you confirm you want to pay using an instalment plan, your payment will be made up of 3 instalments.
 
-### Levy instalment amounts based on inflation-adjusted nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
+### Levy instalment amounts based on inflation-adjusted nature restoration levy amount: £{{ record.levyAmount }} (plus VAT)
+
+- first instalment: £{{ record.instalmentAmounts.0 }} (plus VAT)
+- second instalment: £{{ record.instalmentAmounts.1 }} (plus VAT)
+- third instalment: £{{ record.instalmentAmounts.2 }} (plus VAT)
 
 :::
 

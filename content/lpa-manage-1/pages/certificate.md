@@ -52,13 +52,13 @@ The relevant development is planned to have housing with a total of {{ commitmen
 
 ### Provisional nature restoration levy amount
 
-£{{ commitment.levyAmount }} (excluding VAT)
+£{{ commitment.levyAmount }} (plus VAT)
 
 The provisional amount is calculated from the charging schedule in the relevant EDP(s).
 
 ### Inflation-adjusted nature restoration levy amount
 
-£{{ commitment.levyAmount }} (excluding VAT)
+£{{ commitment.levyAmount }} (plus VAT)
 
 The inflation-adjusted amount shows the indicative levy amount for the year this commitment was issued.
 Inflation adjustment will continue to be made until the total levy amount has been paid. 

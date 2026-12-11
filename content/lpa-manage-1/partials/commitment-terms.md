@@ -8,7 +8,7 @@ rows:
   - key: Environmental Delivery Plan (EDP)
     value: '{{ commitment.edp }}'
   - key: Provisional nature restoration levy amount
-    value: '£{{ commitment.levyAmount }} (excluding VAT)'
+    value: '£{{ commitment.levyAmount }} (plus VAT)'
   - key: Date of issue
     value: '{{ commitment.issued }}'
   - key: Expiry date

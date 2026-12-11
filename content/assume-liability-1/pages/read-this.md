@@ -37,9 +37,14 @@ Inflation adjustments will continue to apply until the total levy amount has bee
 
 Your payment will be made up of 3 instalments.
 
-### Provisional nature restoration levy instalment amount: £{{ record.levyAmount }} (excluding VAT)
+### Provisional nature restoration levy instalment amount: £{{ record.levyAmount }} (plus VAT)
 
-### Inflation-adjusted nature restoration levy instalment amount: £{{ record.levyAmount }} (excluding VAT)
+### Inflation-adjusted nature restoration levy instalment amount: £{{ record.levyAmount }} (plus VAT)
+
+- first instalment: £{{ record.instalmentAmounts.0 }} (plus VAT)
+- second instalment: £{{ record.instalmentAmounts.1 }} (plus VAT)
+- third instalment: £{{ record.instalmentAmounts.2 }} (plus VAT)
+
 :::
 
 :::details How the nature restoration levy was calculated

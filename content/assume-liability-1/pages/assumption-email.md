@@ -45,11 +45,11 @@ You are liable to pay the nature restoration levy charged under Part 3 of the Pl
 
 ## Levy amount due
 
-### Provisional nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
+### Provisional nature restoration levy amount: £{{ record.levyAmount }} (plus VAT)
 
 The provisional amount is calculated from the charging schedule in the relevant EDP.
 
-### Inflation-adjusted nature restoration levy amount: £{{ record.levyAmount }} (excluding VAT)
+### Inflation-adjusted nature restoration levy amount: £{{ record.levyAmount }} (plus VAT)
 
 The inflation-adjusted amount shows the indicative levy amount for the year this commitment was issued.
 
@@ -63,9 +63,9 @@ The levy amount has been calculated from the details of the relevant development
 
 The levy will be paid in 3 instalments:
 
-- first instalment: £{{ record.instalmentAmounts.0 }} (excluding VAT)
-- second instalment: £{{ record.instalmentAmounts.1 }} (excluding VAT)
-- third instalment: £{{ record.instalmentAmounts.2 }} (excluding VAT)
+- first instalment: £{{ record.instalmentAmounts.0 }} (plus VAT)
+- second instalment: £{{ record.instalmentAmounts.1 }} (plus VAT)
+- third instalment: £{{ record.instalmentAmounts.2 }} (plus VAT)
 
 :::
 
