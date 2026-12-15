@@ -270,6 +270,7 @@ function edpOverlap(geometry, edpId) {
 // (checkBoundary above).
 
 const CHECK_ERROR = 'An error occurred checking the boundary'
+const BACKEND_TIMEOUT_MS = 15000
 
 /**
  * @returns {Promise<{ ok: boolean, status: number, payload: object|null }>}
@@ -283,7 +284,8 @@ async function postBoundaryToBackend(geometry) {
   const response = await fetch(`${baseUrl}/boundary/check`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ geometry })
+    body: JSON.stringify({ geometry }),
+    signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS)
   })
   const payload = await response.json().catch(() => null)
   return { ok: response.ok, status: response.status, payload }
@@ -291,7 +293,10 @@ async function postBoundaryToBackend(geometry) {
 
 /**
  * The map's check, answered as production's draw-boundary controller does:
- * the backend's payload, or its error with the failure code.
+ * the backend's payload, or its error with the failure code. When the
+ * backend cannot be reached or fails with a server error, the prototype's
+ * own EDP data answers instead, so a research session carries on (as
+ * checkedBoundary does when the page is saved).
  *
  * @returns {Promise<{ status: number, body: object }>}
  */
@@ -309,16 +314,20 @@ async function checkBoundaryResponse(geometry) {
         ? payload.error
         : 'server_error'
     console.error(`Backend boundary check failed: ${status} ${failureReason}`)
+    if (status >= 500) {
+      console.warn('Using the prototype EDP data for this boundary instead')
+      return { status: 200, body: checkBoundary(geometry) }
+    }
     return {
       status,
       body: { error: CHECK_ERROR, failureReason, geojson: payload }
     }
   } catch (error) {
-    console.error('Backend boundary check failed:', error)
-    return {
-      status: 502,
-      body: { error: CHECK_ERROR, failureReason: 'server_error' }
-    }
+    const reason = (error.cause && error.cause.code) || error.name
+    console.warn(
+      `Backend boundary check unreachable (${reason}), using the prototype EDP data instead`
+    )
+    return { status: 200, body: checkBoundary(geometry) }
   }
 }
 
