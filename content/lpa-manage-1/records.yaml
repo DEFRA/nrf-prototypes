@@ -48,7 +48,19 @@
 #                 until the officer does. Its `issued` date is its Last
 #                 modified there. One already expired asks the officer
 #                 whether its planning application arrived before then
-#                 first, and is rejected when it did not
+#                 first, and is rejected when it did not.
+#                 A commitment whose red line boundary is in more than one
+#                 local planning authority's area has `alsoSentTo`: the
+#                 developer sent the same commitment to another council,
+#                 which reviews it and grants planning permission
+#                 separately. Its `councils` are that council, then the
+#                 one to show instead when the participant's own council
+#                 is the first (each with the planning application
+#                 reference it added); `status`, `planningStage` and
+#                 `history` are how far that council has got, and join
+#                 the record's planning details and history. Until its
+#                 planningStage is granted, a record this council has
+#                 granted waits for it
 #
 # A record:
 #   planningReference  the planning application it belongs to
@@ -290,6 +302,37 @@ boundaries:
     - [1.227481, 52.482568]
     - [1.227451, 52.482543]
     - [1.227237, 52.482311]
+  # Unlike the rest, this field near Felmingham straddles a district
+  # boundary: about two thirds is in North Norfolk and a third in
+  # Broadland (ONS Local Authority Districts, December 2024)
+  felmingham-district-boundary:
+    - [1.307708, 52.803293]
+    - [1.307766, 52.803430]
+    - [1.307810, 52.803545]
+    - [1.307973, 52.803934]
+    - [1.308109, 52.804299]
+    - [1.308229, 52.804611]
+    - [1.308243, 52.804656]
+    - [1.308246, 52.804674]
+    - [1.308310, 52.804658]
+    - [1.308325, 52.804655]
+    - [1.308320, 52.804638]
+    - [1.308579, 52.804590]
+    - [1.308697, 52.804572]
+    - [1.309096, 52.804501]
+    - [1.309383, 52.804456]
+    - [1.309370, 52.804401]
+    - [1.309347, 52.804403]
+    - [1.309343, 52.804385]
+    - [1.309366, 52.804383]
+    - [1.309174, 52.803602]
+    - [1.309051, 52.803068]
+    - [1.308760, 52.803088]
+    - [1.308630, 52.803079]
+    - [1.308286, 52.803077]
+    - [1.308166, 52.803091]
+    - [1.308023, 52.803125]
+    - [1.307798, 52.803230]
   horsford-pyehurn-lane:
     - [1.237058, 52.702016]
     - [1.237314, 52.702087]
@@ -374,6 +417,40 @@ commitments:
     expires: 14 days ago
     boundary: wymondham-frogshall-lane
     listed: true
+
+  # Its red line boundary is in two councils' areas, so the developer sent
+  # it to both. North Norfolk has already added it and reviewed it, but has
+  # not granted planning permission yet: it is still For review here, and
+  # once this council grants permission the record waits for North Norfolk
+  - reference: NRL-200214
+    fullName: Joanne Ellis
+    developer: Heron Fields Homes
+    address: [Heron House, 21 Mill Road, Scarfolk, SC4 3HF]
+    planningType: Full planning permission
+    units: 45
+    edp: *edp
+    levyAmount: 'X,XXX'
+    issued: 2026-11-24
+    expires: 2027-05-24
+    boundary: felmingham-district-boundary
+    listed: true
+    alsoSentTo:
+      councils:
+        - name: North Norfolk District Council
+          planningReference: PF/26/1873
+        # Shown instead when the participant is from North Norfolk
+        - name: Broadland District Council
+          planningReference: '20261873'
+      status: reviewed
+      planningStage: applied
+      history:
+        - event: added
+          by: Kate Morley
+          at: 2026-11-26T09:45
+        - event: status
+          status: reviewed
+          by: Kate Morley
+          at: 2026-12-02T14:30
 
   # --------------------------------------- Already in the council's records
   - reference: NRL-100231

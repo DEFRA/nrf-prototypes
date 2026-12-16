@@ -15,8 +15,13 @@
   has an Add a reserved matters application button below its planning
   details, and a full planning application not linked with another record
   an Add a planning amendment button. The history's lines are sentence
-  case: "Status changed to reviewed". Model extras from
-  app/lib/lpa-manage-1/hooks.js: flash, flashTitle, flashText,
+  case: "Status changed to reviewed". A commitment sent to another council
+  too (its red line boundary is in both councils' areas) says so under the
+  heading, lists both councils' planning application references, shows
+  the other council's entries on the history with its name in place of an
+  email, and once granted here waits for the other council in place of
+  the judicial review inset. Model extras from
+  app/lib/lpa-manage-1/hooks.js: flash, flashTitle, flashText, flashBody,
   planningStep, reservedMattersHref, amendmentHref, data.record.
 #}
 {% extends "journey-engine/_page.html" %}
@@ -36,7 +41,7 @@
       {{ govukNotificationBanner({
         type: "success",
         titleText: flashTitle,
-        html: '<p class="govuk-notification-banner__heading">' + (flashText | escape) + '</p>'
+        html: '<p class="govuk-notification-banner__heading">' + (flashText | escape) + '</p>' + ('<p class="govuk-body">' + (flashBody | escape) + '</p>' if flashBody else '')
       }) }}
     {% endif %}
   </div>
@@ -56,6 +61,10 @@
 
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds-from-desktop">
+
+    {% if record and record.otherCouncil and not record.withheld %}
+      {{ govukInsetText({ text: text.alsoSentTo | replace("{council}", record.otherCouncil.name) }) }}
+    {% endif %}
 
     {# A record whose details the council never saw (rejected as it
        arrived after its commitment expired) shows only its history and
@@ -116,7 +125,7 @@
             <h3 class="app-timeline__title">
               {%- if event.event == 'added' %}{{ text.timelineAdded }}{% elif event.event == 'review-later' %}{{ text.timelineReviewLater }}{% elif event.event == 'stage' %}{{ text.timelineStage }} {{ event.stage.label | lower }}{% elif event.event == 'variation' %}{{ text.timelineVariation }}{% elif event.event == 'reserved-matters' %}{{ text.timelineReservedMatters }}{% else %}{{ text.timelineStatus }} {{ event.status.label | lower }}{% endif -%}
             </h3>
-            <p class="app-timeline__byline">{{ text.by }} {{ event.by }}{% if event.email %} <span class="app-timeline__email">({{ event.email }})</span>{% endif %}</p>
+            <p class="app-timeline__byline">{{ text.by }} {{ event.by }}{% if event.council %} ({{ event.council }}){% elif event.email %} <span class="app-timeline__email">({{ event.email }})</span>{% endif %}</p>
           </div>
           <p class="app-timeline__date">
             <time datetime="{{ event.datetime }}">{{ event.date }} {{ text.at }} {{ event.time }}</time>
@@ -147,7 +156,11 @@
     {% elif not content.items | length %}
       {# No stage to move on to: granted and refused ask to hear of a
          judicial review #}
-      {% if record and record.planningStage.value in ['granted', 'refused'] %}
+      {# Granted here but not yet by the other council the commitment was
+         sent to: it waits for them #}
+      {% if record and record.planningStage.value == 'granted' and record.otherCouncil and not record.otherCouncil.granted %}
+        {{ govukInsetText({ text: text.waitingForCouncil | replace("{council}", record.otherCouncil.name) }) }}
+      {% elif record and record.planningStage.value in ['granted', 'refused'] %}
         <div class="govuk-inset-text">
           <p class="govuk-body">{{ text.refusedText if record.planningStage.value == 'refused' else text.grantedText }}</p>
           <p class="govuk-body"><a class="govuk-link" href="#">{{ text.judicialReview }}</a></p>

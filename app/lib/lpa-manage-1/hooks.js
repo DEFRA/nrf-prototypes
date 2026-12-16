@@ -42,6 +42,10 @@
  *   - choosing Refused or Withdrawn asks to confirm it on a page of its
  *     own (planning-refused, withdraw-commitment); withdrawing is final,
  *     like rejecting, and notes the email to the developer on the history
+ *   - a commitment whose red line boundary is in another council's area
+ *     too (`alsoSentTo` in records.yaml) shows that council's planning
+ *     application reference and what it has done on the record, and once
+ *     this council grants permission the record waits for the other
  *
  * Nothing here is real: no passcodes are checked or stored.
  */
@@ -136,6 +140,7 @@ const COMMENCEMENT_DATE = 'commencement-date'
 const DATE_PARTS = ['day', 'month', 'year']
 const SESSION_KEYS = ['officer', 'signInEmail']
 // The council's email domain, for an officer records.yaml gives no email
+const JOURNEY_ID = 'lpa-manage-1'
 const COUNCIL_DOMAIN = 'scarfolk.gov.uk'
 // The words around a council's place name: "Norfolk County Council",
 // "Royal Borough of Greenwich", "City of York Council", "Broads Authority"
@@ -223,15 +228,73 @@ function loadStore() {
 function councilOf(data) {
   const name = participantOf(data).lpa
   if (!name) {
-    return { name: '', county: '', domain: COUNCIL_DOMAIN }
+    return {
+      name: '',
+      county: '',
+      domain: COUNCIL_DOMAIN,
+      label: defaultCouncil()
+    }
   }
-  const county =
-    name.replace(COUNCIL_PREFIX, '').replace(COUNCIL_SUFFIX, '').trim() || name
+  const county = placeOf(name)
   const domain = county.toLowerCase().replace(/[^a-z]/g, '')
   return {
     name,
     county,
-    domain: domain ? `${domain}.gov.uk` : COUNCIL_DOMAIN
+    domain: domain ? `${domain}.gov.uk` : COUNCIL_DOMAIN,
+    // The council's name as the pages give it
+    label: name
+  }
+}
+
+// "North Norfolk" for "North Norfolk District Council"
+function placeOf(name) {
+  const text = String(name || '').trim()
+  return (
+    text.replace(COUNCIL_PREFIX, '').replace(COUNCIL_SUFFIX, '').trim() || text
+  )
+}
+
+// The council the staff header names when the facilitator gave none
+function defaultCouncil() {
+  const { header } = loadJourney(JOURNEY_ID)
+  return (header && header.organisation) || ''
+}
+
+/**
+ * The other council a commitment was sent to, for one whose red line
+ * boundary is in more than one local planning authority's area
+ * (`alsoSentTo` in records.yaml): the first of its `councils` that is not
+ * the officer's own, with the planning application reference it added and
+ * how far it has got. Null for any other commitment.
+ */
+function otherCouncilOf(entry, store) {
+  const sent = entry && entry.alsoSentTo
+  if (!sent) {
+    return null
+  }
+  const own = placeOf(store.council && store.council.label).toLowerCase()
+  const council = (sent.councils || []).find(
+    (item) => placeOf(item.name).toLowerCase() !== own
+  )
+  if (!council) {
+    return null
+  }
+  const stage = planningStageOf(sent.planningStage || ADDED_STAGE, store)
+  return {
+    name: council.name,
+    planningReference: String(council.planningReference || ''),
+    status: statusOf(sent.status || ADDED_STATUS, store),
+    planningStage: stage,
+    granted: stage.value === GRANTED_STAGE,
+    history: (sent.history || []).map((event) => ({
+      ...event,
+      council: council.name,
+      // Its own planning application reference under its "added" entry
+      planningReference:
+        event.event === 'added'
+          ? String(council.planningReference || '')
+          : event.planningReference
+    }))
   }
 }
 
@@ -428,6 +491,17 @@ function allEntries(data) {
       byReference.set(entry.reference, { entry, record: entry.record })
     }
   }
+  // Screen wall sample data only: records for commitments records.yaml
+  // has sent to the council but not recorded yet, as `lpaSampleRecords`
+  // gives them ({ NRL-200214: { planningReference, status, … } })
+  for (const [reference, sample] of Object.entries(
+    (data && data.lpaSampleRecords) || {}
+  )) {
+    const entry = store.commitments.find((item) => item.reference === reference)
+    if (entry) {
+      byReference.set(reference, { entry, record: sample })
+    }
+  }
   for (const [reference, saved] of Object.entries(
     (data && data.lpaRecords) || {}
   )) {
@@ -485,6 +559,29 @@ function recordOf({ entry, record }, store, today = new Date()) {
   // Rejected on arrival: nothing of the commitment shows but its
   // reference, dates and status
   const withheld = Boolean(record.receivedAfterExpiry)
+  // A commitment sent to another council too: what that council has done
+  // joins the history, though the status and Last modified stay this
+  // council's own
+  const otherCouncil = otherCouncilOf(entry, store)
+  const timeline = [
+    ...history,
+    ...(otherCouncil ? otherCouncil.history : []).map((event) => ({
+      ...event,
+      date: toDate(event.at)
+    }))
+  ].sort((a, b) => (a.date || 0) - (b.date || 0))
+  const planningReferences = otherCouncil
+    ? [
+        {
+          reference: otherCouncil.planningReference,
+          council: otherCouncil.name
+        },
+        {
+          reference: record.planningReference,
+          council: (store.council && store.council.label) || ''
+        }
+      ]
+    : []
   return {
     reference: entry.reference,
     withheld,
@@ -516,6 +613,19 @@ function recordOf({ entry, record }, store, today = new Date()) {
       units: item.units || '',
       description: item.description || ''
     })),
+    // The other council's name and planning application reference, how
+    // far it has got, and both councils' references, each on its own line
+    // of the planning details ("PF/26/1873 (North Norfolk District
+    // Council)"), the other's first, as it added the commitment first
+    otherCouncil,
+    // This council's name, as the pages give it
+    council: (store.council && store.council.label) || '',
+    planningReferences,
+    // The same on one line, for the row's `when` and value; the record
+    // page swaps it for the lines
+    planningReferencesText: planningReferences
+      .map((item) => `${item.reference} (${item.council})`)
+      .join(', '),
     planningType: entry.planningType,
     planningTypeShort: withheld
       ? ''
@@ -529,7 +639,7 @@ function recordOf({ entry, record }, store, today = new Date()) {
     expires,
     expiresShort: formatDate(expires, 'short'),
     expired: Boolean(expires && expires < today),
-    timeline: history
+    timeline: timeline
       .map((event) => ({
         event: event.event,
         status: event.status ? statusOf(event.status, store) : null,
@@ -538,7 +648,11 @@ function recordOf({ entry, record }, store, today = new Date()) {
         reason: event.reason || '',
         comment: event.comment || '',
         by: event.by,
-        email: event.email || officerEmail(event.by, store),
+        // Another council's officer shows their council, not an email
+        council: event.council || '',
+        email: event.council
+          ? ''
+          : event.email || officerEmail(event.by, store),
         date: formatDate(event.date),
         time: formatTime(event.date),
         datetime: event.date ? event.date.toISOString() : ''
@@ -817,6 +931,8 @@ function matches(record, query) {
     record.developer,
     record.planningReference,
     record.originalPlanningReference,
+    // The other council's, for a commitment sent to two
+    ...(record.planningReferences || []).map((item) => item.reference),
     ...record.reservedMatters.map((item) => item.reference),
     record.officer
   ].some((value) =>
@@ -1225,6 +1341,12 @@ const addRecord = {
     }
     const officer = officerName(data)
     const email = signedInEmail(data)
+    const added = { event: 'added', by: officer, email, at: nowStamp() }
+    // Sent to another council too: both councils' "added" entries on the
+    // history give the planning application reference each added
+    if (entry.alsoSentTo) {
+      added.planningReference = data.planningReference
+    }
     data.lpaRecords = data.lpaRecords || {}
     data.lpaRecords[entry.reference] = {
       commitment: entry,
@@ -1232,15 +1354,18 @@ const addRecord = {
       planningStage: ADDED_STAGE,
       officer,
       status: ADDED_STATUS,
-      history: [{ event: 'added', by: officer, email, at: nowStamp() }]
+      history: [added]
     }
     data.recordReference = entry.reference
     // A variation the developer made a commitment for says which existing
-    // record it is linked with
+    // record it is linked with, and one sent to another council too says
+    // so
     const original = entry.originalReference
     if (original && findRecord(data, original)) {
       data.lpaFlash = 'linked'
       data.lpaFlashReference = original
+    } else if (findRecord(data, entry.reference).otherCouncil) {
+      data.lpaFlash = 'cross-boundary'
     } else {
       data.lpaFlash = 'added'
     }
@@ -1336,7 +1461,7 @@ function loadRecord(ctx) {
   // to it since
   const asAdded =
     ctx.preview &&
-    (['added', 'linked'].includes(data.lpaFlash) ||
+    (['added', 'linked', 'cross-boundary'].includes(data.lpaFlash) ||
       data.lpaAsAdded === reference)
   const record = reference ? findRecord(data, reference, asAdded) : null
   if (!record) {
@@ -1484,6 +1609,13 @@ function updateRecord(data, found, changes, event) {
 // and words ({reference} is lpaFlashReference)
 const FLASHES = {
   added: { title: 'successTitle', text: 'added' },
+  // Below the heading, `body` ({council} and {reference} are the other
+  // council's name and planning application reference)
+  'cross-boundary': {
+    title: 'successTitle',
+    text: 'added',
+    body: 'addedCrossBoundary'
+  },
   linked: { title: 'successTitle', text: 'addedLinked' },
   variation: { title: 'variationAddedTitle', text: 'variationAdded' }
 }
@@ -1580,8 +1712,19 @@ const viewRecord = {
     const links = (data.record && data.record.links) || []
     const reservedMatters =
       (data.record && data.record.reservedMattersText) || ''
+    const references = (data.record && data.record.planningReferencesText) || ''
     for (const group of model.content.rowGroups || []) {
       for (const row of group.rows) {
+        if (references && row.value.text === references) {
+          row.value = {
+            html: data.record.planningReferences
+              .map(
+                (item) =>
+                  `${escapeHtml(item.reference)} (${escapeHtml(item.council)})`
+              )
+              .join('<br>')
+          }
+        }
         if (reservedMatters && row.value.text === reservedMatters) {
           row.value = {
             html: reservedMattersHtml(data.record, model.content.text)
@@ -1611,6 +1754,12 @@ const viewRecord = {
         '{reference}',
         String(data.lpaFlashReference || '')
       )
+      const other = data.record && data.record.otherCouncil
+      if (flash.body && other) {
+        model.flashBody = String(text[flash.body] || '')
+          .replace('{council}', other.name)
+          .replace('{reference}', other.planningReference)
+      }
     }
     delete data.lpaFlash
     delete data.lpaFlashReference

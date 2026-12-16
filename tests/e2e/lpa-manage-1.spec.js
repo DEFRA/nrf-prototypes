@@ -531,6 +531,65 @@ test.describe('lpa-manage-1: manage commitments', () => {
     ).toHaveCount(0)
   })
 
+  test('a commitment sent to two councils shows the other’s and waits for it once granted', async ({
+    page
+  }) => {
+    // Its red line boundary is in another council's area too, and that
+    // council has already added and reviewed it
+    const shared = store.commitments.find(
+      (entry) => entry.listed && entry.alsoSentTo
+    )
+    const other = shared.alsoSentTo.councils[0]
+    const words = (key) =>
+      text('view-record', key)
+        .replace('{council}', other.name)
+        .replace('{reference}', other.planningReference)
+    await signIn(page)
+    await addRecord(page, shared)
+
+    // The banner says so, the record is flagged and both councils'
+    // planning application references are listed, the other's first
+    await expect(page.locator('.govuk-notification-banner')).toContainText(
+      words('addedCrossBoundary')
+    )
+    await expect(page.locator('.govuk-inset-text').first()).toHaveText(
+      words('alsoSentTo')
+    )
+    const references = page
+      .locator('.govuk-summary-list__row')
+      .filter({ hasText: other.planningReference })
+      .locator('.govuk-summary-list__value')
+    await expect(references).toContainText(
+      `${other.planningReference} (${other.name})`
+    )
+    await expect(references).toContainText('26/00005/FUL')
+    // and the other council's steps are on the history, under its name
+    const items = page.locator('.app-timeline__item')
+    await expect(items).toHaveCount(1 + shared.alsoSentTo.history.length)
+    await expect(items.last().locator('.app-timeline__byline')).toContainText(
+      `(${other.name})`
+    )
+    await expect(items.last()).toContainText(other.planningReference)
+
+    // Reviewed and granted here, it waits for the other council in place
+    // of the judicial review inset
+    await answer(page, 'view-record', 'reviewed')
+    await submit(page, 'view-record')
+    await answer(page, 'confirm-review', 'confirmed')
+    await submit(page, 'confirm-review')
+    await page.goto(`${base}/view-record?ref=${shared.reference}`)
+    await answer(page, 'view-record', 'granted')
+    await submit(page, 'view-record')
+    await answerDecision(page, 'full')
+    await page.goto(`${base}/view-record?ref=${shared.reference}`)
+    await expect(page.locator('.govuk-inset-text').last()).toHaveText(
+      words('waitingForCouncil')
+    )
+    await expect(
+      page.getByRole('link', { name: text('view-record', 'judicialReview') })
+    ).toHaveCount(0)
+  })
+
   test('granted asks for the planning decision details first', async ({
     page
   }) => {

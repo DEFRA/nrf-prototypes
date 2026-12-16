@@ -23,7 +23,12 @@
 # listed in the planning details. A full planning application not linked
 # with another record (and not rejected) has an Add a planning amendment
 # button there instead, opening "Enter the planning application reference
-# for this amendment".
+# for this amendment". A commitment whose red line boundary is in another
+# council's area too (`alsoSentTo` in records.yaml) says so under the
+# heading (`alsoSentTo`), lists both councils' planning application
+# references, and shows what the other council has done on the history.
+# Once granted here it shows `waitingForCouncil` in place of `grantedText`
+# until the other council grants permission too.
 type: custom
 rows:
   - heading: Commitment details
@@ -42,7 +47,15 @@ rows:
     when: { key: record.variation, truthy: true }
   - key: Planning application reference
     value: '{{ record.planningReference }}'
-    when: { key: record.originalPlanningReference, falsy: true }
+    when:
+      all:
+        - { key: record.originalPlanningReference, falsy: true }
+        - { key: record.planningReferencesText, falsy: true }
+  # PLACEHOLDER COPY: a commitment sent to another council too: each
+  # council's reference on its own line, the other council's first
+  - key: Planning application references
+    value: '{{ record.planningReferencesText }}'
+    when: { key: record.planningReferencesText, truthy: true }
   - key: Amendment planning application reference
     value: '{{ record.planningReference }}'
     when: { key: record.originalPlanningReference, truthy: true }
@@ -56,7 +69,12 @@ rows:
     value: '{{ record.planningStage.label }}'
   # The planning decision details given with Granted
   - key: Planning decision reference
-    value: '{{ record.planningDecision.reference }}'
+    value:
+      # A commitment sent to another council too names the council that
+      # made the decision
+      when: { key: record.otherCouncil, truthy: true }
+      then: '{{ record.planningDecision.reference }} ({{ record.council }})'
+      else: '{{ record.planningDecision.reference }}'
     when: { key: record.planningDecision.reference, truthy: true }
   - key: Number of units
     value: '{{ record.planningDecision.units }}'
@@ -108,6 +126,13 @@ text:
   # A variation the developer made a commitment for; {reference} is the
   # existing commitment it is linked with
   addedLinked: This commitment is ready for review and linked with existing commitment {reference}
+  # PLACEHOLDER COPY: under `added` for a commitment sent to another council
+  # too; {council} and {reference} are that council and the planning
+  # application reference it added
+  addedCrossBoundary: The red line boundary is in more than one local planning authority area. {council} has also added planning application reference {reference} to this commitment.
+  # PLACEHOLDER COPY: under the heading of a commitment sent to another
+  # council too; {council} is that council
+  alsoSentTo: This commitment has also been sent to {council} because the red line boundary is in both of your areas. Each council reviews it and decides its planning application separately.
   # Once a planning variation's reference is added
   variationAddedTitle: Commitment updated
   variationAdded: Amendment planning application reference added
@@ -124,6 +149,10 @@ text:
   # PLACEHOLDER COPY: the same inset once the planning application is
   # refused (confirmed on planning-refused), above the same link
   refusedText: Planning permission has been refused. You do not need to update this commitment unless the decision is challenged.
+  # PLACEHOLDER COPY: in place of the granted inset for a commitment sent to
+  # another council too, until that council grants permission; {council}
+  # is that council
+  waitingForCouncil: You have granted planning permission. This commitment is waiting for {council} to grant planning permission for the part of the development in its area.
   # Below the planning details of a granted outline application
   addReservedMatters: Add a reserved matters application
   # Below the planning details of a full planning application not linked

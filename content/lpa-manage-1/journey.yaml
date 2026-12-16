@@ -127,6 +127,7 @@ homepage:
     - adding a planning amendment's reference shows the commitment's NRL reference over the heading
     - signing in is through TTP with a passcode sent to the officer's email, in place of GOV.UK One Login
     - the review options ask whether the commitment details match the planning application, and Yes asks to confirm it with a tick box
+    - a commitment whose red line boundary is in two councils' areas (NRL-200214, near Felmingham) is sent to both; North Norfolk has already added and reviewed it, so adding it here says so, lists both planning application references and shows North Norfolk's steps on the history, and once granted here it waits for North Norfolk
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -424,6 +425,83 @@ pages:
             recordReference: NRL-100958
             lpaFlash: reserved-matters
             lpaFlashReference: 2026/0498/REM
+        # NRL-200214 is only sent to the council in records.yaml, so these
+        # give it a record (`lpaSampleRecords`, on the wall only)
+        - id: cross-boundary-added
+          label: Just added, also sent to another council
+          description: >-
+            A commitment whose red line boundary is in North Norfolk's area
+            too, straight after it was added, with the banner. North
+            Norfolk has already added and reviewed it.
+          data:
+            recordReference: NRL-200214
+            lpaFlash: cross-boundary
+            lpaSampleRecords:
+              NRL-200214:
+                planningReference: 2026/0614/FUL
+                planningStage: applied
+                officer: John Smith
+                status: in-review
+                history:
+                  - event: added
+                    planningReference: 2026/0614/FUL
+                    by: John Smith
+                    at: 2026-12-14T10:05
+        - id: cross-boundary-reviewed
+          label: Reviewed, also sent to another council
+          description: >-
+            The same commitment once this council has reviewed it, with
+            the planning stage options that lead to granting it
+          data:
+            recordReference: NRL-200214
+            lpaSampleRecords:
+              NRL-200214:
+                planningReference: 2026/0614/FUL
+                planningStage: applied
+                officer: John Smith
+                status: reviewed
+                history:
+                  - event: added
+                    planningReference: 2026/0614/FUL
+                    by: John Smith
+                    at: 2026-12-14T10:05
+                  - event: status
+                    status: reviewed
+                    by: John Smith
+                    at: 2026-12-15T11:20
+        - id: cross-boundary-waiting
+          label: Granted, waiting for the other council
+          description: >-
+            The same commitment once this council has reviewed it and
+            granted planning permission: it waits for North Norfolk to
+            grant permission too
+          data:
+            recordReference: NRL-200214
+            lpaSampleRecords:
+              NRL-200214:
+                planningReference: 2026/0614/FUL
+                planningStage: granted
+                planningDecision:
+                  reference: 2026/0614/FUL
+                  units: 45
+                  planningType: Full planning permission
+                  description: >-
+                    Erection of 45 dwellings with access from Mill Road
+                officer: John Smith
+                status: reviewed
+                history:
+                  - event: added
+                    planningReference: 2026/0614/FUL
+                    by: John Smith
+                    at: 2026-12-14T10:05
+                  - event: status
+                    status: reviewed
+                    by: John Smith
+                    at: 2026-12-15T11:20
+                  - event: stage
+                    stage: granted
+                    by: John Smith
+                    at: 2026-12-16T09:40
 
   # "Yes, the details match" asks to confirm it with a tick box. Confirm
   # marks the commitment reviewed for good and returns to the dashboard;
