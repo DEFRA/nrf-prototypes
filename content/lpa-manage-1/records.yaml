@@ -763,6 +763,69 @@ commitments:
           by: Priya Shah
           at: 2026-09-22T10:30
 
+  # Reviewed, then planning permission refused: the record shows the
+  # judicial review inset in place of the outcome radios
+  - reference: NRL-101523
+    fullName: Sarah Pennington
+    developer: Holme Farm Developments
+    address: [Holme Farm Barns, Cawston Road, Scarfolk, SC3 8HF]
+    planningType: Full planning permission
+    units: 38
+    edp: *edp
+    levyAmount: 'X,XXX'
+    issued: 2026-07-20
+    expires: 2027-01-20
+    boundary: aylsham-holman-road
+    record:
+      planningReference: 2026/0402/FUL
+      planningStage: refused
+      officer: Tom Barker
+      status: reviewed
+      history:
+        - event: added
+          by: Tom Barker
+          at: 2026-07-21T10:15
+        - event: status
+          status: reviewed
+          by: Tom Barker
+          at: 2026-07-24T15:40
+        - event: stage
+          stage: refused
+          by: Tom Barker
+          at: 2026-10-12T09:25
+
+  # Reviewed, then withdrawn: final, and the developer was emailed to ask
+  # them to cancel their commitment
+  - reference: NRL-101647
+    fullName: Graham Whitlock
+    developer: Taverham Land Partnership
+    address: [3 Fir Covert Road, Scarfolk, SC5 2TL]
+    planningType: Full planning permission
+    units: 52
+    edp: *edp
+    levyAmount: 'X,XXX'
+    issued: 2026-07-28
+    expires: 2027-01-28
+    boundary: taverham-taverham-road
+    record:
+      planningReference: 2026/0417/FUL
+      planningStage: withdrawn
+      officer: Aisha Khan
+      status: withdrawn
+      history:
+        - event: added
+          by: Aisha Khan
+          at: 2026-07-29T11:05
+        - event: status
+          status: reviewed
+          by: Aisha Khan
+          at: 2026-08-03T14:30
+        - event: status
+          status: withdrawn
+          reason: Developer emailed to ask them to cancel their commitment
+          by: Aisha Khan
+          at: 2026-11-04T16:50
+
   # Expired: past its expiry date (today in the prototype is the real date)
   - reference: NRL-099188
     fullName: Helen Cartwright

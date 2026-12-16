@@ -424,6 +424,23 @@ pages:
             recordReference: NRL-100958
             lpaFlash: reserved-matters
             lpaFlashReference: 2026/0498/REM
+        - id: refused
+          label: Reviewed, planning refused
+          description: >-
+            A reviewed record whose planning permission was refused: an
+            inset about judicial review replaces the outcome options
+          data: { recordReference: NRL-101523 }
+        - id: rejected
+          label: Rejected
+          description: >-
+            A record whose commitment details were rejected
+          data: { recordReference: NRL-099188 }
+        - id: withdrawn
+          label: Reviewed, then withdrawn
+          description: >-
+            A reviewed record that was withdrawn, with the developer emailed
+            to ask them to cancel their commitment
+          data: { recordReference: NRL-101647 }
         # NRL-200214 is only sent to the council in records.yaml, so these
         # give it a record (`lpaSampleRecords`, on the wall only)
         - id: cross-boundary-added
