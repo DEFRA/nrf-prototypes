@@ -268,7 +268,6 @@ pages:
     template: lpa-manage-1/received-before-expiry
     field: received-before-expiry
     sessionKey: receivedBeforeExpiry
-    guard: &signed-in { key: officer, isSet: true, redirect: sign-in }
     handler: custom # rejects it on No, see hooks.js
     back: records
     next: planning-reference
@@ -294,7 +293,6 @@ pages:
     field: planning-reference
     sessionKey: planningReference
     # Without a commitment to add it opens the dashboard (hooks.js)
-    guard: *signed-in
     handler: custom # adds the record, see hooks.js
     back:
       - when: { key: receivedBeforeExpiry, isSet: true }
@@ -317,7 +315,6 @@ pages:
     template: lpa-manage-1/view-record
     field: new-status
     sessionKey: newStatus
-    guard: *signed-in
     back: dashboard
     handler: custom
     # The buttons below the planning details, for the flow diagram
@@ -655,7 +652,6 @@ pages:
   # Breadcrumbs lead back to the dashboard and the record.
   - id: certificate
     template: lpa-manage-1/certificate
-    guard: *signed-in
 
   # --------------------------------------------------------------------
   # A reserved matters application for an outline application's record,
@@ -723,7 +719,6 @@ pages:
   # records page. The landing page, so no Back link.
   - id: dashboard
     template: lpa-manage-1/dashboard
-    guard: *signed-in
     back: []
     # The table is on the records page
     links:
@@ -750,7 +745,6 @@ pages:
   # to the records it counts) or View all.
   - id: records
     template: lpa-manage-1/records
-    guard: *signed-in
     back: dashboard
     # A row's NRL reference (hooks.js), for the flow diagram
     links:

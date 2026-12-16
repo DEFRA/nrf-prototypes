@@ -1147,6 +1147,32 @@ const signIn = {
   }
 }
 
+// Signs in the participant (or the stand-in) with the stand-in's email,
+// leaving any email typed on the sign in page as it was
+function signInStandIn(data) {
+  const signInEmail = data.signInEmail
+  data.signInEmail = officerEmail(MOCK_OFFICER, storeFor(data))
+  signIn.process({ data })
+  data.signInEmail = signInEmail
+}
+
+// Every page but the start page and the sign in pages opens straight away
+// for someone not signed in (a link to a record shared in a message, say),
+// signing them in as the participant or the stand-in rather than sending
+// them to sign in first
+function context(ctx) {
+  const { data, page, preview } = ctx
+  if (
+    preview ||
+    data.officer ||
+    page.id === 'start' ||
+    page.group === 'sign-in'
+  ) {
+    return
+  }
+  signInStandIn(data)
+}
+
 // A live scenario from the tools page (`live: true` in journey.yaml) starts
 // signed in, as the participant or the stand-in, with the email the
 // scenario gives or the stand-in's
@@ -1176,10 +1202,7 @@ const RECORD_PAGES = [
 function preview(ctx) {
   const { data, sample, page } = ctx
   if (!data.officer) {
-    const signInEmail = data.signInEmail
-    data.signInEmail = officerEmail(MOCK_OFFICER, storeFor(data))
-    signIn.process({ data })
-    data.signInEmail = signInEmail
+    signInStandIn(data)
   }
   if (RECORD_PAGES.includes(page.id) && sample.recordReference) {
     data.recordReference = sample.recordReference
@@ -2453,6 +2476,8 @@ module.exports = {
   certificate,
   dashboard,
   records,
+  // Journey-wide: signs in anyone who opens a page past sign in
+  context,
   // Journey-wide: a live scenario's sign in (see journey-engine/router.js)
   scenario,
   // Journey-wide: a page opened from the screen wall

@@ -1217,7 +1217,14 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await signIn(page)
     await page.goto(`${base}/sign-out`)
     await expectOnPage(page, 'start')
-    await page.goto(`${base}/dashboard`)
-    await expectOnPage(page, 'sign-in')
+  })
+
+  test('a link to a record opens it without signing in first', async ({
+    page
+  }) => {
+    await page.goto(`${base}/view-record?ref=${recorded.reference}`)
+    await expect(page).toHaveURL(/\/view-record\?ref=/)
+    await expect(page.locator('h1')).toContainText(recorded.reference)
+    await expect(page.locator('.app-staff-header')).toContainText(MOCK_OFFICER)
   })
 })
