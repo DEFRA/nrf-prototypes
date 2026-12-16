@@ -424,6 +424,7 @@ function renderContent(page, ctx) {
     legend: c.legend ? plain(c.legend) : undefined,
     hint: c.hint ? plain(c.hint) : undefined,
     label: c.label ? plain(c.label) : undefined,
+    labelHidden: c.labelHidden,
     placeholder: c.placeholder ? plain(c.placeholder) : undefined,
     // The checkbox under a `type: signature` page's signature
     agreement: c.agreement

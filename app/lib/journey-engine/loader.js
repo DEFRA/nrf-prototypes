@@ -82,7 +82,8 @@ const TEMPLATE_BY_TYPE = {
 // GOV.UK One Login look for the mock sign-in pages, the Government Gateway
 // look (a "Government Gateway" bar, no banner), the Defra ID look for the
 // mock "register a Defra account" pages (defra-id: a bare Sign out bar;
-// defra-account: the "Your Defra account" bar with the user's name), a
+// defra-account: the "Your Defra account" bar with the user's name;
+// defra-sign-in: the same bar with nothing on it, before signing in), a
 // full-width document with a bare crown header and no banner or back link
 // (certificates, letters), or an email: the same bare chrome at reading
 // width, so it reads as something sent rather than a page of the service;
@@ -96,6 +97,7 @@ const LAYOUTS = [
   'government-gateway',
   'defra-id',
   'defra-account',
+  'defra-sign-in',
   'document',
   'email'
 ]
@@ -569,6 +571,9 @@ function buildPage(entry, journey, problems, from = {}) {
       // The label and placeholder of a `type: select` page's dropdown (the
       // heading is an h1)
       label: frontmatter.label,
+      // An input page's label read by screen readers only, when the copy
+      // above the box already says what goes in it
+      labelHidden: Boolean(frontmatter.labelHidden),
       placeholder: frontmatter.placeholder,
       // A `type: signature` page's checkbox under the signature:
       // { label, errors: { required } }, ticked to agree to what is signed

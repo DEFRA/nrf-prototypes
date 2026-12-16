@@ -2,6 +2,8 @@
   Mock Defra ID chrome for the business registration pages: "Your Defra
   account" on the service navigation bar with the signed-in user's name,
   Manage account and Sign out. Only Sign out goes anywhere in the prototype.
+  The defra-sign-in layout shows the bar with nothing on it, as Defra ID does
+  before the user has signed in.
 #}
 {{ govukHeader({
   homepageUrl: "https://www.gov.uk/",
@@ -11,7 +13,7 @@
 {{ govukServiceNavigation({
   serviceName: "Your Defra account",
   serviceUrl: "#",
-  navigation: [
+  navigation: [] if page.layout == 'defra-sign-in' else [
     { text: account.fullName if account and account.fullName else "Your name", href: "#" },
     { text: "Manage account", href: "#" },
     {

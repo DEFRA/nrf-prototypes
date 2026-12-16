@@ -2,25 +2,28 @@
 type: input
 field: _passcode
 remember: false
-label: Passcode
-width: 10
+label: Verification code
+labelHidden: true
+width: 20
 errors:
-  required: Enter the passcode from the email
-button: Sign in
+  required: Enter the verification code
+button: Continue
+actions:
+  - text: Request a new code
+    kind: link
+    goto: sign-in-passcode
 ---
 
-# Check your email
+# Enter the verification code
 
-We've sent a passcode to **{{ signInEmail }}**.
-
-The passcode expires after 15 minutes.
-
-::::after-button
-
-:::details Not received an email?
-Emails can take a few minutes to arrive. Check your spam or junk folder.
-
-[Use a different email address or get a new passcode](./sign-in)
+:::inset
+We have sent a 6-digit verification code to **{{ signInEmail }}**
 :::
 
-::::
+It may take a few minutes to arrive and will expire in 10 minutes.
+
+:::details If the verification code has not arrived
+Check your spam or junk folder.
+
+[Use a different email address](./sign-in)
+:::

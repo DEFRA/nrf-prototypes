@@ -226,6 +226,7 @@ pages:
   # account creation.
   - id: sign-in
     group: sign-in
+    layout: defra-sign-in
     handler: custom # registers the sign-out route, see hooks.js
     next: sign-in-passcode
     preview:
@@ -235,6 +236,7 @@ pages:
   # the council's records
   - id: sign-in-passcode
     group: sign-in
+    layout: defra-sign-in
     guard: { key: signInEmail, isSet: true, redirect: sign-in }
     handler: custom # signs the officer in, see hooks.js
     next: dashboard

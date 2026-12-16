@@ -11,6 +11,8 @@ Journey engine base page. Every generic page type extends this and fills
                  pages: bare header with a Sign out bar, Defra footer
   defra-account  as defra-id with the "Your Defra account" bar and the
                  user's name (the business registration pages)
+  defra-sign-in  the "Your Defra account" bar with no links, before the user
+                 has signed in (the LPA's email and verification code pages)
   document       full-width document (certificate, letter): bare header, no
                  banner, no back link
   email          an email the service sent: bare header, no banner, no back
@@ -57,7 +59,7 @@ inline SVG drawn by the engine stays.
 {% endblock %}
 
 {% block pageTitle %}
-{% if error %}Error: {% endif %}{{ content.title }} - {% if page.layout == 'one-login' %}GOV.UK One Login{% elif page.layout == 'government-gateway' %}GOV.UK{% elif page.layout == 'defra-id' or page.layout == 'defra-account' %}Defra account - GOV.UK{% else %}{{ journey.serviceName }} - GOV.UK{% endif %}
+{% if error %}Error: {% endif %}{{ content.title }} - {% if page.layout == 'one-login' %}GOV.UK One Login{% elif page.layout == 'government-gateway' %}GOV.UK{% elif page.layout in ['defra-id', 'defra-account', 'defra-sign-in'] %}Defra account - GOV.UK{% else %}{{ journey.serviceName }} - GOV.UK{% endif %}
 {% endblock %}
 
 {% block header %}
@@ -67,7 +69,7 @@ inline SVG drawn by the engine stays.
   {% include "includes/government-gateway-header.html" %}
 {% elif page.layout == 'defra-id' %}
   {% include "includes/defra-id-header.html" %}
-{% elif page.layout == 'defra-account' %}
+{% elif page.layout in ['defra-account', 'defra-sign-in'] %}
   {% include "includes/defra-account-header.html" %}
 {% elif page.layout == 'staff' %}
   {% include "includes/staff-header.html" %}
@@ -93,7 +95,7 @@ inline SVG drawn by the engine stays.
   <div class="app-one-login-banner app-one-login-banner--toggle-only">
     {% include "includes/language-toggle.html" %}
   </div>
-{% elif page.layout == 'defra-id' or page.layout == 'defra-account' %}
+{% elif page.layout in ['defra-id', 'defra-account', 'defra-sign-in'] %}
   {# Defra ID shows no phase banner #}
 {% elif page.layout not in ['document', 'email'] %}
   {% if not frozen %}
@@ -123,7 +125,7 @@ inline SVG drawn by the engine stays.
 {% block footer %}
 {% if page.layout == 'one-login' %}
   {% include "includes/one-login-footer.html" %}
-{% elif page.layout in ['government-gateway', 'defra-id', 'defra-account'] %}
+{% elif page.layout in ['government-gateway', 'defra-id', 'defra-account', 'defra-sign-in'] %}
   {# Defra ID runs on Government Gateway, so both share its footer #}
   {% include "includes/government-gateway-footer.html" %}
 {% elif page.layout == 'email' %}
