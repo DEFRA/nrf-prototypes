@@ -37,7 +37,7 @@ rows:
 options:
   - label: 'Yes'
     value: 'yes'
-  - label: No, do this later
+  - label: No, remind me to do this later
     value: later
   - label: No, someone else needs to assume liability
     value: someone-else
@@ -64,6 +64,8 @@ text:
   continue: Continue
   viewDocument: View the assumption of liability document
   liable: Liability to pay the nature restoration levy has been assumed for this development.
+  # The button under that, opening the liability notice
+  viewNotice: View liability notice
   back: Return to manage the nature restoration levy
 ---
 

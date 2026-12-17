@@ -14,6 +14,17 @@
 {% set text = content.text %}
 
 {% block content %}
+{# Shown once, after "When do you want to be reminded?" (remind-later) #}
+{% if reminderSet %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {{ govukNotificationBanner({
+      type: "success",
+      html: '<p class="govuk-notification-banner__heading">' + (reminderSet | escape) + '</p>'
+    }) }}
+  </div>
+</div>
+{% endif %}
 <div class="app-page-heading">
   <h1 class="govuk-heading-l">{{ content.heading }}</h1>
   {% if text.newQuote %}

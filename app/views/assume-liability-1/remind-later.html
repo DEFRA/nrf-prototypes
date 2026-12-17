@@ -1,0 +1,81 @@
+{#
+  "When do you want to be reminded?"
+  (content/assume-liability-1/pages/remind-later.md): the page's options as
+  radios, with a date input revealed under "On a specific date" (value
+  `date`). The date's label, hint and errors are `text.date` in the page's
+  copy; app/lib/assume-liability-1/hooks.js checks it and gives
+  dateFields (the day, month and year names) and savedDate ([day, month,
+  year] of a date entered before).
+#}
+{% extends "journey-engine/_page.html" %}
+
+{% set dateText = content.text.date or {} %}
+
+{% block pageBody %}
+{% if values %}
+  {% set chosen = values[page.field] %}
+  {% set day = values[dateFields[0]] %}
+  {% set month = values[dateFields[1]] %}
+  {% set year = values[dateFields[2]] %}
+{% else %}
+  {% set chosen = data[page.sessionKey] %}
+  {% set day = savedDate[0] %}
+  {% set month = savedDate[1] %}
+  {% set year = savedDate[2] %}
+{% endif %}
+
+{% set dateError = false %}
+{% set choiceError = false %}
+{% for item in errors %}
+  {% if item.field == dateFields[0] %}{% set dateError = item.message %}{% endif %}
+{% endfor %}
+{% if error and not dateError %}{% set choiceError = error %}{% endif %}
+
+{% set dateInput = govukDateInput({
+  id: dateFields[0] | replace("-day", ""),
+  namePrefix: dateFields[0] | replace("-day", ""),
+  fieldset: { legend: { text: dateText.label, classes: "govuk-fieldset__legend--s" } },
+  hint: { text: dateText.hint } if dateText.hint,
+  errorMessage: { text: dateError } if dateError,
+  items: [
+    { name: "day", classes: "govuk-input--width-2" + (" govuk-input--error" if dateError else ""), value: day },
+    { name: "month", classes: "govuk-input--width-2" + (" govuk-input--error" if dateError else ""), value: month },
+    { name: "year", classes: "govuk-input--width-4" + (" govuk-input--error" if dateError else ""), value: year }
+  ]
+}) %}
+
+{% set items = [] %}
+{% for item in content.items %}
+  {% set items = (items.push({
+    text: item.text,
+    value: item.value,
+    hint: item.hint,
+    checked: chosen == item.value,
+    conditional: { html: dateInput } if item.value == "date"
+  }), items) %}
+{% endfor %}
+
+<form action="{{ page.path }}" method="post" novalidate>
+  {% include "journey-engine/_change-inputs.html" %}
+  {% include "journey-engine/_error-summary.html" %}
+
+  {{ govukRadios({
+    name: page.field,
+    idPrefix: page.field,
+    fieldset: {
+      legend: {
+        text: content.heading,
+        isPageHeading: true,
+        classes: "govuk-fieldset__legend--l"
+      }
+    },
+    hint: { text: content.hint } if content.hint,
+    items: items,
+    errorMessage: { text: choiceError } if choiceError
+  }) }}
+
+  {{ content.html | safe }}
+
+  {{ govukButton({ text: content.button }) }}
+</form>
+{% endblock %}

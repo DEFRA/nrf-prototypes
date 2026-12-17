@@ -80,6 +80,9 @@ const MOCK_BUSINESS = 'Fenland Homes'
 // when another record is opened
 const ANSWER_KEYS = [
   'assumeLiability',
+  'confirmDetails',
+  'remindWhen',
+  'reminderDate',
   'howToPay',
   'acceptLevy',
   'agreePayInFull',
@@ -773,6 +776,11 @@ const manageLevy = {
     }
   },
   get(ctx, model) {
+    // Shown once, after "When do you want to be reminded?"
+    model.reminderSet = ctx.data.reminderSet
+    if (!ctx.preview) {
+      delete ctx.data.reminderSet
+    }
     const cards = model.content.text.cards || {}
     const routes = ctx.journey.routes
     const all = everythingFor(ctx.data, routes)
@@ -968,6 +976,87 @@ const howToPay = {
       data.howToPay = 'one-off'
       return { redirect: journey.routes.PAY_IN_FULL }
     }
+  }
+}
+
+// "On a specific date" on remind-later: the day, month and year boxes
+const DATE_PARTS = ['day', 'month', 'year']
+
+function dateFieldsOf(page) {
+  return DATE_PARTS.map((part) => `${page.field}-date-${part}`)
+}
+
+// The reminder's date as YYYY-MM-DD: 6 months, 1 year or 2 years from
+// today, or the date entered. `error` names what is wrong with an entered
+// date: required, invalid or past (`text.date.errors` in the page's copy).
+function reminderDateFrom(page, body) {
+  const choice = body[page.field]
+  const months = { '6-months': 6, '1-year': 12, '2-years': 24 }[choice]
+  if (months) {
+    const date = new Date()
+    date.setMonth(date.getMonth() + months)
+    return { date: date.toISOString().slice(0, 10) }
+  }
+  const raw = dateFieldsOf(page).map((name) => String(body[name] || '').trim())
+  if (raw.every((part) => !part)) {
+    return { error: 'required' }
+  }
+  if (raw.some((part) => !/^\d+$/.test(part)) || raw[2].length !== 4) {
+    return { error: 'invalid' }
+  }
+  const [day, month, year] = raw.map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return { error: 'invalid' }
+  }
+  if (date.toISOString().slice(0, 10) <= today()) {
+    return { error: 'past' }
+  }
+  return { date: date.toISOString().slice(0, 10) }
+}
+
+// When do you want to be reminded? "On a specific date" needs a real date
+// in the future. Continue keeps the date and leaves a success banner for
+// the home page (`text.confirmation`).
+const remindLater = {
+  validate(ctx) {
+    const { page, body } = ctx
+    const result = validatePage(page, body)
+    if (!result.ok) {
+      return { ...result, values: body }
+    }
+    if (result.value === 'date') {
+      const { error } = reminderDateFrom(page, body)
+      if (error) {
+        const errors = (page.content.text.date || {}).errors || {}
+        const message = errors[error]
+        return {
+          ok: false,
+          errors: [{ field: dateFieldsOf(page)[0], message }],
+          error: message,
+          values: body
+        }
+      }
+    }
+    return result
+  },
+  get(ctx, model) {
+    model.dateFields = dateFieldsOf(ctx.page)
+    // The date entered before, split into its boxes
+    const saved = ctx.data.remindWhen === 'date' && ctx.data.reminderDate
+    model.savedDate = saved ? saved.split('-').map(Number).reverse() : []
+  },
+  getOnError: true,
+  process(ctx) {
+    const { data, page, body } = ctx
+    data.reminderDate = reminderDateFrom(page, body).date
+    data.reminderSet = String(page.content.text.confirmation || '')
+      .replace('{date}', formatDate(data.reminderDate))
+      .replace('{reference}', data.recordReference)
   }
 }
 
@@ -1238,9 +1327,16 @@ const reviewLiability = {
 
 // The liability notice, on the request to use journey's commitment
 // certificate template: that page's hook gives its contents list and print
-// link (app/lib/nrf-request-to-use-1-1/hooks.js)
+// link (app/lib/nrf-request-to-use-1-1/hooks.js). Opened from the email it
+// has no Back link; from a record's "View liability notice" button
+// (?_from=developer-record) it goes Back to the record.
 const liabilityNotice = {
-  get: requestToUseHooks['commitment-certificate'].get
+  get(ctx, model) {
+    requestToUseHooks['commitment-certificate'].get(ctx, model)
+    if (ctx.query._from === 'developer-record') {
+      model.backLink = ctx.journey.routes.DEVELOPER_RECORD
+    }
+  }
 }
 
 module.exports = {
@@ -1257,6 +1353,7 @@ module.exports = {
   'commitment-details': commitmentDetails,
   'cancel-commitment': cancelCommitment,
   'withdrawn-email': withdrawnEmail,
+  'remind-later': remindLater,
   'how-to-pay': howToPay,
   'anyone-else': anyoneElse,
   'liable-person-name': liablePersonName,

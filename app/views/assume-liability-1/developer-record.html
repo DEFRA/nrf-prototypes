@@ -67,6 +67,7 @@
     {{ govukButton({ text: text.continue, href: routes.REVIEW_LIABILITY }) }}
   {% elif record.status.value == 'liable' %}
     {{ govukInsetText({ text: text.liable }) }}
+    {{ govukButton({ text: text.viewNotice, href: routes.LIABILITY_NOTICE + "?_from=developer-record" }) }}
   {% elif not record.primary %}
     {{ govukInsetText({ text: text.secondary | replace("{name}", record.primaryUser) }) }}
   {% else %}

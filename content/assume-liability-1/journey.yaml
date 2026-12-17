@@ -88,6 +88,10 @@ session:
   - cancelledCommitments
   - commitmentWithdrawn
   - assumeLiability
+  - confirmDetails
+  - remindWhen
+  - reminderDate
+  - reminderSet
   - howToPay
   - acceptLevy
   - agreePayInFull
@@ -108,7 +112,6 @@ session:
   - recordAnswers
   - useYourDetails
   - payerDetails
-  - detailsRead
 
 # Sample answers for the screen wall and ?preview=1
 preview:
@@ -364,19 +367,18 @@ pages:
     sessionKey: assumeLiability
     handler: custom # opens the record named by ?ref=
     back: *toList
+    # Once liability is assumed (ready for payment), a button opens the
+    # liability notice (in the template)
+    links:
+      - goto: liability-notice
+        text: View liability notice
     next:
-      # A levy under £50,000 cannot be paid in instalments (hooks.js), so
-      # it skips "How would you like to pay?" and is paid in full
-      - when:
-          all:
-            - { key: assumeLiability, equals: 'yes' }
-            - { key: record.instalments, falsy: true }
-        goto: pay-in-full
-        set: { howToPay: one-off }
       - when: { key: assumeLiability, equals: 'yes' }
-        goto: how-to-pay
+        goto: confirm-details
       - when: { key: assumeLiability, equals: someone-else }
         goto: someone-else-liable
+      - when: { key: assumeLiability, equals: later }
+        goto: remind-later
       - goto: manage-levy
     preview:
       label: Ready to assume liability
@@ -387,8 +389,9 @@ pages:
         - id: pay-in-full
           label: Levy under £50,000
           description: >-
-            The primary user's record with a £24,000 levy: Yes goes straight
-            to agreeing to pay in full, without "How would you like to pay?"
+            The primary user's record with a £24,000 levy: once the details
+            are confirmed, Yes goes straight to agreeing to pay in full,
+            without "How would you like to pay?"
           data: { recordReference: NRL-123456 }
         - id: secondary-sign
           label: Secondary user, named as jointly liable
@@ -415,12 +418,58 @@ pages:
   - id: someone-else-liable
     back: developer-record
 
+  # PLACEHOLDER: "No, remind me to do this later". In 6 months, 1 year, 2
+  # years or on a date the user enters (revealed under "On a specific
+  # date"; checked in hooks.js). Continue returns home, whose success banner
+  # says when the reminder will come.
+  - id: remind-later
+    template: assume-liability-1/remind-later
+    field: remind-when
+    sessionKey: remindWhen
+    guard: &assuming { key: recordReference, isSet: true, redirect: manage-levy }
+    handler: custom
+    back: developer-record
+    next: manage-levy
+    preview:
+      variants:
+        - id: date
+          label: On a specific date
+          description: >-
+            "On a specific date" chosen, revealing the date input
+          data: { remindWhen: date, reminderDate: '2027-06-17' }
+
+  # PLACEHOLDER, after the LPA's "Are you sure the commitment details match
+  # the planning application?": the user ticks that the commitment's
+  # details match the planning permission before going on to pay. "The
+  # details do not match" tells them to contact the council.
+  - id: confirm-details
+    field: confirm-details
+    sessionKey: confirmDetails
+    guard: *assuming
+    back: developer-record
+    links:
+      - goto: details-do-not-match
+        text: The details do not match
+    next:
+      # A levy under £50,000 cannot be paid in instalments (hooks.js), so
+      # it skips "How would you like to pay?" and is paid in full
+      - when: { key: record.instalments, falsy: true }
+        goto: pay-in-full
+        set: { howToPay: one-off }
+      - goto: how-to-pay
+
+  # PLACEHOLDER: the details do not match, so the user asks the council to
+  # correct the commitment
+  - id: details-do-not-match
+    guard: *assuming
+    back: confirm-details
+
   - id: how-to-pay
     field: how-to-pay
     sessionKey: howToPay
-    guard: &assuming { key: recordReference, isSet: true, redirect: manage-levy }
+    guard: *assuming
     handler: custom # skipped for a levy under £50,000, see hooks.js
-    back: developer-record
+    back: confirm-details
     changeable: true
     next:
       - when: { key: $navFromSummary, truthy: true }
@@ -461,7 +510,7 @@ pages:
     field: agree-pay-in-full
     sessionKey: agreePayInFull
     guard: *assuming
-    back: developer-record
+    back: confirm-details
     next: anyone-else
     preview:
       data: { recordReference: NRL-123456, howToPay: one-off }
@@ -722,25 +771,7 @@ pages:
             No to "Do you want to use your details for payment?": every
             field is blank
           data: { useYourDetails: 'no', payerDetails: null }
-    next:
-      - when: { key: $navFromSummary, truthy: true }
-        goto: $summary
-      - goto: read-this
-
-  # PLACEHOLDER copy, adapted from the request to use journey's page of the
-  # same name: what assuming liability commits the user to, read before
-  # checking the answers. Continue stores 'Yes' for the "Details read" row
-  # on review-liability, whose Change link comes back here, as the request
-  # to use journey's "Details confirmed"
-  - id: read-this
-    guard: { key: payerDetails, isSet: true, redirect: add-payment-details }
-    back:
-      - when: { key: $navFromSummary, truthy: true }
-        goto: $summary
-      - goto: add-payment-details
-    next:
-      - goto: review-liability
-        set: { detailsRead: 'Yes' }
+    next: review-liability
 
   # The payment details, then everyone liable: a table when others are
   # jointly liable, the user's own details when it is them alone
@@ -748,7 +779,7 @@ pages:
     template: assume-liability-1/review-liability
     guard: { key: payerDetails, isSet: true, redirect: add-payment-details }
     handler: custom # marks the record's liability assumed, see hooks.js
-    back: read-this
+    back: add-payment-details
     next: confirmation
     # The template links to the assumption document under the signatures
     links:
@@ -756,7 +787,6 @@ pages:
         text: View the assumption of liability document
     preview:
       data:
-        detailsRead: 'Yes'
         youSigned: 2026-11-02
         signatures:
           sam.patel@patelland.co.uk: 2026-10-30
@@ -805,7 +835,8 @@ pages:
   # PLACEHOLDER: the liability notice, on the request to use journey's
   # commitment certificate template (its print link and contents list come
   # from that page's hook, see hooks.js). Opened from the email, so no Back
-  # link.
+  # link; from a record ready for payment ("View liability notice",
+  # ?_from=developer-record) hooks.js gives it one back to the record.
   - id: liability-notice
     layout: default
     template: nrf-request-to-use-1-1/commitment-certificate

@@ -12,10 +12,6 @@ rows:
     value: '{{ record.site }}'
   - key: Levy amount
     value: '£{{ record.levyAmount }}'
-  - key: Details read
-    value: '{{ detailsRead }}'
-    change: read-this
-    changeHidden: the details to read before you assume liability
   - heading: Payment
   - key: How you will pay
     value: '{{ howToPay }}'
