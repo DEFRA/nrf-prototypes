@@ -160,6 +160,21 @@
   .govuk-summary-list__row {
     break-inside: avoid;
   }
+
+  // The scale bar's line is a background colour with a white halo as a
+  // box-shadow. Browsers drop backgrounds when printing unless asked to, so
+  // only the white halo printed: draw the line as a border, which always
+  // prints, and keep the label black
+  .app-boundary-map .im-c-scale-bar {
+    color: govuk-colour('black');
+  }
+
+  .app-boundary-map .im-c-scale-bar::after {
+    height: 0;
+    border-top: 4px solid govuk-colour('black');
+    background: none;
+    box-shadow: none;
+  }
 }
 
 // Strip above a frozen copy of a handoff (/handoffs/<journey>/<date>/...),
