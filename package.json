@@ -57,6 +57,12 @@
     "puppeteer": "25.18.1"
   },
   "overrides": {
-    "readdir-glob": "4.0.0"
+    "readdir-glob": {
+      ".": "4.0.0",
+      "minimatch": "11.0.13"
+    },
+    "polygon-splitter": {
+      "glob": "15.0.5"
+    }
   }
 }
