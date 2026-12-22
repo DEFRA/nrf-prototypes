@@ -69,6 +69,7 @@ homepage:
     - the assumption document waits for everyone to sign; the "Everyone has signed" link in the footer signs for them
     - the home page counts the quotes and commitments by status in boxes, each opening a list of them, with every one in a single table under "View all quotes and commitments"
     - when a council withdraws a commitment the developer gets an email asking them to cancel it; the commitment then shows as "To be cancelled", with To do on the commitments box, and is cancelled from its page
+    - a research link on the request to use email and certificate, "What happens next", plays the planning application through the council to this journey's email, carrying the participant's own NRL reference
 
 # Every session key this journey writes
 session:
@@ -87,6 +88,8 @@ session:
   - cancelReason
   - cancelledCommitments
   - commitmentWithdrawn
+  - grantedCommitment
+  - grantedRecord
   - assumeLiability
   - confirmDetails
   - remindWhen
@@ -157,7 +160,12 @@ preview:
 
 pages:
   # The email the service sends once planning permission is granted. Its
-  # link (`./$next`) carries on to signing in.
+  # link (`./$next`) carries on to signing in. In a research session it is
+  # opened from the end of "What happens next" (planning-decision, a route
+  # in hooks.js linked from the request to use journey's email and
+  # certificate), which hands over the commitment the participant made
+  # there: the email then names their NRL reference and the `handover`
+  # record's site (records.yaml), and that record becomes theirs.
   - id: permission-email
     layout: email
     back: []

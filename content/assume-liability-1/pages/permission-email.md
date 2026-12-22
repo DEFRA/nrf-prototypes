@@ -14,9 +14,9 @@ title: Email sent from the Nature Restoration Fund service
 
 # Planning permission has been granted for your development, you can now assume liability to pay the nature restoration levy
 
-## NRL reference: NRL-123456
+## NRL reference: {{ grantedRecord.reference or "NRL-123456" }}
 
-Planning permission has been granted for your development at Land off Frogshall Lane, Wymondham (planning application reference 2026/0412/FUL).
+Planning permission has been granted for your development at {{ grantedRecord.site or "Land off Frogshall Lane, Wymondham" }} (planning application reference {{ grantedRecord.planningReference or "2026/0412/FUL" }}).
 
 You must only assume liability to pay the nature restoration levy when you are ready to commence development, because this will trigger payment of the levy.
 

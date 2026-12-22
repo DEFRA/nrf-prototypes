@@ -1110,6 +1110,14 @@ pages:
 
   - id: request-email
     back: confirmation
+    # User research: the planning application, the council granting
+    # planning permission and the email that starts the assume liability
+    # journey, with the participant's own commitment (see
+    # app/lib/assume-liability-1/hooks.js, permissionEmail)
+    research:
+      - text: "What happens next: planning permission"
+        href: /assume-liability-1/planning-decision
+        newTab: false
     handoff: 2026-12-08
 
   # The certificate, linked from the email, on the service's own layout with a
@@ -1118,6 +1126,14 @@ pages:
   - id: commitment-certificate
     layout: default
     template: nrf-request-to-use-1-1/commitment-certificate
+    # User research: the planning application, the council granting
+    # planning permission and the email that starts the assume liability
+    # journey, with the participant's own commitment (see
+    # app/lib/assume-liability-1/hooks.js, permissionEmail)
+    research:
+      - text: "What happens next: planning permission"
+        href: /assume-liability-1/planning-decision
+        newTab: false
     handoff: 2026-12-02
     # As check-your-answers: the sample answers are an agent's, and the
     # variants clear the developer details so the name and address come

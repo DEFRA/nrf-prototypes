@@ -110,9 +110,16 @@ records:
       - [1.104472, 52.575997]
       - [1.103847, 52.574914]
 
-  # A bigger development: its levy can be paid in instalments
+  # A bigger development: its levy can be paid in instalments.
+  # `handover: true`: once the participant opens the email at the end of
+  # "What happens next" (/assume-liability-1/planning-decision, a research
+  # link on the request to use journey's email and certificate) this record
+  # becomes the commitment they made there, with their NRL reference,
+  # number of units and red line boundary, granted that day (hooks.js,
+  # handedOver). Only one record should have it.
   - reference: NRL-789012
     research: true
+    handover: true
     role: primary
     status: ready
     site: Land west of the B1146, Dereham

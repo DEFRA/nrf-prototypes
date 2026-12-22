@@ -100,8 +100,10 @@ const ANSWER_KEYS = [
 ]
 
 // Kept by "Reset all quotes and commitments" (the home page's research
-// link), with the sign in: whether the research list is on
-const KEPT_ON_RESET = ['researchList']
+// link), with the sign in: whether the research list is on, and the
+// participant's own commitment handed over by "What happens next"
+// (planning-decision)
+const KEPT_ON_RESET = ['researchList', 'grantedCommitment']
 
 const SIGN_IN_KEYS = [
   'account',
@@ -201,6 +203,79 @@ function dateOf(value) {
     return date
   }
   return value ? new Date(value) : null
+}
+
+/**
+ * A red line boundary from the request to use journey's session
+ * (`redlineBoundaryPolygon`) as records.yaml writes one: an open ring of
+ * [longitude, latitude] pairs, or null when there is none to use
+ */
+function ringOf(polygon) {
+  let coordinates = polygon && polygon.coordinates
+  // A GeoJSON polygon's rings rather than the ring on its own
+  if (Array.isArray(coordinates) && Array.isArray((coordinates[0] || [])[0])) {
+    coordinates = coordinates[0]
+  }
+  if (!Array.isArray(coordinates)) {
+    return null
+  }
+  const ring = coordinates
+    .filter((point) => Array.isArray(point) && point.length >= 2)
+    .map(([longitude, latitude]) => [Number(longitude), Number(latitude)])
+  const first = ring[0]
+  const last = ring[ring.length - 1]
+  if (ring.length > 3 && first[0] === last[0] && first[1] === last[1]) {
+    ring.pop()
+  }
+  return ring.length >= 3 ? ring : null
+}
+
+/**
+ * The commitment the participant made on the request to use journey, as
+ * the planning decision research aid (planning-decision) hands it over:
+ * its NRL reference, number of units and red line boundary, granted today
+ */
+function grantedCommitmentFrom(data) {
+  const units = Number(data.residentialBuildingCount)
+  return {
+    reference: REFERENCE.test(String(data.nrlReference || ''))
+      ? String(data.nrlReference).toUpperCase()
+      : '',
+    units: units > 0 ? units : null,
+    boundary: ringOf(data.redlineBoundaryPolygon),
+    grantedOn: today()
+  }
+}
+
+/**
+ * The record marked `handover: true` in records.yaml once the council has
+ * granted the participant's own commitment (`grantedCommitment`, set by
+ * the planning decision research aid): it keeps the record's site, council
+ * and levy, so the research path through the journey is the same, but
+ * takes the participant's NRL reference, number of units and red line
+ * boundary, and is granted today. It always shows in a research session.
+ */
+function handedOver(raw, data) {
+  const granted = data.grantedCommitment
+  if (!raw.handover || !granted) {
+    return raw
+  }
+  const units = granted.units || raw.units
+  return {
+    ...raw,
+    reference: granted.reference || raw.reference,
+    research: true,
+    units,
+    // The description of development from the planning permission names
+    // the number of homes
+    description: String(raw.description || '').replace(
+      /\b\d[\d,]* dwellings\b/,
+      `${units} dwellings`
+    ),
+    boundary: granted.boundary || raw.boundary,
+    permissionGranted: granted.grantedOn || raw.permissionGranted,
+    lastUpdated: granted.grantedOn || raw.lastUpdated
+  }
 }
 
 // Whether the council has withdrawn a commitment: one with `withdrawn` in
@@ -571,7 +646,14 @@ function detailsFor(raw, store, data) {
  */
 function refresh(data) {
   const store = loadStore()
-  data.records = store.records.map((raw) => recordFor(raw, store, data))
+  data.records = store.records.map((raw) =>
+    recordFor(handedOver(raw, data), store, data)
+  )
+  // The participant's own commitment, granted by the council in the
+  // planning decision research aid, which permission-email names
+  data.grantedRecord = data.grantedCommitment
+    ? data.records.find((record) => record.handover) || null
+    : null
   data.quotesAndCommitments = quotesAndCommitmentsFor(store, data)
   data.quote = detailsFor(
     store.quotes.find((quote) => quote.reference === data.quoteReference),
@@ -958,6 +1040,88 @@ const cancelCommitment = {
 // The email asking the developer to cancel the commitment the council has
 // withdrawn: opening it is the council withdrawing it, so it shows on the
 // home page as "To be cancelled" from now on
+/**
+ * "What happens next" (planning-decision), a user research aid between the
+ * request to use journey and this one, opened from the footer of that
+ * journey's email and commitment certificate. The participant submits their
+ * planning application with the certificate, watches it arrive in the
+ * council's system and planning permission be granted, then opens the
+ * email this journey starts on. Its words are in the template, not
+ * content/: like the participant details box, it is not part of the
+ * service under test.
+ *
+ * Open email hands the participant's commitment over (`grantedCommitment`:
+ * see handedOver), forgets any earlier run through this journey's records,
+ * turns the research list on (as ?ur=1 does) and opens permission-email.
+ */
+const permissionEmail = {
+  routes(router, journey) {
+    const routes = {
+      PLANNING_DECISION: `${journey.basePath}/planning-decision`,
+      OPEN_EMAIL: `${journey.basePath}/planning-decision/open-email`
+    }
+    router.get(routes.PLANNING_DECISION, (req, res) => {
+      const data = (req.session && req.session.data) || {}
+      const store = loadStore()
+      const base = store.records.find((record) => record.handover) || {}
+      const granted = grantedCommitmentFrom(data)
+      const record = handedOver(base, { grantedCommitment: granted })
+      const account = data.account || {}
+      const participant = participantOf(data)
+      const certificate = data.certificate || {}
+      res.render('assume-liability-1/planning-decision', {
+        data,
+        commitment: {
+          reference: record.reference,
+          units: record.units,
+          holder: account.fullName || participant.fullName || MOCK_NAME,
+          business:
+            account.organisationName ||
+            account.businessName ||
+            participant.organisation ||
+            '',
+          issueDate: certificate.issueDate || formatDate(today()),
+          expiryDate: certificate.expiryDate || ''
+        },
+        record,
+        // The quote the participant retrieved, in the inbox under the rest
+        quoteReference: REFERENCE.test(String(data.quoteReference || ''))
+          ? String(data.quoteReference).toUpperCase()
+          : 'NRL-123456',
+        grantedOn: formatDate(granted.grantedOn),
+        // Two weeks of the council's own, under the new one in its table
+        otherRows: [
+          { reference: 'NRL-604117', planning: '2026/1187/FUL' },
+          { reference: 'NRL-598230', planning: '2026/1102/OUT' }
+        ],
+        openEmailHref: routes.OPEN_EMAIL,
+        homeHref: '/'
+      })
+    })
+    router.get(routes.OPEN_EMAIL, (req, res, next) => {
+      const data = (req.session && req.session.data) || {}
+      data.grantedCommitment = grantedCommitmentFrom(data)
+      data.researchList = true
+      for (const key of [
+        ...ANSWER_KEYS,
+        'recordReference',
+        'recordAnswers',
+        'liabilityProgress',
+        'listShowing'
+      ]) {
+        delete data[key]
+      }
+      // Saved before redirecting, as reset does
+      req.session.save((error) =>
+        error
+          ? next(error)
+          : res.redirect(`${journey.basePath}/permission-email`)
+      )
+    })
+    return routes
+  }
+}
+
 const withdrawnEmail = {
   load(ctx) {
     if (!ctx.preview) {
@@ -1352,6 +1516,7 @@ module.exports = {
   'quote-details': quoteDetails,
   'commitment-details': commitmentDetails,
   'cancel-commitment': cancelCommitment,
+  'permission-email': permissionEmail,
   'withdrawn-email': withdrawnEmail,
   'remind-later': remindLater,
   'how-to-pay': howToPay,

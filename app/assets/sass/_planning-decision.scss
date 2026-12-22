@@ -1,0 +1,1207 @@
+// "What happens next" (app/views/assume-liability-1/planning-decision.html),
+// a user research aid between request to use and assume liability. A plain,
+// light stage in the research chrome (system font, the purple User research
+// label, rounded corners), so nobody takes it for the service, kept to
+// GOV.UK's own colours so it stays calm. Three places on it: the
+// participant's desk, the council's system and their inbox. The service's
+// own things are drawn as small paper and screen miniatures in the GOV.UK
+// font (.app-pd-service).
+//
+// planning-decision.js adds `app-pd--js`, then an `is-…` class for each
+// step of the story; without JavaScript everything shows at once. The NRL
+// reference has the same yellow highlight everywhere it appears.
+
+$app-pd-page: #f3f2f1;
+$app-pd-card: #ffffff;
+$app-pd-line: #b1b4b6;
+$app-pd-text: #0b0c0c;
+$app-pd-muted: #505a5f;
+$app-pd-purple: #54319f;
+$app-pd-accent: #1d70b8;
+$app-pd-accent-dark: #003078;
+$app-pd-green: #00703c;
+$app-pd-yellow: #ffdd00;
+$app-pd-paper: #ffffff;
+$app-pd-blue: #1d70b8;
+$app-pd-system-font:
+  system-ui,
+  -apple-system,
+  'Segoe UI',
+  Roboto,
+  'Helvetica Neue',
+  sans-serif;
+$app-pd-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+$app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+.app-pd-body {
+  margin: 0;
+  background: $app-pd-page;
+}
+
+.app-pd {
+  box-sizing: border-box;
+  min-height: 100vh;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 20px 40px 48px;
+  color: $app-pd-text;
+  font-family: $app-pd-system-font;
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 640px) {
+    padding: 16px 16px 40px;
+  }
+}
+
+// The service's own things: the GOV.UK font, on paper or a screen
+.app-pd-service {
+  color: #0b0c0c;
+  font-family: 'GDS Transport', arial, sans-serif;
+}
+
+.app-pd__nrl {
+  padding: 0 3px;
+  border-radius: 2px;
+  color: #0b0c0c;
+  background: $app-pd-yellow;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+// The research bar at the top
+.app-pd__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid $app-pd-line;
+}
+
+.app-pd__pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: $app-pd-purple;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app-pd__bar-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.app-pd__bar-note {
+  color: $app-pd-muted;
+  font-weight: 400;
+}
+
+.app-pd__link-button {
+  padding: 6px 4px;
+  border: 0;
+  color: $app-pd-accent;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: $app-pd-accent-dark;
+  }
+
+  &:focus-visible {
+    outline: 3px solid $app-pd-yellow;
+    outline-offset: 2px;
+  }
+}
+
+.app-pd--js.is-done .app-pd__bar .app-pd__link-button {
+  visibility: hidden;
+}
+
+// The headline: what is happening now, in big words
+.app-pd__headlines {
+  min-height: 150px;
+  padding: 24px 0 20px;
+}
+
+.app-pd__headline:not([hidden]) {
+  animation: app-pd-rise 0.5s $app-pd-ease both;
+}
+
+.app-pd__eyebrow {
+  margin: 0 0 8px;
+  color: $app-pd-muted;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app-pd__title {
+  margin: 0 0 10px;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 700;
+  line-height: 1.15;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.app-pd__lead {
+  max-width: 760px;
+  margin: 0;
+  color: $app-pd-muted;
+  font-size: 19px;
+}
+
+// The stage: three places joined by two wires
+.app-pd__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1.3fr) 100px minmax(
+      0,
+      1fr
+    );
+  align-items: stretch;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.app-pd__actor {
+  position: relative;
+  padding: 18px;
+  border: 1px solid $app-pd-line;
+  border-radius: 8px;
+  background: $app-pd-card;
+  transition:
+    opacity 0.5s ease,
+    border-color 0.5s ease,
+    box-shadow 0.5s ease,
+    transform 0.5s $app-pd-ease;
+}
+
+// Only the place where something is happening is lit
+.app-pd--js .app-pd__actor {
+  opacity: 0.55;
+}
+
+.app-pd--js[data-actor='you'] .app-pd__actor--you,
+.app-pd--js[data-actor='council'] .app-pd__actor--council,
+.app-pd--js[data-actor='inbox'] .app-pd__actor--inbox {
+  border-color: $app-pd-accent;
+  box-shadow: 0 0 0 2px $app-pd-accent;
+  opacity: 1;
+}
+
+.app-pd__actor-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.app-pd__actor-sub {
+  display: block;
+  color: $app-pd-muted;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.app-pd__icon {
+  display: inline-flex;
+  position: relative;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #ffffff;
+  background: #383f43;
+}
+
+.app-pd__done {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  border-radius: 50%;
+  color: #ffffff;
+  background: $app-pd-green;
+  font-size: 15px;
+}
+
+.app-pd.is-sent .app-pd__actor--you .app-pd__done,
+.app-pd.is-wire-2 .app-pd__actor--council .app-pd__done {
+  display: inline-flex;
+  animation: app-pd-pop 0.4s $app-pd-bounce both;
+}
+
+// 1. The desk: the certificate on top of the planning application
+.app-pd__desk {
+  display: grid;
+  gap: 14px;
+}
+
+.app-pd__certificate {
+  position: relative;
+  z-index: 1;
+  padding: 14px 16px;
+  border: 3px double #b1b4b6;
+  border-radius: 4px;
+  background: $app-pd-paper;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transform: rotate(-1.5deg);
+  transition:
+    transform 1.4s $app-pd-ease,
+    opacity 1s ease 0.4s;
+}
+
+.app-pd__certificate-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.app-pd__seal {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border: 2px solid rgba($app-pd-green, 0.5);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 4px rgba($app-pd-green, 0.15);
+}
+
+.app-pd__facts {
+  margin: 0;
+  font-size: 13px;
+
+  div {
+    display: flex;
+    gap: 8px;
+    padding: 3px 0;
+    border-top: 1px solid #e5e2d8;
+  }
+
+  dt {
+    flex: 0 0 46%;
+    color: #484949;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+
+.app-pd__application {
+  position: relative;
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 0 8px 8px;
+  background: #f2e3b8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transition: transform 0.6s $app-pd-ease;
+
+  // The folder's tab
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    width: 44%;
+    height: 12px;
+    border-radius: 8px 8px 0 0;
+    background: #f2e3b8;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.app-pd__application-tab {
+  color: #6b5200;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app-pd__application-site {
+  margin: 4px 0 2px !important;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.app-pd__application-meta {
+  font-size: 14px;
+}
+
+.app-pd__attached,
+.app-pd__sent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.app-pd__attached {
+  margin-top: 10px !important;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.app-pd__sent {
+  margin-top: 8px !important;
+  color: $app-pd-green;
+  font-weight: 700;
+
+  &::before {
+    content: '✓';
+  }
+}
+
+.app-pd--js {
+  .app-pd__attached,
+  .app-pd__sent {
+    display: none;
+  }
+
+  // The certificate drops into the application
+  &.is-attaching .app-pd__certificate {
+    opacity: 0;
+    transform: translateY(-75%) scale(0.5) rotate(6deg);
+  }
+
+  &.is-sent .app-pd__certificate {
+    display: none;
+  }
+
+  &.is-attaching .app-pd__attached {
+    display: flex;
+    animation: app-pd-pop 0.6s $app-pd-bounce 1.1s both;
+  }
+
+  &.is-sent .app-pd__sent {
+    display: flex;
+    animation: app-pd-rise 0.4s $app-pd-ease both;
+  }
+
+  &.is-sent .app-pd__application {
+    transform: translateX(10px) rotate(1deg);
+  }
+}
+
+// The wires between the places, and what travels along them
+.app-pd__wire {
+  position: relative;
+  min-height: 64px;
+}
+
+.app-pd__wire-line {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  left: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    $app-pd-line 0 8px,
+    transparent 8px 14px
+  );
+
+  // Lit up from left to right as something travels along it
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    background: $app-pd-accent;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 1.8s $app-pd-ease;
+  }
+}
+
+.app-pd__wire-dot {
+  position: absolute;
+  top: calc(50% - 8px);
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid $app-pd-text;
+  background: $app-pd-yellow;
+  opacity: 0;
+  transition:
+    left 1.8s $app-pd-ease,
+    opacity 0.2s ease;
+}
+
+.app-pd__wire-label {
+  position: absolute;
+  top: calc(50% + 14px);
+  right: 0;
+  left: 0;
+  padding: 0 8px;
+  color: $app-pd-muted;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0.5;
+  transition: opacity 0.4s ease;
+}
+
+.app-pd.is-wire-1 .app-pd__wire--1,
+.app-pd.is-wire-2 .app-pd__wire--2,
+.app-pd:not(.app-pd--js) .app-pd__wire {
+  .app-pd__wire-line::after {
+    transform: scaleX(1);
+  }
+
+  .app-pd__wire-dot {
+    left: calc(100% - 22px);
+    opacity: 1;
+  }
+
+  .app-pd__wire-label {
+    color: $app-pd-text;
+    opacity: 1;
+  }
+}
+
+// Stacked: the wires run down the page
+@media (max-width: 1000px) {
+  .app-pd__wire {
+    min-height: 72px;
+  }
+
+  .app-pd__wire-line {
+    top: 8px;
+    right: auto;
+    bottom: 8px;
+    left: 50%;
+    width: 3px;
+    height: auto;
+    background: repeating-linear-gradient(
+      180deg,
+      $app-pd-line 0 8px,
+      transparent 8px 14px
+    );
+
+    &::after {
+      background: $app-pd-accent;
+      transform: scaleY(0);
+      transform-origin: top;
+    }
+  }
+
+  .app-pd__wire-dot {
+    top: 4px;
+    left: calc(50% - 8px);
+    transition:
+      top 1.8s $app-pd-ease,
+      opacity 0.2s ease;
+  }
+
+  .app-pd__wire-label {
+    top: 50%;
+    right: auto;
+    left: calc(50% + 20px);
+    transform: translateY(-50%);
+    text-align: left;
+  }
+
+  .app-pd.is-wire-1 .app-pd__wire--1,
+  .app-pd.is-wire-2 .app-pd__wire--2,
+  .app-pd:not(.app-pd--js) .app-pd__wire {
+    .app-pd__wire-line::after {
+      transform: scaleY(1);
+    }
+
+    .app-pd__wire-dot {
+      top: calc(100% - 22px);
+      left: calc(50% - 8px);
+    }
+  }
+}
+
+// 2. The council's system
+.app-pd__council {
+  display: grid;
+  gap: 14px;
+}
+
+.app-pd__window {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid $app-pd-line;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.app-pd__window-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #e5e6e7;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #b1b4b6;
+  }
+}
+
+.app-pd__window-header {
+  padding: 10px 14px;
+  color: #ffffff;
+  background: $app-pd-blue;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.app-pd__window-body {
+  padding: 12px 14px 14px;
+}
+
+.app-pd__window-heading {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.app-pd__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 7px 6px 7px 0;
+    border-bottom: 1px solid #cecece;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 700;
+  }
+}
+
+.app-pd__row-sub {
+  display: block;
+  color: #484949;
+  font-size: 12px;
+}
+
+.app-pd__tag {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+
+  &--light-blue {
+    color: #0c2d4a;
+    background: #d2e2f1;
+  }
+
+  &--green {
+    color: #005a30;
+    background: #cce2d8;
+  }
+
+  &--grey {
+    color: #383f43;
+    background: #e5e6e7;
+  }
+}
+
+.app-pd--js {
+  // The new row waits for the application, then arrives highlighted
+  .app-pd__new-row {
+    display: none;
+  }
+
+  &.is-received .app-pd__new-row {
+    display: table-row;
+    animation: app-pd-arrive 4s ease both;
+  }
+
+  .app-pd__status-reviewed,
+  .app-pd__planning-granted {
+    display: none;
+  }
+
+  &.is-reviewed .app-pd__status-for-review,
+  &.is-granted .app-pd__planning-applied {
+    display: none;
+  }
+
+  &.is-reviewed .app-pd__status-reviewed,
+  &.is-granted .app-pd__planning-granted {
+    display: inline-block;
+    animation: app-pd-pop 0.45s $app-pd-bounce both;
+  }
+}
+
+.app-pd:not(.app-pd--js) {
+  .app-pd__status-for-review,
+  .app-pd__planning-applied {
+    display: none;
+  }
+}
+
+// "8 weeks later": time passes over the council's screen
+.app-pd__later {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: $app-pd-text;
+  background: rgba(255, 255, 255, 0.94);
+  font-family: $app-pd-system-font;
+}
+
+.app-pd__later-text {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.app-pd__later-bar {
+  width: 60%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e5e6e7;
+
+  &::after {
+    content: '';
+    display: block;
+    height: 100%;
+    background: $app-pd-accent;
+    transform-origin: left;
+  }
+}
+
+.app-pd--js.is-later:not(.is-granted) .app-pd__later {
+  display: flex;
+  animation: app-pd-fade 0.3s ease both;
+
+  .app-pd__later-bar::after {
+    animation: app-pd-grow 3.6s ease-in-out both;
+  }
+}
+
+// The decision notice, stamped Granted
+.app-pd__notice {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 14px;
+  left: 14px;
+  padding: 12px 14px;
+  border: 1px solid #b1b4b6;
+  background: $app-pd-paper;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+
+  p {
+    margin: 0;
+  }
+}
+
+.app-pd__notice-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.app-pd__notice-body {
+  max-width: 58%;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.app-pd__stamp {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  padding: 4px 12px;
+  border: 5px double $app-pd-green;
+  border-radius: 6px;
+  color: $app-pd-green;
+  font-family: $app-pd-system-font;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transform: translateY(-50%) rotate(-10deg);
+  mix-blend-mode: multiply;
+}
+
+@media (max-width: 480px) {
+  .app-pd__notice-body {
+    font-size: 12px;
+  }
+
+  .app-pd__stamp {
+    right: 10px;
+    padding: 2px 8px;
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+}
+
+.app-pd--js {
+  .app-pd__notice {
+    display: none;
+  }
+
+  &.is-granted .app-pd__notice {
+    display: block;
+    animation: app-pd-rise 0.8s $app-pd-ease both;
+  }
+
+  &.is-granted .app-pd__stamp {
+    animation: app-pd-stamp 0.5s cubic-bezier(0.5, 0, 0.75, 0) 1.2s both;
+  }
+}
+
+// What the council does, ticked off
+.app-pd__checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.3;
+
+  @media (max-width: 1200px) and (min-width: 1001px), (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.app-pd__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  transition:
+    color 0.3s ease,
+    opacity 0.3s ease;
+
+  &::before {
+    content: '✓';
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: #ffffff;
+    background: $app-pd-green;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+.app-pd--js {
+  .app-pd__check {
+    color: $app-pd-muted;
+    opacity: 0.7;
+
+    &::before {
+      content: '';
+      border: 2px solid $app-pd-line;
+      background: transparent;
+    }
+  }
+
+  @for $i from 1 through 4 {
+    &.is-check-#{$i} .app-pd__check--#{$i} {
+      color: $app-pd-text;
+      opacity: 1;
+
+      &::before {
+        content: '✓';
+        border: 0;
+        background: $app-pd-green;
+        animation: app-pd-pop 0.4s $app-pd-bounce both;
+      }
+    }
+  }
+}
+
+// 3. The inbox
+.app-pd__badge {
+  display: none;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: #ffffff;
+  background: #d4351c;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.app-pd.is-emailed .app-pd__badge,
+.app-pd:not(.app-pd--js) .app-pd__badge {
+  display: block;
+  animation: app-pd-pop 0.45s $app-pd-bounce 0.3s both;
+}
+
+.app-pd__inbox {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid $app-pd-line;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  list-style: none;
+}
+
+.app-pd__mail {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px 12px 28px;
+  border-bottom: 1px solid #e5e6e7;
+  color: #505a5f;
+  font-size: 13px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.app-pd__mail-from {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-pd__mail-time {
+  flex: none;
+  font-size: 12px;
+}
+
+.app-pd__mail-subject {
+  color: #0b0c0c;
+  font-size: 14px;
+}
+
+.app-pd__mail-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Unread: bold, with a blue dot
+.app-pd__mail--new {
+  position: relative;
+  background: #f3f7fb;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 18px;
+    left: 11px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: $app-pd-blue;
+  }
+
+  .app-pd__mail-from,
+  .app-pd__mail-subject {
+    color: #0b0c0c;
+    font-weight: 700;
+  }
+}
+
+.app-pd--js {
+  .app-pd__mail--new {
+    display: none;
+  }
+
+  &.is-emailed .app-pd__mail--new {
+    display: grid;
+    animation: app-pd-drop 0.6s $app-pd-bounce both;
+  }
+}
+
+// The buttons under the stage
+.app-pd__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 24px;
+  min-height: 96px;
+  padding-top: 36px;
+}
+
+.app-pd__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 28px 14px;
+  border: 0;
+  border-radius: 4px;
+  color: #ffffff;
+  background: $app-pd-accent;
+  box-shadow: 0 3px 0 $app-pd-accent-dark;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    background 0.2s ease;
+
+  &:hover {
+    background: #155a94;
+  }
+
+  &:active {
+    box-shadow: 0 1px 0 $app-pd-accent-dark;
+    transform: translateY(3px);
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: 4px solid $app-pd-yellow;
+    outline-offset: 3px;
+    text-decoration: none;
+  }
+}
+
+.app-pd__button--go {
+  background: $app-pd-green;
+  box-shadow: 0 3px 0 #002d18;
+  font-size: 22px;
+
+  &:link,
+  &:visited,
+  &:focus {
+    color: #ffffff;
+    background: $app-pd-green;
+  }
+
+  &:hover {
+    background: #005a30;
+  }
+
+  &:active {
+    box-shadow: 0 1px 0 #002d18;
+  }
+}
+
+.app-pd__waiting {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: $app-pd-muted;
+  font-size: 18px;
+}
+
+.app-pd__spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #e5e6e7;
+  border-top-color: $app-pd-accent;
+  border-radius: 50%;
+  animation: app-pd-spin 0.8s linear infinite;
+}
+
+.app-pd--js {
+  .app-pd__button--go,
+  .app-pd__again {
+    display: none;
+  }
+
+  &.is-started .app-pd__button:not(.app-pd__button--go) {
+    display: none;
+  }
+
+  &.is-started:not(.is-done) .app-pd__waiting {
+    display: inline-flex;
+  }
+
+  &.is-done .app-pd__button--go {
+    display: inline-flex;
+    animation: app-pd-pop 0.5s $app-pd-bounce both;
+  }
+
+  &.is-done .app-pd__again {
+    display: inline-block;
+  }
+}
+
+.app-pd:not(.app-pd--js) {
+  .app-pd__button:not(.app-pd__button--go),
+  .app-pd__again {
+    display: none;
+  }
+}
+
+// A jump (Skip to the email, Watch again) is drawn without animating
+.app-pd.is-instant *,
+.app-pd.is-instant *::before,
+.app-pd.is-instant *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-pd *,
+  .app-pd *::before,
+  .app-pd *::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+
+  // Still dimmed and lit, without moving
+  .app-pd--js[data-actor] .app-pd__actor {
+    transform: none;
+  }
+}
+
+@keyframes app-pd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes app-pd-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-pd-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes app-pd-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes app-pd-arrive {
+  0% {
+    background: $app-pd-yellow;
+    opacity: 0;
+  }
+
+  15% {
+    background: #fff7bf;
+    opacity: 1;
+  }
+
+  100% {
+    background: transparent;
+  }
+}
+
+@keyframes app-pd-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes app-pd-stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) rotate(-22deg) scale(2.6);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(-50%) rotate(-10deg) scale(1);
+  }
+}
+
+@keyframes app-pd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
