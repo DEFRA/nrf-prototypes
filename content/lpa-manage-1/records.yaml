@@ -49,6 +49,9 @@
 #                 modified there. One already expired asks the officer
 #                 whether its planning application arrived before then
 #                 first, and is rejected when it did not.
+#                 A commitment an individual made has `businessName: ''`:
+#                 the pages leave out its Business name, and its
+#                 `developer` is the person's own name.
 #                 A commitment whose red line boundary is in more than one
 #                 local planning authority's area has `alsoSentTo`: the
 #                 developer sent the same commitment to another council,
@@ -342,6 +345,14 @@ boundaries:
     - [1.238200, 52.702947]
     - [1.238168, 52.702938]
     - [1.237213, 52.702637]
+  # A paddock off Norwich Road at Reepham, about 0.16 hectares: room for
+  # the two homes of NRL-101736, the commitment an individual made
+  reepham-norwich-road:
+    - [1.117459, 52.763822]
+    - [1.117784, 52.764206]
+    - [1.118232, 52.764018]
+    - [1.118006, 52.763695]
+    - [1.117800, 52.763744]
 
 commitments:
   # ---------------------------------------------- Screen wall sample
@@ -564,6 +575,35 @@ commitments:
           status: reviewed
           by: Priya Shah
           at: 2026-08-20T15:35
+
+  # A commitment an individual made for two homes on their own land, so
+  # it has no business name; reviewed and still at Applied (the screen
+  # wall's "Made by an individual" sample)
+  - reference: NRL-101736
+    fullName: Ruth Atkins
+    developer: Ruth Atkins
+    businessName: ''
+    address: [Moor Farm, Norwich Road, Scarfolk, SC4 2MF]
+    planningType: Full planning permission
+    units: 2
+    edp: *edp
+    levyAmount: 'X,XXX'
+    issued: 2026-09-08
+    expires: 2027-03-08
+    boundary: reepham-norwich-road
+    record:
+      planningReference: 2026/0461/FUL
+      planningStage: applied
+      officer: Tom Barker
+      status: reviewed
+      history:
+        - event: added
+          by: Tom Barker
+          at: 2026-09-10T11:05
+        - event: status
+          status: reviewed
+          by: Tom Barker
+          at: 2026-09-14T09:40
 
   # A full planning application granted, linked to no other record: the
   # record page offers the granted options (the screen wall's "Granted"

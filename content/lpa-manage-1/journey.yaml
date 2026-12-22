@@ -359,6 +359,13 @@ pages:
             The same for a full planning application: reviewed and waiting on
             its planning decision
           data: { recordReference: NRL-100676 }
+        - id: individual
+          label: Made by an individual
+          description: >-
+            A commitment a person made for themselves rather than for a
+            business, so it has no business name: reviewed and waiting on
+            its planning decision
+          data: { recordReference: NRL-101736 }
         - id: granted
           label: Granted, full planning
           description: >-
