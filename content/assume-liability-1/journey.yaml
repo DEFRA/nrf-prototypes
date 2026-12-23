@@ -70,6 +70,7 @@ homepage:
     - the home page counts the quotes and commitments by status in boxes, each opening a list of them, with every one in a single table under "View all quotes and commitments"
     - when a council withdraws a commitment the developer gets an email asking them to cancel it; the commitment then shows as "To be cancelled", with To do on the commitments box, and is cancelled from its page
     - a research link on the request to use email and certificate, "What happens next", plays the planning application through the council to this journey's email, carrying the participant's own NRL reference
+    - the participant's own commitment keeps their planning application type, EDP and levy amount from the quote, so instalments are offered when their levy is £50,000 or more
 
 # Every session key this journey writes
 session:

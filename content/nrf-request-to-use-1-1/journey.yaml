@@ -67,6 +67,7 @@ homepage:
     - a drop-out page when the original NRL reference does not match our records (try NRL-000000 as the original NRL reference)
     - a drop-out page when the original application's red line boundary does not match (try NRL-222222 as the original NRL reference)
     - a success page once the email with the link to retrieve the quote has been sent
+    - real levy amounts, £2,675 for each home (the draft Norfolk EDP's rate), worked out again when the number of homes changes
 
 # Every session key this journey writes. `clears: $session` expands to this,
 # so the quote keys are included: deleting the quote details here also removes
@@ -185,8 +186,9 @@ preview:
     edpName: 'Norfolk: Broads Special Area of Conservation (SAC) (Yare and Bure), Broadland Ramsar and River Wensum SAC Environmental Delivery Plan addressing nutrient pollution (2027 to 2037)'
     quoteLoaded: NRL-123456
     quotedUnits: 100
-    quotedLevyAmount: 'X,XXX'
-    levyAmount: 'X,XXX'
+    # 100 then 120 homes at the EDP's £2,675 (content/shared/edps.yaml)
+    quotedLevyAmount: '267,500'
+    levyAmount: '321,000'
     acceptLevy: 'Yes'
     isVariation: 'Yes'
     originalCommitted: 'Yes'

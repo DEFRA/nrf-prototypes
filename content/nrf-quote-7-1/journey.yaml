@@ -31,7 +31,7 @@ homepage:
     September 2026 under previous versions.
   changesTitle: What is different from V7
   changes:
-    - Nothing yet; changes to the quote from 29 September 2026 go here
+    - the quote email shows a real levy amount, £2,675 for each home (the draft Norfolk EDP's rate, in content/shared/edps.yaml)
 
 # Every session key this journey writes. `clears: $session` expands to this.
 session:
@@ -75,7 +75,8 @@ preview:
       intersectingCatchment: River Trent
     estimateEmail: trevor.barker@email.com
     nrfReference: NRL-123456
-    levyAmount: '2,500'
+    # 120 homes at £2,675 (content/shared/edps.yaml)
+    levyAmount: '321,000'
 
 pages:
   # The start page and "What would you like to do?" are shared with the

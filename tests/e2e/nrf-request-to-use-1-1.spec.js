@@ -10,9 +10,10 @@ const {
 } = require('../../app/lib/journey-engine')
 const { copyOf, gotoTools } = require('./helpers/journey')
 const {
-  LEVY_AMOUNT,
+  EDP_NAME,
   loadCertificates
 } = require('../../app/lib/nrf-request-to-use-1-1/hooks')
+const { levyFor } = require('../../app/lib/edps')
 const {
   requestToUse,
   retrieveQuote,
@@ -212,7 +213,9 @@ test.describe('nrf-request-to-use-1-1 happy paths', () => {
 
     await submit(page, 'review-quote-details')
     await expect(page).toHaveURL(`${base}/accept-levy`)
-    await expect(page.locator('main')).toContainText(`£${LEVY_AMOUNT}`)
+    await expect(page.locator('main')).toContainText(
+      `£${levyFor(100, EDP_NAME)}`
+    )
     await answer(page, 'accept-levy', 'Yes')
     await submit(page, 'accept-levy')
     await expect(page).toHaveURL(`${base}/variation`)
@@ -1012,7 +1015,9 @@ test.describe('nrf-request-to-use-1-1 amending the quote', () => {
 
     await submit(page, 'review-quote-details')
     await expect(page).toHaveURL(`${base}/accept-levy`)
-    await expect(page.locator('main')).toContainText(`£${LEVY_AMOUNT}`)
+    await expect(page.locator('main')).toContainText(
+      `£${levyFor(120, EDP_NAME)}`
+    )
   })
 
   test('a drop-out answer can be taken back and still returns to the review', async ({
@@ -1142,7 +1147,9 @@ test.describe('nrf-request-to-use-1-1 amending the quote', () => {
     await expect(page.locator('.govuk-summary-list')).toContainText('100')
     await submit(page, 'review-quote-details')
     await expect(page).toHaveURL(`${base}/accept-levy`)
-    await expect(page.locator('main')).toContainText(`£${LEVY_AMOUNT}`)
+    await expect(page.locator('main')).toContainText(
+      `£${levyFor(100, EDP_NAME)}`
+    )
     await expect(optionLocator(page, 'accept-levy', 'No')).not.toBeChecked()
   })
 

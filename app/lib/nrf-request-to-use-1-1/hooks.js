@@ -9,8 +9,9 @@
  *   - the quote email's link (quote-reference?_nrl=NRL-123456) opens
  *     "Enter your NRL reference" with the email's reference filled in and
  *     no Back link
- *   - "levy increased" when the units grow; the levy amount itself is the
- *     £X,XXX placeholder every journey shows until a rate is agreed
+ *   - the levy amount: the EDP's rate per home (content/shared/edps.yaml,
+ *     app/lib/edps.js) times the number of homes, worked out again when
+ *     the units change
  *   - a mock GOV.UK One Login: the sign-in email decides the account type
  *     (company@… company, individual@… individual, anything else an agent),
  *     whether the user signs in or has just created the account
@@ -42,39 +43,12 @@ const path = require('path')
 const yaml = require('js-yaml')
 const { message } = require('../journey-engine/validation')
 const { interpolate, createRenderer } = require('../journey-engine/markdown')
+const { edpFor, levyFor: edpLevyFor } = require('../edps')
 
 const certificateRenderer = createRenderer()
 
 const EDP_NAME =
   'Norfolk: Broads Special Area of Conservation (SAC) (Yare and Bure), Broadland Ramsar and River Wensum SAC Environmental Delivery Plan addressing nutrient pollution (2027 to 2037)'
-const EDPS_FILE = path.join(__dirname, '../../../content/shared/edps.yaml')
-
-let edpsCache = null
-
-// content/shared/edps.yaml's EDPs, re-read whenever it changes so edits
-// show on the next page load without a restart
-function loadEdps() {
-  let mtime = 0
-  try {
-    mtime = fs.statSync(EDPS_FILE).mtimeMs
-  } catch (error) {
-    return []
-  }
-  if (!edpsCache || edpsCache.mtime !== mtime) {
-    const raw = yaml.load(fs.readFileSync(EDPS_FILE, 'utf8')) || {}
-    edpsCache = { mtime, edps: raw.edps || [] }
-  }
-  return edpsCache.edps
-}
-
-// The EDP the pages show as `{{ edp.name }}` and `{{ edp.obligation }}`.
-// One edps.yaml does not list takes the first one's obligation.
-function edpFor(name) {
-  const edps = loadEdps()
-  const found = edps.find((edp) => edp.name === name) || edps[0] || {}
-  return { ...found, name }
-}
-
 const CERTIFICATES_FILE = path.join(
   __dirname,
   '../../../content/nrf-request-to-use-1-1/certificates.yaml'
@@ -151,15 +125,15 @@ function certificateAnswers(reference) {
     edpName,
     edp: edpFor(edpName),
     // Stakeholders' certificates show no price: always the placeholder
-    levyAmount: levyFor(),
+    levyAmount: LEVY_AMOUNT,
     certificate: {
       issueDate: formatDate(issued),
       expiryDate: formatDate(expires)
     }
   }
 }
-// No levy rate is agreed yet, so every amount is the placeholder the quote
-// journey's email shows (content/nrf-quote-7-1)
+// The placeholder a canned stakeholder's certificate shows in place of an
+// amount (certificates.yaml)
 const LEVY_AMOUNT = 'X,XXX'
 // Quote references: NRL-123456, in upper or lower case
 const REFERENCE = /^NRL-\d{6}$/i
@@ -284,9 +258,21 @@ function addMonths(date, months) {
   return result
 }
 
-// The levy amount for any number of units: the placeholder, until a rate exists
-function levyFor() {
-  return LEVY_AMOUNT
+// The levy amount for the session's development: its number of homes at
+// its EDP's rate
+function levyFor(data) {
+  return edpLevyFor(data.residentialBuildingCount, edpNameOf(data))
+}
+
+// The EDP the session's red line boundary is in
+function edpNameOf(data) {
+  return (
+    (data.redlineBoundaryPolygon &&
+      data.redlineBoundaryPolygon.intersectingCatchment) ||
+    data.intersectingCatchment ||
+    data.edpName ||
+    EDP_NAME
+  )
 }
 
 // The business every company registration number finds (a fixture)
@@ -450,18 +436,18 @@ function loadQuote(data) {
     Object.assign(data, JSON.parse(JSON.stringify(FIXTURE_QUOTE)))
     delete data.quoteLoaded
   }
-  if (data.quoteLoaded !== reference) {
-    data.quotedUnits = Number(data.residentialBuildingCount)
-    data.quotedLevyAmount = levyFor()
-    data.levyAmount = data.quotedLevyAmount
-    delete data.acceptLevy
-    data.quoteLoaded = reference
-  }
   data.edpName =
     (data.redlineBoundaryPolygon &&
       data.redlineBoundaryPolygon.intersectingCatchment) ||
     data.intersectingCatchment ||
     EDP_NAME
+  if (data.quoteLoaded !== reference) {
+    data.quotedUnits = Number(data.residentialBuildingCount)
+    data.quotedLevyAmount = levyFor(data)
+    data.levyAmount = data.quotedLevyAmount
+    delete data.acceptLevy
+    data.quoteLoaded = reference
+  }
 }
 
 function validateReference(ctx) {
@@ -517,12 +503,12 @@ const reviewQuoteDetails = {
   },
   process(ctx) {
     const { data } = ctx
-    data.levyAmount = levyFor()
     data.edpName =
       (data.redlineBoundaryPolygon &&
         data.redlineBoundaryPolygon.intersectingCatchment) ||
       data.edpName ||
       EDP_NAME
+    data.levyAmount = levyFor(data)
   }
 }
 
@@ -794,8 +780,8 @@ const checkYourAnswers = {
       issueDate: formatDate(issued),
       expiryDate: formatDate(addMonths(issued, 6))
     }
-    data.levyAmount = data.levyAmount || levyFor()
     data.edpName = data.edpName || EDP_NAME
+    data.levyAmount = levyFor(data)
   }
 }
 

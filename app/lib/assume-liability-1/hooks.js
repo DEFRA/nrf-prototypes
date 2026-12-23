@@ -52,6 +52,7 @@ const { validatePage } = require('../journey-engine/validation')
 const { signedInPages } = require('../journey-engine/flow')
 const { loadJourney } = require('../journey-engine/loader')
 const requestToUseHooks = require('../nrf-request-to-use-1-1/hooks')
+const { levyFor, LEVY_PLACEHOLDER } = require('../edps')
 
 const RECORDS_FILE = path.join(
   __dirname,
@@ -230,19 +231,54 @@ function ringOf(polygon) {
   return ring.length >= 3 ? ring : null
 }
 
+// The planning application types the quote asks about (planningType,
+// content/nrf-quote-7-1/pages/planning-type.md), as a planning permission
+// names them: its type, the suffix of its reference and its description of
+// development, for a number of homes
+const PLANNING_TYPES = {
+  full: {
+    label: 'Full planning permission',
+    suffix: 'FUL',
+    description: (units) =>
+      `Full application for ${units} dwellings with access, public open space and drainage`
+  },
+  outline: {
+    label: 'Outline planning permission',
+    suffix: 'OUT',
+    description: (units) =>
+      `Outline application for up to ${units} dwellings with access, public open space and drainage, all other matters reserved`
+  },
+  hybrid: {
+    label: 'Hybrid planning permission',
+    suffix: 'HYB',
+    description: (units) =>
+      `Hybrid application for ${units} dwellings: full permission for the first phase with access, public open space and drainage, and outline permission for the rest`
+  }
+}
+
 /**
- * The commitment the participant made on the request to use journey, as
- * the planning decision research aid (planning-decision) hands it over:
- * its NRL reference, number of units and red line boundary, granted today
+ * The commitment the participant made on the request to use journey (and
+ * the quote before it), as the planning decision research aid
+ * (planning-decision) hands it over: its NRL reference, number of units,
+ * planning application type, red line boundary, the EDP that boundary is
+ * in and the levy amount they accepted (or that number of homes at that
+ * EDP's rate, app/lib/edps.js), granted today
  */
 function grantedCommitmentFrom(data) {
   const units = Number(data.residentialBuildingCount)
+  const polygon = data.redlineBoundaryPolygon || {}
+  const edp = polygon.intersectingCatchment || data.intersectingCatchment || ''
+  const accepted = String(data.levyAmount || '')
+  const levy = /^\d[\d,]*$/.test(accepted) ? accepted : levyFor(units, edp)
   return {
     reference: REFERENCE.test(String(data.nrlReference || ''))
       ? String(data.nrlReference).toUpperCase()
       : '',
     units: units > 0 ? units : null,
-    boundary: ringOf(data.redlineBoundaryPolygon),
+    planningType: PLANNING_TYPES[data.planningType] ? data.planningType : '',
+    boundary: ringOf(polygon),
+    edp,
+    levyAmount: levy === LEVY_PLACEHOLDER ? '' : levy,
     grantedOn: today()
   }
 }
@@ -250,10 +286,11 @@ function grantedCommitmentFrom(data) {
 /**
  * The record marked `handover: true` in records.yaml once the council has
  * granted the participant's own commitment (`grantedCommitment`, set by
- * the planning decision research aid): it keeps the record's site, council
- * and levy, so the research path through the journey is the same, but
- * takes the participant's NRL reference, number of units and red line
- * boundary, and is granted today. It always shows in a research session.
+ * the planning decision research aid): it keeps the record's site and council,
+ * but takes the participant's NRL reference, number of units, planning
+ * application type, red line boundary, EDP and levy amount (so whether
+ * instalments are offered follows their amount), and is granted today. It
+ * always shows in a research session.
  */
 function handedOver(raw, data) {
   const granted = data.grantedCommitment
@@ -261,18 +298,30 @@ function handedOver(raw, data) {
     return raw
   }
   const units = granted.units || raw.units
+  const type = PLANNING_TYPES[granted.planningType]
   return {
     ...raw,
     reference: granted.reference || raw.reference,
     research: true,
     units,
+    ...(type && {
+      planningType: type.label,
+      planningReference: String(raw.planningReference || '').replace(
+        /\/[A-Z]+$/,
+        `/${type.suffix}`
+      )
+    }),
     // The description of development from the planning permission names
     // the number of homes
-    description: String(raw.description || '').replace(
-      /\b\d[\d,]* dwellings\b/,
-      `${units} dwellings`
-    ),
+    description: type
+      ? type.description(units)
+      : String(raw.description || '').replace(
+          /\b\d[\d,]* dwellings\b/,
+          `${units} dwellings`
+        ),
     boundary: granted.boundary || raw.boundary,
+    edp: granted.edp || raw.edp,
+    levyAmount: granted.levyAmount || raw.levyAmount,
     permissionGranted: granted.grantedOn || raw.permissionGranted,
     lastUpdated: granted.grantedOn || raw.lastUpdated
   }

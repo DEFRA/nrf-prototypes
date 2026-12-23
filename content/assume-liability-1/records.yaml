@@ -115,18 +115,20 @@ records:
   # "What happens next" (/assume-liability-1/planning-decision, a research
   # link on the request to use journey's email and certificate) this record
   # becomes the commitment they made there, with their NRL reference,
-  # number of units and red line boundary, granted that day (hooks.js,
-  # handedOver). Only one record should have it.
+  # number of units, planning application type (from the quote: its
+  # planningType, the suffix of planningReference and the description), red
+  # line boundary and EDP, granted that day (hooks.js, handedOver). Only one
+  # record should have it.
   - reference: NRL-789012
     research: true
     handover: true
     role: primary
     status: ready
     site: Land west of the B1146, Dereham
-    planningReference: 2026/0731/OUT
-    planningType: Outline planning permission
+    planningReference: 2026/0731/FUL
+    planningType: Full planning permission
     units: 250
-    description: Outline application for up to 250 dwellings with access, public open space and drainage, all other matters reserved
+    description: Full application for 250 dwellings with access, public open space and drainage
     lpa: Breckland Council
     edp: *edp
     levyAmount: '75,000'

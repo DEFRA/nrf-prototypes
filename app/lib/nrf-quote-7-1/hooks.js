@@ -21,6 +21,7 @@ const { message, validatePage } = require('../journey-engine/validation')
 const edpData = require('../map/edp-data')
 const { usesBackend } = require('../map/production-services')
 const { participantOf } = require('../nrf-request-to-use-1-1/hooks')
+const { levyFor } = require('../edps')
 
 // ============================================================================
 // EDP DATA (loaded once at startup)
@@ -733,11 +734,20 @@ const filePreview = {
   }
 }
 
+// Submitting the quote mints its NRL reference and works out the levy: the
+// number of homes at the rate of the EDP the boundary is in
+// (content/shared/edps.yaml, app/lib/edps.js)
 const checkYourAnswers = {
   process(ctx) {
+    const { data } = ctx
     const suffix = Date.now().toString().slice(-6)
-    ctx.data.nrfReference = `NRL-${suffix}`
-    ctx.data.levyAmount = ctx.data.levyAmount || '2,500'
+    data.nrfReference = `NRL-${suffix}`
+    data.levyAmount = levyFor(
+      data.residentialBuildingCount,
+      (data.redlineBoundaryPolygon &&
+        data.redlineBoundaryPolygon.intersectingCatchment) ||
+        data.intersectingCatchment
+    )
   }
 }
 
