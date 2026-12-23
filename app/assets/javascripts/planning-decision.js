@@ -1,6 +1,6 @@
 // "What happens next" (app/views/assume-liability-1/planning-decision.html):
 // a user research aid. "Submit planning application with commitment
-// certificate" plays the planning application through the council's system
+// certificate" plays the planning application through the council's in-tray
 // to the email in the participant's inbox, by adding `is-…` classes to the
 // page one after another (the styles in _planning-decision.scss do the
 // moving). "Skip to the email" jumps to the end; "Watch again" starts over.
@@ -25,6 +25,7 @@
   var open = root.querySelector('[data-pd-open]')
   var again = root.querySelector('[data-pd-again]')
   var skip = root.querySelector('[data-pd-skip]')
+  var certificate = root.querySelector('.app-pd__certificate')
 
   // Each step: when it happens (ms after Submit), the classes it adds, and
   // which place and headline it brings to the front
@@ -106,6 +107,16 @@
 
   function play() {
     clear()
+    // The certificate's space closes from its real height, not the
+    // stylesheet's 320px, so it starts closing as soon as it moves
+    if (certificate) {
+      certificate.style.setProperty(
+        '--app-pd-certificate-height',
+        certificate.offsetHeight + 'px'
+      )
+      // Drawn at that height before the transition starts
+      void certificate.offsetHeight
+    }
     STEPS.forEach(function (step) {
       timers.push(
         setTimeout(function () {
@@ -139,6 +150,9 @@
       root.classList.remove('is-' + flag)
     })
     root.setAttribute('data-actor', 'you')
+    if (certificate) {
+      certificate.style.removeProperty('--app-pd-certificate-height')
+    }
     showHeadline('ready', true)
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(function () {

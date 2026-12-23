@@ -1,0 +1,72 @@
+{#
+  "Three months later" (/nrf-quote-7-1/three-months-later): a user research
+  aid between the quote and request to use, linked from the footer of the
+  quote's confirmation page and its email (journey.yaml, `research:`).
+
+  A desk calendar flips from the day the participant got their quote to
+  the day they request to use the levy, about two months ago, so the
+  planning decision and assuming liability can follow by today
+  (app/lib/research-timeline.js); then the quote email waits in their
+  inbox. "Open your quote email" opens it (with the sample quote when the session has none), and its
+  "request to use the nature restoration levy" link starts the request to
+  use journey. Route and dates: app/lib/nrf-quote-7-1/hooks.js
+  (estimateEmailContent, threeMonthsLater).
+
+  Not part of the service under test, so its words live here rather than in
+  content/. It borrows the desk of "What happens next"
+  (_planning-decision.scss: the wood, the research bar, the taped note, the
+  button) so the two research aids look alike and nobody takes either for a
+  GOV.UK page; its own styles are in _three-months-later.scss. Plays in CSS
+  alone: no JavaScript, and with reduced motion everything shows at once.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three months later – user research</title>
+  <link rel="stylesheet" href="/public/stylesheets/application.css">
+</head>
+<body class="app-pd-body">
+<main class="app-pd app-tml">
+
+  <header class="app-pd__bar">
+    <span class="app-pd__pill">User research</span>
+    <span class="app-pd__bar-title">Three months later <span class="app-pd__bar-note">(not part of the service)</span></span>
+    <a class="app-pd__link-button" href="">Watch again</a>
+  </header>
+
+  <div class="app-tml__stage">
+    {# A desk calendar: flips from the day of the quote to the request to use #}
+    <div class="app-tml__calendar" aria-hidden="true">
+      {% for page in calendar %}
+      <span class="app-tml__calendar-page">
+        <span class="app-tml__calendar-month">{{ page.month }} {{ page.year }}</span>
+        <span class="app-tml__calendar-day">{{ page.day }}</span>
+      </span>
+      {% endfor %}
+    </div>
+
+    <p class="app-tml__then">You got your quote on {{ quotedOn }}</p>
+
+    <div class="app-pd__headlines app-tml__note">
+      <h1 class="app-pd__title">Three months later</h1>
+      <p class="app-pd__lead">It is {{ requestedOn }}. Your project has moved on and you are getting ready to submit a planning application. You have decided to use the nature restoration levy for this development.</p>
+    </div>
+
+    <div class="app-tml__inbox">
+      <p class="app-tml__inbox-title">Your inbox</p>
+      <p class="app-tml__mail app-pd-service">
+        <span class="app-tml__mail-from"><span class="app-tml__mail-sender">Nature Restoration Fund service</span> <span class="app-tml__mail-time">{{ quotedShort }}</span></span>
+        <span class="app-tml__mail-subject"><span class="app-pd__nrl">{{ quoteReference }}</span> – Nature restoration levy quote</span>
+      </p>
+    </div>
+
+    <a class="app-pd__button app-pd__button--go app-tml__open" href="{{ emailHref }}{{ emailQuery }}">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3 6 9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      Open your quote email
+    </a>
+  </div>
+</main>
+</body>
+</html>

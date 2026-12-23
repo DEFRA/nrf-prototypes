@@ -53,6 +53,11 @@ const { signedInPages } = require('../journey-engine/flow')
 const { loadJourney } = require('../journey-engine/loader')
 const requestToUseHooks = require('../nrf-request-to-use-1-1/hooks')
 const { levyFor, LEVY_PLACEHOLDER } = require('../edps')
+const {
+  APPLICATION_DAYS,
+  daysBefore,
+  requestDay
+} = require('../research-timeline')
 
 const RECORDS_FILE = path.join(
   __dirname,
@@ -1105,11 +1110,12 @@ const cancelCommitment = {
  */
 // The desk calendar's pages on planning-decision: from the day the
 // application went in, 8 weeks before the decision, to the decision itself
+// (app/lib/research-timeline.js)
 function calendarPages(decided) {
-  const end = new Date(decided)
-  return [56, 37, 18, 0].map((daysBefore) => {
-    const date = new Date(end)
-    date.setDate(end.getDate() - daysBefore)
+  const gap = APPLICATION_DAYS / 3
+  return [3, 2, 1, 0].map((step) => {
+    const days = Math.round(step * gap)
+    const date = daysBefore(decided, days)
     return { day: date.getDate(), month: MONTHS[date.getMonth()] }
   })
 }
@@ -1140,7 +1146,7 @@ const permissionEmail = {
             account.businessName ||
             participant.organisation ||
             '',
-          issueDate: certificate.issueDate || formatDate(today()),
+          issueDate: certificate.issueDate || formatDate(requestDay()),
           expiryDate: certificate.expiryDate || ''
         },
         record,
@@ -1150,7 +1156,12 @@ const permissionEmail = {
           : 'NRL-123456',
         grantedOn: formatDate(granted.grantedOn),
         calendar: calendarPages(granted.grantedOn),
-        // Two weeks of the council's own, under the new one in its table
+        // The council's Received stamp on the application in its in-tray
+        receivedOn: formatDate(
+          daysBefore(granted.grantedOn, APPLICATION_DAYS),
+          'short'
+        ),
+        // Two of the council's own applications, under it in the in-tray
         otherRows: [
           { reference: 'NRL-604117', planning: '2026/1187/FUL' },
           { reference: 'NRL-598230', planning: '2026/1102/OUT' }

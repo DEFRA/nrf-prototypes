@@ -22,6 +22,7 @@ const edpData = require('../map/edp-data')
 const { usesBackend } = require('../map/production-services')
 const { participantOf } = require('../nrf-request-to-use-1-1/hooks')
 const { levyFor } = require('../edps')
+const timeline = require('../research-timeline')
 
 // ============================================================================
 // EDP DATA (loaded once at startup)
@@ -392,17 +393,55 @@ function normaliseBoundaryData(parsed) {
 // The prototype does not check uploaded files. Whatever was uploaded, the
 // user sees the spinner and then the preview. A GeoJSON polygon inside an
 // EDP is plotted as uploaded; anything else (another format, a polygon
-// outside every EDP, an unreadable file) stands in with this sample boundary
+// outside every EDP, an unreadable file) stands in with a sample boundary
 // inside the live Broads/Wensum EDP, so the preview always has something to
 // show. The error states of the preview page are preview variants in
 // journey.yaml, for the screen wall only.
-const SAMPLE_BOUNDARY_RING = [
+//
+// The sample is the field west of the B1146 at Dereham that assume
+// liability's hand-over record draws (`handover: true` in
+// content/assume-liability-1/records.yaml), read from there so a
+// participant who uploads a file sees the same red line boundary from the
+// quote through to assuming liability. Re-read when the file changes.
+const RECORDS_FILE = path.join(
+  __dirname,
+  '../../../content/assume-liability-1/records.yaml'
+)
+// Used only if records.yaml cannot be read: a square inside the same EDP
+const FALLBACK_BOUNDARY_RING = [
   [1.162, 52.6845],
   [1.165, 52.6845],
   [1.165, 52.6875],
   [1.162, 52.6875],
   [1.162, 52.6845]
 ]
+let sampleCache = { mtime: 0, geometry: null }
+
+function sampleBoundary() {
+  try {
+    const { mtimeMs } = fs.statSync(RECORDS_FILE)
+    if (mtimeMs !== sampleCache.mtime) {
+      const store = yaml.load(fs.readFileSync(RECORDS_FILE, 'utf8')) || {}
+      const record = (store.records || []).find((entry) => entry.handover)
+      const ring = record && record.boundary
+      sampleCache = {
+        mtime: mtimeMs,
+        geometry:
+          Array.isArray(ring) && ring.length >= 3 && ring.every(isPosition)
+            ? { type: 'Polygon', coordinates: [closeRing(ring)] }
+            : null
+      }
+    }
+  } catch (error) {
+    console.error('nrf-quote-7-1: cannot read records.yaml', error)
+  }
+  return (
+    sampleCache.geometry || {
+      type: 'Polygon',
+      coordinates: [FALLBACK_BOUNDARY_RING]
+    }
+  )
+}
 
 function firstGeometry(geojson) {
   if (!geojson || typeof geojson !== 'object') {
@@ -416,11 +455,6 @@ function firstGeometry(geojson) {
     return geojson.geometry || null
   }
   return geojson.type ? geojson : null
-}
-
-const SAMPLE_BOUNDARY = {
-  type: 'Polygon',
-  coordinates: [SAMPLE_BOUNDARY_RING]
 }
 
 /**
@@ -437,10 +471,13 @@ async function uploadedBoundary(file) {
   ) {
     return { geometry, boundaryGeojson: result }
   }
-  return {
-    geometry: SAMPLE_BOUNDARY,
-    boundaryGeojson: await checkedBoundary(SAMPLE_BOUNDARY)
-  }
+  return checkedSample()
+}
+
+// The sample boundary with its check result
+async function checkedSample() {
+  const geometry = sampleBoundary()
+  return { geometry, boundaryGeojson: await checkedBoundary(geometry) }
 }
 
 function uploadedGeometry(file) {
@@ -458,7 +495,7 @@ function uploadedGeometry(file) {
   } catch (error) {
     // Not GeoJSON (a KML or zipped shapefile, say): use the sample
   }
-  return SAMPLE_BOUNDARY
+  return sampleBoundary()
 }
 
 /**
@@ -641,10 +678,7 @@ const uploadRedline = {
     delete data.boundaryFailureReason
     const { geometry, boundaryGeojson } = file
       ? await uploadedBoundary(file)
-      : {
-          geometry: SAMPLE_BOUNDARY,
-          boundaryGeojson: await checkedBoundary(SAMPLE_BOUNDARY)
-        }
+      : await checkedSample()
     storeBoundary(data, geometry, boundaryGeojson)
   }
 }
@@ -760,6 +794,73 @@ const estimateEmailContent = {
     if (fullName) {
       ctx.data = { ...ctx.data, emailRecipient: fullName }
     }
+  },
+  routes(router, journey) {
+    const routes = {
+      THREE_MONTHS_LATER: `${journey.basePath}/three-months-later`
+    }
+    router.get(routes.THREE_MONTHS_LATER, (req, res) => {
+      res.render('nrf-quote-7-1/three-months-later', {
+        ...threeMonthsLater(req.session.data || {}),
+        emailHref: `${journey.basePath}/estimate-email-content`
+      })
+    })
+    return routes
+  }
+}
+
+// "Three months later" (/nrf-quote-7-1/three-months-later), a user research
+// aid between the quote and request to use, linked from the footer of the
+// confirmation page and the quote email. A desk calendar flips from the day
+// of the quote to the day of the request to use (app/lib/research-timeline.js:
+// about two months ago, so the planning application, the decision and
+// assuming liability can follow by today), then the quote email waits in
+// the inbox; opening it leads on to "request to use the nature restoration
+// levy". Its words are in the template
+// (app/views/nrf-quote-7-1/three-months-later.html), not content/: like
+// "What happens next", it is not part of the service.
+const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+]
+
+function longDate(date) {
+  return `${date.getDate()} ${MONTHS_LONG[date.getMonth()]} ${date.getFullYear()}`
+}
+
+function threeMonthsLater(data) {
+  const requested = timeline.requestDay()
+  const quoted = timeline.quoteDay()
+  // Without a quote in the session the email shows the sample quote
+  const hasQuote = /^NRL-\d{6}$/.test(String(data.nrfReference || ''))
+  // The calendar's pages: the day of the quote on top, then a page a
+  // month, the day of the request to use underneath
+  const calendar = []
+  for (let months = timeline.QUOTE_MONTHS; months >= 0; months--) {
+    const date = timeline.monthsBefore(requested, months)
+    calendar.push({
+      day: date.getDate(),
+      month: MONTHS_LONG[date.getMonth()].slice(0, 3),
+      year: date.getFullYear()
+    })
+  }
+  return {
+    quoteReference: hasQuote ? data.nrfReference : 'NRL-123456',
+    emailQuery: hasQuote ? '' : '?preview=1',
+    quotedOn: longDate(quoted),
+    quotedShort: `${quoted.getDate()} ${MONTHS_LONG[quoted.getMonth()].slice(0, 3)}`,
+    requestedOn: longDate(requested),
+    calendar
   }
 }
 

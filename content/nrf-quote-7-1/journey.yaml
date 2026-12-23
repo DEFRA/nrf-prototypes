@@ -231,12 +231,37 @@ pages:
       data:
         hasRedlineBoundaryFile: true
         mapReferrer: upload-redline
+        # The sample boundary an upload stands in with: assume liability's
+        # hand-over record (content/assume-liability-1/records.yaml)
         redlineBoundaryPolygon:
           coordinates:
-            - [1.162, 52.6845]
-            - [1.165, 52.6845]
-            - [1.165, 52.6875]
-            - [1.162, 52.6875]
+            - [0.917633, 52.673934]
+            - [0.917666, 52.673779]
+            - [0.919442, 52.673589]
+            - [0.922919, 52.673172]
+            - [0.923625, 52.673096]
+            - [0.923912, 52.673087]
+            - [0.923998, 52.673162]
+            - [0.924029, 52.673416]
+            - [0.924144, 52.673659]
+            - [0.924686, 52.674267]
+            - [0.924938, 52.674493]
+            - [0.925630, 52.674961]
+            - [0.925787, 52.675108]
+            - [0.925837, 52.675197]
+            - [0.925853, 52.675303]
+            - [0.925789, 52.675890]
+            - [0.925516, 52.676544]
+            - [0.924785, 52.676401]
+            - [0.922453, 52.675866]
+            - [0.920462, 52.675496]
+            - [0.919991, 52.675446]
+            - [0.919224, 52.675487]
+            - [0.918543, 52.675393]
+            - [0.917731, 52.675349]
+            - [0.917702, 52.675275]
+            - [0.917723, 52.675136]
+            - [0.917643, 52.674663]
       # Error states, shown on the screen wall only (an upload never sets
       # `boundaryFailureReason`). Each is a key in file-preview.md's errors;
       # the shape (when there is one) is drawn so the problem can be seen
@@ -360,13 +385,23 @@ pages:
 
   - id: delete-confirmation
 
-  # User research aid in the footer: the quote email the submission sends
+  # User research aids in the footer: the quote email the submission sends,
+  # and "Three months later", which shows time passing before the
+  # participant opens that email again to request to use the levy (a route
+  # in app/lib/nrf-quote-7-1/hooks.js, estimateEmailContent)
   - id: confirmation
     research:
       - text: View the email content
         href: estimate-email-content
+      - text: "Three months later: request to use"
+        href: /nrf-quote-7-1/three-months-later
+        newTab: false
     handoff: 2026-11-06 # survey link follows the journey's feedbackUrl
 
   - id: estimate-email-content
     back: confirmation
+    research:
+      - text: "Three months later: request to use"
+        href: /nrf-quote-7-1/three-months-later
+        newTab: false
     handoff: 2026-12-10

@@ -44,6 +44,7 @@ const yaml = require('js-yaml')
 const { message } = require('../journey-engine/validation')
 const { interpolate, createRenderer } = require('../journey-engine/markdown')
 const { edpFor, levyFor: edpLevyFor } = require('../edps')
+const { requestDay } = require('../research-timeline')
 
 const certificateRenderer = createRenderer()
 
@@ -771,10 +772,14 @@ const completeRegistration = {
   }
 }
 
+// The commitment certificate is dated the day of the request to use in the
+// user research story, about two months ago, so the planning application,
+// the decision and assuming liability can follow by today
+// (app/lib/research-timeline.js)
 const checkYourAnswers = {
   process(ctx) {
     const { data } = ctx
-    const issued = new Date()
+    const issued = requestDay()
     data.nrlReference = `NRL-${Date.now().toString().slice(-6)}`
     data.certificate = {
       issueDate: formatDate(issued),

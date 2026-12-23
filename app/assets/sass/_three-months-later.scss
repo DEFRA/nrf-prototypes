@@ -1,0 +1,210 @@
+// "Three months later" (app/views/nrf-quote-7-1/three-months-later.html), a
+// user research aid between the quote and request to use. It sits on the
+// desk of "What happens next" (.app-pd-body, .app-pd__bar, .app-pd__headlines
+// and .app-pd__button from _planning-decision.scss); these are its own
+// pieces: one big desk calendar in the middle that tears off a page a month,
+// from the day of the quote to today, then the note, the quote email in the
+// inbox and Open your quote email, one after another. CSS only: with reduced
+// motion the calendar shows today and everything is there at once.
+
+$app-tml-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+// When the calendar has finished flipping, and the rest follows
+$app-tml-flip-start: 0.9s;
+$app-tml-flip-gap: 0.8s;
+$app-tml-settled: $app-tml-flip-start + 3 * $app-tml-flip-gap + 0.2s;
+
+// Watch again is a link here (it reloads the page), not a button
+.app-tml .app-pd__link-button {
+  &:link,
+  &:visited,
+  &:hover {
+    color: #ffffff;
+  }
+}
+
+.app-tml__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 0 24px;
+  text-align: center;
+}
+
+.app-tml__calendar {
+  position: relative;
+  width: 220px;
+  height: 250px;
+  perspective: 900px;
+  transform: rotate(-2deg);
+
+  // The binding rings
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    right: 40px;
+    left: 40px;
+    height: 22px;
+    background: radial-gradient(
+        circle at 10px 11px,
+        #5a5e64 0 6px,
+        transparent 6.5px
+      )
+      0 0 / 70px 22px repeat-x;
+  }
+}
+
+.app-tml__calendar-page {
+  display: flex;
+  position: absolute;
+  top: 11px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.2),
+    0 14px 22px -8px rgba(0, 0, 0, 0.55);
+  transform-origin: top;
+
+  @for $i from 1 through 4 {
+    &:nth-child(#{$i}) {
+      z-index: 5 - $i;
+    }
+  }
+
+  // Tear off every page but today's, one a month
+  @for $i from 1 through 3 {
+    &:nth-child(#{$i}) {
+      animation: app-pd-flip
+        0.7s
+        ease-in
+        ($app-tml-flip-start + ($i - 1) * $app-tml-flip-gap)
+        both;
+    }
+  }
+}
+
+.app-tml__calendar-month {
+  padding: 18px 0 8px;
+  color: #ffffff;
+  background: #b3261e;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.app-tml__calendar-day {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 110px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.app-tml__then {
+  margin: 0;
+  color: #fff8ec;
+  font-size: 18px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.app-tml__note {
+  flex: none;
+  width: 100%;
+  text-align: left;
+}
+
+.app-tml__inbox {
+  width: 100%;
+  max-width: 460px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.18),
+    0 22px 36px -10px rgba(0, 0, 0, 0.6);
+  text-align: left;
+}
+
+.app-tml__inbox-title {
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e3e1db;
+  color: #55524b;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app-tml__mail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 12px 16px 14px;
+  border-left: 4px solid #1d70b8;
+}
+
+.app-tml__mail-from {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.app-tml__mail-sender {
+  font-weight: 700;
+}
+
+.app-tml__mail-time {
+  color: #55524b;
+}
+
+.app-tml__mail-subject {
+  font-size: 16px;
+}
+
+// The note, the email and the button arrive once the calendar has settled
+.app-tml__note,
+.app-tml__inbox,
+.app-tml__open {
+  animation: app-pd-rise 0.6s $app-tml-ease both;
+}
+
+.app-tml__note {
+  animation-delay: $app-tml-settled;
+}
+
+.app-tml__inbox {
+  animation-delay: $app-tml-settled + 0.7s;
+}
+
+.app-tml__open {
+  animation-delay: $app-tml-settled + 1.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tml__calendar-page,
+  .app-tml__note,
+  .app-tml__inbox,
+  .app-tml__open {
+    animation: none;
+  }
+
+  .app-tml__calendar-page:not(:last-child) {
+    display: none;
+  }
+}
