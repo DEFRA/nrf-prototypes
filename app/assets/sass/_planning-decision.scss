@@ -1,27 +1,28 @@
 // "What happens next" (app/views/assume-liability-1/planning-decision.html),
-// a user research aid between request to use and assume liability. A plain,
-// light stage in the research chrome (system font, the purple User research
-// label, rounded corners), so nobody takes it for the service, kept to
-// GOV.UK's own colours so it stays calm. Three places on it: the
-// participant's desk, the council's system and their inbox. The service's
-// own things are drawn as small paper and screen miniatures in the GOV.UK
-// font (.app-pd-service).
+// a user research aid between request to use and assume liability. Drawn as
+// a desk seen from above, so nobody takes it for a GOV.UK page: a wooden
+// top, the participant's papers (a manila folder, the certificate, a pen), a
+// laptop showing the council's system with a sticky note and a desk
+// calendar beside it, and the participant's phone. A desk lamp's pool of
+// light follows whichever place something is happening in. The service's
+// own things, on the paper and the screens (.app-pd-service), are in the
+// same system font as the rest, not GDS Transport, so nothing on the desk
+// reads as a GOV.UK page; the headlines are in Georgia.
 //
 // planning-decision.js adds `app-pd--js`, then an `is-…` class for each
 // step of the story; without JavaScript everything shows at once. The NRL
 // reference has the same yellow highlight everywhere it appears.
 
-$app-pd-page: #f3f2f1;
-$app-pd-card: #ffffff;
-$app-pd-line: #b1b4b6;
-$app-pd-text: #0b0c0c;
-$app-pd-muted: #505a5f;
+$app-pd-wood: #8b5e3b;
+$app-pd-paper: #fffdf6;
+$app-pd-manila: #e8cc8f;
+$app-pd-sticky: #fff1a6;
+$app-pd-ink: #1d1d1b;
+$app-pd-muted: #55524b;
+$app-pd-cream: #fff8ec;
 $app-pd-purple: #54319f;
-$app-pd-accent: #1d70b8;
-$app-pd-accent-dark: #003078;
 $app-pd-green: #00703c;
 $app-pd-yellow: #ffdd00;
-$app-pd-paper: #ffffff;
 $app-pd-blue: #1d70b8;
 $app-pd-system-font:
   system-ui,
@@ -30,12 +31,38 @@ $app-pd-system-font:
   Roboto,
   'Helvetica Neue',
   sans-serif;
+$app-pd-serif: Georgia, 'Times New Roman', serif;
 $app-pd-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
+// Things lying on the desk: a tight contact shadow and a soft long one
+$app-pd-shadow:
+  0 1px 1px rgba(0, 0, 0, 0.2),
+  0 10px 22px -8px rgba(0, 0, 0, 0.55);
+$app-pd-shadow-lifted:
+  0 2px 2px rgba(0, 0, 0, 0.18),
+  0 22px 36px -10px rgba(0, 0, 0, 0.6);
+
+// Wood grain: stretched noise, so it runs in long streaks across the planks
+$app-pd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.11' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.22 0 0 0 0 0.12 0 0 0 0 0.05 1.6 0 0 0 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+
 .app-pd-body {
+  min-height: 100vh;
   margin: 0;
-  background: $app-pd-page;
+  background-color: $app-pd-wood;
+  background-image:
+    radial-gradient(
+      ellipse at 50% 40%,
+      rgba(255, 220, 170, 0.12),
+      rgba(0, 0, 0, 0.32) 100%
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.28) 0 2px,
+      rgba(255, 255, 255, 0.07) 2px 3px,
+      transparent 3px 190px
+    ),
+    $app-pd-grain;
 }
 
 .app-pd {
@@ -43,8 +70,8 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   min-height: 100vh;
   max-width: 1480px;
   margin: 0 auto;
-  padding: 20px 40px 48px;
-  color: $app-pd-text;
+  padding: 0 40px 48px;
+  color: $app-pd-ink;
   font-family: $app-pd-system-font;
   font-size: 16px;
   line-height: 1.45;
@@ -56,15 +83,21 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     box-sizing: border-box;
   }
 
+  // The kit's own styles put paragraphs and highlights in GDS Transport
+  p,
+  mark {
+    font-family: inherit;
+  }
+
   @media (max-width: 640px) {
-    padding: 16px 16px 40px;
+    padding: 0 16px 40px;
   }
 }
 
-// The service's own things: the GOV.UK font, on paper or a screen
+// The service's own things, on paper or a screen
 .app-pd-service {
   color: #0b0c0c;
-  font-family: 'GDS Transport', arial, sans-serif;
+  font-family: $app-pd-system-font;
 }
 
 .app-pd__nrl {
@@ -76,14 +109,16 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   white-space: nowrap;
 }
 
-// The research bar at the top
+// The research bar along the top edge of the desk
 .app-pd__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid $app-pd-line;
+  padding: 10px 18px;
+  border-radius: 0 0 12px 12px;
+  color: #ffffff;
+  background: rgba(24, 16, 10, 0.78);
 }
 
 .app-pd__pill {
@@ -98,19 +133,19 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .app-pd__bar-title {
-  flex: 1;
+  flex: 1 1 14em;
   font-weight: 600;
 }
 
 .app-pd__bar-note {
-  color: $app-pd-muted;
+  color: #d9d2c5;
   font-weight: 400;
 }
 
 .app-pd__link-button {
   padding: 6px 4px;
   border: 0;
-  color: $app-pd-accent;
+  color: inherit;
   background: none;
   font: inherit;
   font-size: 15px;
@@ -119,7 +154,7 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   cursor: pointer;
 
   &:hover {
-    color: $app-pd-accent-dark;
+    text-decoration-thickness: 3px;
   }
 
   &:focus-visible {
@@ -128,14 +163,47 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
-.app-pd--js.is-done .app-pd__bar .app-pd__link-button {
-  visibility: hidden;
+.app-pd--js.is-done .app-pd__skip {
+  display: none;
 }
 
-// The headline: what is happening now, in big words
+// The headline, on a sheet of notepaper taped to the desk, beside a mug
+.app-pd__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 20px 0 24px;
+}
+
 .app-pd__headlines {
-  min-height: 150px;
-  padding: 24px 0 20px;
+  position: relative;
+  flex: 0 1 880px;
+  padding: 18px 28px 16px;
+  background: $app-pd-paper;
+  box-shadow: $app-pd-shadow;
+  transform: rotate(-0.6deg);
+
+  // Masking tape
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -11px;
+    width: 92px;
+    height: 24px;
+    background: rgba(240, 232, 205, 0.82);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  }
+
+  &::before {
+    left: 24px;
+    transform: rotate(-4deg);
+  }
+
+  &::after {
+    right: 24px;
+    transform: rotate(3deg);
+  }
 }
 
 .app-pd__headline:not([hidden]) {
@@ -143,17 +211,18 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .app-pd__eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: $app-pd-muted;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
 }
 
 .app-pd__title {
-  margin: 0 0 10px;
-  font-size: clamp(30px, 3vw, 42px);
+  margin: 0 0 8px;
+  font-family: $app-pd-serif;
+  font-size: clamp(26px, 2.6vw, 36px);
   font-weight: 700;
   line-height: 1.15;
 
@@ -166,77 +235,147 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   max-width: 760px;
   margin: 0;
   color: $app-pd-muted;
-  font-size: 19px;
+  font-size: 17px;
 }
 
-// The stage: three places joined by two wires
+// A mug of tea, from above
+.app-pd__mug {
+  position: relative;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  margin: 18px 40px 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    #6b3f1f 0 52%,
+    #4a2a13 58%,
+    #f4efe6 59% 74%,
+    #ddd5c7 76%,
+    #f4efe6 100%
+  );
+  box-shadow: $app-pd-shadow;
+
+  // The handle
+  &::after {
+    content: '';
+    position: absolute;
+    top: 38px;
+    right: -26px;
+    width: 34px;
+    height: 28px;
+    border: 8px solid #efe9df;
+    border-left: 0;
+    border-radius: 0 14px 14px 0;
+    box-shadow: 4px 6px 8px -4px rgba(0, 0, 0, 0.45);
+  }
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+}
+
+// The stage: three places joined by two paths
 .app-pd__stage {
   display: grid;
+  position: relative;
   grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1.3fr) 100px minmax(
       0,
       1fr
     );
-  align-items: stretch;
+  align-items: start;
 
   @media (max-width: 1000px) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.app-pd__actor {
-  position: relative;
-  padding: 18px;
-  border: 1px solid $app-pd-line;
-  border-radius: 8px;
-  background: $app-pd-card;
-  transition:
-    opacity 0.5s ease,
-    border-color 0.5s ease,
-    box-shadow 0.5s ease,
-    transform 0.5s $app-pd-ease;
+// The desk lamp's pool of light, over whichever place is busy
+.app-pd__lamp {
+  position: absolute;
+  z-index: 0;
+  top: -90px;
+  bottom: -60px;
+  left: -10%;
+  width: 46%;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(255, 228, 170, 0.34),
+    rgba(255, 228, 170, 0.12) 45%,
+    rgba(255, 228, 170, 0) 70%
+  );
+  pointer-events: none;
+  transition: left 1.4s $app-pd-ease;
+
+  .app-pd[data-actor='council'] & {
+    left: 27%;
+  }
+
+  .app-pd[data-actor='inbox'] & {
+    left: 64%;
+  }
+
+  .app-pd:not(.app-pd--js) & {
+    display: none;
+  }
+
+  @media (max-width: 1000px) {
+    display: none;
+  }
 }
 
-// Only the place where something is happening is lit
+.app-pd__actor {
+  position: relative;
+  z-index: 1;
+  transition:
+    filter 0.8s ease,
+    transform 0.8s $app-pd-ease;
+}
+
+// The places out of the light are dimmer; the busy one is picked up a little
 .app-pd--js .app-pd__actor {
-  opacity: 0.55;
+  filter: brightness(0.78) saturate(0.7);
 }
 
 .app-pd--js[data-actor='you'] .app-pd__actor--you,
 .app-pd--js[data-actor='council'] .app-pd__actor--council,
 .app-pd--js[data-actor='inbox'] .app-pd__actor--inbox {
-  border-color: $app-pd-accent;
-  box-shadow: 0 0 0 2px $app-pd-accent;
-  opacity: 1;
+  filter: none;
+  transform: translateY(-4px);
 }
 
 .app-pd__actor-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 16px;
-  font-size: 18px;
-  font-weight: 700;
+  gap: 4px 12px;
+  margin: 0 0 18px;
+  font-size: 16px;
+  font-weight: 400;
   line-height: 1.25;
 }
 
-.app-pd__actor-sub {
-  display: block;
-  color: $app-pd-muted;
-  font-size: 14px;
-  font-weight: 400;
+// A label-maker strip
+.app-pd__label {
+  padding: 5px 12px 4px;
+  border-radius: 3px;
+  color: #ffffff;
+  background: #1c1c1c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 2px 3px rgba(0, 0, 0, 0.4);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+  text-transform: uppercase;
+  transform: rotate(-1deg);
 }
 
-.app-pd__icon {
-  display: inline-flex;
-  position: relative;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  color: #ffffff;
-  background: #383f43;
+.app-pd__actor-sub {
+  color: $app-pd-cream;
+  font-size: 14px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
 .app-pd__done {
@@ -249,6 +388,7 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   border-radius: 50%;
   color: #ffffff;
   background: $app-pd-green;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
   font-size: 15px;
 }
 
@@ -258,42 +398,63 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   animation: app-pd-pop 0.4s $app-pd-bounce both;
 }
 
-// 1. The desk: the certificate on top of the planning application
+// 1. The participant's papers: the certificate on the planning application
 .app-pd__desk {
   display: grid;
-  gap: 14px;
+  position: relative;
+  gap: 18px;
+  padding-bottom: 46px;
 }
 
 .app-pd__certificate {
   position: relative;
   z-index: 1;
-  padding: 14px 16px;
-  border: 3px double #b1b4b6;
-  border-radius: 4px;
+  padding: 16px 16px 14px;
+  border: 3px double #b8b2a3;
   background: $app-pd-paper;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  transform: rotate(-1.5deg);
+  box-shadow: $app-pd-shadow;
+  // Room to collapse from as it goes into the folder (it is about 220px)
+  max-height: 320px;
+  transform: rotate(-2deg);
   transition:
     transform 1.4s $app-pd-ease,
-    opacity 1s ease 0.4s;
+    opacity 1s ease 0.4s,
+    max-height 1.4s $app-pd-ease,
+    margin 1.4s $app-pd-ease,
+    padding 1.4s $app-pd-ease,
+    border-width 1.4s $app-pd-ease;
+}
+
+// A paperclip over its top edge
+.app-pd__clip {
+  position: absolute;
+  top: -16px;
+  right: 26px;
+  width: 16px;
+  height: 46px;
+  border: 2px solid #8f969c;
+  border-radius: 8px;
+  transform: rotate(8deg);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 2px;
+    width: 8px;
+    height: 28px;
+    border: 2px solid #8f969c;
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+  }
 }
 
 .app-pd__certificate-title {
   margin: 0 0 10px;
+  padding-right: 34px;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.25;
-}
-
-.app-pd__seal {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 34px;
-  height: 34px;
-  border: 2px solid rgba($app-pd-green, 0.5);
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 4px rgba($app-pd-green, 0.15);
 }
 
 .app-pd__facts {
@@ -304,7 +465,7 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     display: flex;
     gap: 8px;
     padding: 3px 0;
-    border-top: 1px solid #e5e2d8;
+    border-top: 1px solid #e5e0d2;
   }
 
   dt {
@@ -320,12 +481,13 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
 .app-pd__application {
   position: relative;
-  margin-top: 12px;
+  margin-top: 14px;
   padding: 16px;
-  border-radius: 0 8px 8px;
-  background: #f2e3b8;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  transition: transform 0.6s $app-pd-ease;
+  border-radius: 0 6px 6px;
+  background: $app-pd-manila;
+  box-shadow: $app-pd-shadow;
+  transform: rotate(1deg);
+  transition: transform 0.8s $app-pd-ease;
 
   // The folder's tab
   &::before {
@@ -334,9 +496,9 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     bottom: 100%;
     left: 0;
     width: 44%;
-    height: 12px;
-    border-radius: 8px 8px 0 0;
-    background: #f2e3b8;
+    height: 14px;
+    border-radius: 6px 6px 0 0;
+    background: $app-pd-manila;
   }
 
   p {
@@ -345,7 +507,7 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .app-pd__application-tab {
-  color: #6b5200;
+  color: #5f4a12;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
@@ -362,7 +524,19 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   font-size: 14px;
 }
 
-.app-pd__attached,
+.app-pd__attached {
+  margin-top: 10px !important;
+  padding: 6px 8px;
+  background: $app-pd-paper;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  font-size: 13px;
+
+  svg {
+    margin-right: 2px;
+    vertical-align: -3px;
+  }
+}
+
 .app-pd__sent {
   display: flex;
   align-items: center;
@@ -370,16 +544,9 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   font-size: 13px;
 }
 
-.app-pd__attached {
-  margin-top: 10px !important;
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.6);
-}
-
 .app-pd__sent {
   margin-top: 8px !important;
-  color: $app-pd-green;
+  color: #005a30;
   font-weight: 700;
 
   &::before {
@@ -387,14 +554,66 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
+// A pen lying beside the papers
+.app-pd__pen {
+  position: absolute;
+  right: 6%;
+  bottom: 18px;
+  width: 170px;
+  height: 11px;
+  border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(
+    90deg,
+    #23324a 0 66%,
+    #c9a54a 66% 70%,
+    #23324a 70% 94%,
+    #11161f 94%
+  );
+  box-shadow: 0 6px 8px -3px rgba(0, 0, 0, 0.55);
+  transform: rotate(-14deg);
+
+  // Its nib
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 100%;
+    border-top: 5.5px solid transparent;
+    border-right: 18px solid #c9a54a;
+    border-bottom: 5.5px solid transparent;
+  }
+
+  // Its clip
+  &::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    right: 14px;
+    width: 46px;
+    height: 4px;
+    border-radius: 2px;
+    background: #c9a54a;
+  }
+}
+
 .app-pd--js {
-  .app-pd__attached,
   .app-pd__sent {
     display: none;
   }
 
-  // The certificate drops into the application
+  &:not(.is-attaching) .app-pd__attached {
+    display: none;
+  }
+
+  // The certificate goes into the application
+  // The certificate goes into the folder, and the space it left closes up
+  // with it, so the pen and Submit don't sit stranded and then jump
   &.is-attaching .app-pd__certificate {
+    max-height: 0;
+    margin-top: -18px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
     opacity: 0;
     transform: translateY(-75%) scale(0.5) rotate(6deg);
   }
@@ -404,7 +623,6 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   &.is-attaching .app-pd__attached {
-    display: flex;
     animation: app-pd-pop 0.6s $app-pd-bounce 1.1s both;
   }
 
@@ -414,36 +632,37 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   &.is-sent .app-pd__application {
-    transform: translateX(10px) rotate(1deg);
+    transform: translateX(12px) rotate(3deg);
   }
 }
 
-// The wires between the places, and what travels along them
+// The paths across the desk, and the envelope that travels along them
 .app-pd__wire {
   position: relative;
   min-height: 64px;
+  align-self: stretch;
 }
 
 .app-pd__wire-line {
   position: absolute;
-  top: 50%;
-  right: 8px;
-  left: 8px;
+  top: 38%;
+  right: 6px;
+  left: 6px;
   height: 3px;
   border-radius: 3px;
   background: repeating-linear-gradient(
     90deg,
-    $app-pd-line 0 8px,
-    transparent 8px 14px
+    rgba(255, 248, 236, 0.55) 0 6px,
+    transparent 6px 12px
   );
 
-  // Lit up from left to right as something travels along it
+  // Drawn in from left to right as the envelope travels
   &::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: 3px;
-    background: $app-pd-accent;
+    background: $app-pd-cream;
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 1.8s $app-pd-ease;
@@ -452,30 +671,37 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
 .app-pd__wire-dot {
   position: absolute;
-  top: calc(50% - 8px);
-  left: 4px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid $app-pd-text;
-  background: $app-pd-yellow;
+  top: calc(38% - 13px);
+  left: 0;
+  width: 38px;
+  height: 26px;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
   opacity: 0;
+  transform: rotate(-6deg);
   transition:
     left 1.8s $app-pd-ease,
     opacity 0.2s ease;
+
+  svg {
+    display: block;
+  }
 }
 
 .app-pd__wire-label {
   position: absolute;
-  top: calc(50% + 14px);
-  right: 0;
-  left: 0;
-  padding: 0 8px;
+  top: calc(38% + 22px);
+  left: 50%;
+  width: max-content;
+  max-width: 96px;
+  padding: 4px 7px;
+  background: $app-pd-paper;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
   color: $app-pd-muted;
   font-size: 12px;
   line-height: 1.3;
   text-align: center;
-  opacity: 0.5;
+  opacity: 0.75;
+  transform: translateX(-50%) rotate(-2deg);
   transition: opacity 0.4s ease;
 }
 
@@ -487,20 +713,21 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .app-pd__wire-dot {
-    left: calc(100% - 22px);
+    left: calc(100% - 38px);
     opacity: 1;
   }
 
   .app-pd__wire-label {
-    color: $app-pd-text;
+    color: $app-pd-ink;
     opacity: 1;
   }
 }
 
-// Stacked: the wires run down the page
+// Stacked: the paths run down the desk
 @media (max-width: 1000px) {
   .app-pd__wire {
-    min-height: 72px;
+    min-height: 90px;
+    margin: 6px 0;
   }
 
   .app-pd__wire-line {
@@ -512,20 +739,19 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     height: auto;
     background: repeating-linear-gradient(
       180deg,
-      $app-pd-line 0 8px,
-      transparent 8px 14px
+      rgba(255, 248, 236, 0.55) 0 6px,
+      transparent 6px 12px
     );
 
     &::after {
-      background: $app-pd-accent;
       transform: scaleY(0);
       transform-origin: top;
     }
   }
 
   .app-pd__wire-dot {
-    top: 4px;
-    left: calc(50% - 8px);
+    top: 0;
+    left: calc(50% - 19px);
     transition:
       top 1.8s $app-pd-ease,
       opacity 0.2s ease;
@@ -533,10 +759,10 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   .app-pd__wire-label {
     top: 50%;
-    right: auto;
-    left: calc(50% + 20px);
-    transform: translateY(-50%);
+    left: calc(50% + 28px);
+    max-width: calc(50% - 40px);
     text-align: left;
+    transform: translateY(-50%) rotate(-2deg);
   }
 
   .app-pd.is-wire-1 .app-pd__wire--1,
@@ -547,43 +773,94 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .app-pd__wire-dot {
-      top: calc(100% - 22px);
-      left: calc(50% - 8px);
+      top: calc(100% - 26px);
+      left: calc(50% - 19px);
     }
   }
 }
 
-// 2. The council's system
+// 2. The council's laptop, opened out flat
 .app-pd__council {
   display: grid;
-  gap: 14px;
+}
+
+.app-pd__laptop {
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45));
+}
+
+.app-pd__laptop-screen {
+  position: relative;
+  padding: 16px 14px 18px;
+  border-radius: 16px 16px 4px 4px;
+  background: #1f2124;
+  box-shadow: inset 0 0 0 1px #3a3d42;
+
+  // The camera
+  &::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #3d4148;
+  }
+}
+
+.app-pd__laptop-base {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -12px;
+  padding: 10px 34px 8px;
+  border-radius: 4px 4px 20px 20px;
+  background: linear-gradient(180deg, #d7d9dc, #c3c6ca);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.app-pd__keys {
+  width: 100%;
+  height: 40px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 10px, #cdd0d3 10px 12.5px),
+    repeating-linear-gradient(90deg, transparent 0 19px, #cdd0d3 19px 22px),
+    #2c2e32;
+}
+
+.app-pd__trackpad {
+  width: 34%;
+  height: 20px;
+  border: 1px solid #b2b5b9;
+  border-radius: 6px;
+  background: #c9ccd0;
 }
 
 .app-pd__window {
   position: relative;
   overflow: hidden;
-  border: 1px solid $app-pd-line;
-  border-radius: 6px;
+  border-radius: 3px;
   background: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 .app-pd__window-bar {
   display: flex;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   background: #e5e6e7;
 
   i {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: #b1b4b6;
   }
 }
 
 .app-pd__window-header {
-  padding: 10px 14px;
+  padding: 9px 14px;
   color: #ffffff;
   background: $app-pd-blue;
   font-size: 14px;
@@ -692,13 +969,14 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   align-items: center;
   justify-content: center;
   gap: 14px;
-  color: $app-pd-text;
+  color: $app-pd-ink;
   background: rgba(255, 255, 255, 0.94);
-  font-family: $app-pd-system-font;
+  font-family: $app-pd-serif;
 }
 
 .app-pd__later-text {
-  font-size: 28px;
+  font-size: 30px;
+  font-style: italic;
   font-weight: 700;
 }
 
@@ -713,7 +991,7 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     content: '';
     display: block;
     height: 100%;
-    background: $app-pd-accent;
+    background: $app-pd-ink;
     transform-origin: left;
   }
 }
@@ -800,27 +1078,38 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
-// What the council does, ticked off
+// Beside the laptop, half on its keyboard: a sticky note and a calendar
+.app-pd__beside {
+  display: flex;
+  position: relative;
+  z-index: 2;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: -40px;
+  padding: 0 4px 0 18px;
+}
+
+// What the council does, ticked off on the sticky note
 .app-pd__checks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 16px;
+  flex: 0 1 270px;
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: 14px 16px 12px;
+  background: $app-pd-sticky;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.15),
+    0 12px 16px -8px rgba(0, 0, 0, 0.5);
   font-size: 14px;
   line-height: 1.3;
-
-  @media (max-width: 1200px) and (min-width: 1001px), (max-width: 480px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  list-style: none;
+  transform: rotate(-2.5deg);
 }
 
 .app-pd__check {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 0;
+  padding: 3px 0;
   transition:
     color 0.3s ease,
     opacity 0.3s ease;
@@ -831,32 +1120,30 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     color: #ffffff;
     background: $app-pd-green;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
   }
 }
 
 .app-pd--js {
   .app-pd__check {
-    color: $app-pd-muted;
-    opacity: 0.7;
+    color: #6b6450;
 
     &::before {
       content: '';
-      border: 2px solid $app-pd-line;
+      border: 2px solid #b5a96a;
       background: transparent;
     }
   }
 
   @for $i from 1 through 4 {
     &.is-check-#{$i} .app-pd__check--#{$i} {
-      color: $app-pd-text;
-      opacity: 1;
+      color: $app-pd-ink;
 
       &::before {
         content: '✓';
@@ -868,45 +1155,188 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
-// 3. The inbox
+// The desk calendar: four pages, the first on top, torn off one by one
+.app-pd__calendar {
+  position: relative;
+  flex: none;
+  width: 92px;
+  height: 108px;
+  margin-top: 6px;
+  perspective: 500px;
+  transform: rotate(3deg);
+
+  // The binding rings
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    right: 22px;
+    left: 22px;
+    height: 14px;
+    background: radial-gradient(
+        circle at 6px 7px,
+        #5a5e64 0 4px,
+        transparent 4.5px
+      )
+      0 0 / 48px 14px repeat-x;
+  }
+}
+
+.app-pd__calendar-page {
+  display: flex;
+  position: absolute;
+  top: 7px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.2),
+    0 8px 12px -6px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  transform-origin: top;
+
+  @for $i from 1 through 4 {
+    &:nth-child(#{$i}) {
+      z-index: 5 - $i;
+    }
+  }
+}
+
+.app-pd__calendar-month {
+  padding: 9px 0 3px;
+  color: #ffffff;
+  background: #b3261e;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.app-pd__calendar-day {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: $app-pd-serif;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.app-pd:not(.app-pd--js) .app-pd__calendar-page:not(:last-child),
+.app-pd--js.is-granted .app-pd__calendar-page:not(:last-child) {
+  display: none;
+}
+
+.app-pd--js.is-later .app-pd__calendar-page {
+  @for $i from 1 through 3 {
+    &:nth-child(#{$i}) {
+      animation: app-pd-flip 0.7s ease-in ($i - 1) * 1.05s + 0.3s both;
+    }
+  }
+}
+
+// 3. The participant's phone
+.app-pd__phone {
+  max-width: 300px;
+  margin: 0 auto;
+  padding: 11px;
+  border-radius: 40px;
+  background: #18191b;
+  box-shadow:
+    inset 0 0 0 2px #3b3e43,
+    $app-pd-shadow-lifted;
+}
+
+.app-pd__phone-screen {
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #ffffff;
+
+  p {
+    margin: 0;
+  }
+}
+
+.app-pd__phone-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 22px 4px;
+  font-family: $app-pd-system-font;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app-pd__phone-island {
+  width: 78px;
+  height: 22px;
+  border-radius: 11px;
+  background: #18191b;
+}
+
+.app-pd__phone-signal {
+  width: 22px;
+  height: 11px;
+  background:
+    linear-gradient(#0b0c0c, #0b0c0c) 0 100% / 4px 40% no-repeat,
+    linear-gradient(#0b0c0c, #0b0c0c) 6px 100% / 4px 60% no-repeat,
+    linear-gradient(#0b0c0c, #0b0c0c) 12px 100% / 4px 80% no-repeat,
+    linear-gradient(#0b0c0c, #0b0c0c) 18px 100% / 4px 100% no-repeat;
+}
+
+.app-pd__phone-app {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid #e5e6e7;
+  font-family: $app-pd-system-font;
+  font-size: 24px;
+  font-weight: 800;
+}
+
 .app-pd__badge {
   display: none;
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
   color: #ffffff;
   background: #d4351c;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 22px;
   text-align: center;
 }
 
 .app-pd.is-emailed .app-pd__badge,
 .app-pd:not(.app-pd--js) .app-pd__badge {
-  display: block;
+  display: inline-block;
   animation: app-pd-pop 0.45s $app-pd-bounce 0.3s both;
+}
+
+// It buzzes as the email lands
+.app-pd.is-emailed .app-pd__phone {
+  animation: app-pd-buzz 0.12s linear 0.2s 6;
 }
 
 .app-pd__inbox {
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid $app-pd-line;
-  border-radius: 6px;
-  background: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   list-style: none;
 }
 
 .app-pd__mail {
   display: grid;
   gap: 2px;
-  padding: 12px 14px 12px 28px;
+  padding: 11px 14px 11px 26px;
   border-bottom: 1px solid #e5e6e7;
   color: #505a5f;
   font-size: 13px;
@@ -922,14 +1352,31 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   gap: 8px;
 }
 
+.app-pd__mail-sender {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The older emails, one line each as a phone shows them
+.app-pd__mail:not(.app-pd__mail--new) {
+  .app-pd__mail-subject,
+  .app-pd__mail-preview {
+    white-space: nowrap;
+  }
+}
+
 .app-pd__mail-time {
   flex: none;
   font-size: 12px;
 }
 
 .app-pd__mail-subject {
+  overflow: hidden;
   color: #0b0c0c;
   font-size: 14px;
+  text-overflow: ellipsis;
 }
 
 .app-pd__mail-preview {
@@ -945,8 +1392,8 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   &::before {
     content: '';
     position: absolute;
-    top: 18px;
-    left: 11px;
+    top: 17px;
+    left: 10px;
     width: 9px;
     height: 9px;
     border-radius: 50%;
@@ -971,27 +1418,33 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
-// The buttons under the stage
-.app-pd__actions {
+// The buttons: Submit under the participant's papers, Open email under
+// their phone (Watch again is in the research bar)
+.app-pd__act {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: center;
-  gap: 16px 24px;
-  min-height: 96px;
-  padding-top: 36px;
+
+  &--phone {
+    padding-top: 26px;
+  }
+
+  .app-pd__button:not(.app-pd__button--go) {
+    font-size: 18px;
+  }
 }
 
 .app-pd__button {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 28px 14px;
+  padding: 17px 32px 16px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 999px;
   color: #ffffff;
-  background: $app-pd-accent;
-  box-shadow: 0 3px 0 $app-pd-accent-dark;
+  background: $app-pd-ink;
+  box-shadow:
+    0 4px 0 #000000,
+    0 14px 24px -8px rgba(0, 0, 0, 0.6);
   font: inherit;
   font-size: 20px;
   font-weight: 700;
@@ -1003,11 +1456,11 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     background 0.2s ease;
 
   &:hover {
-    background: #155a94;
+    background: #3a3833;
   }
 
   &:active {
-    box-shadow: 0 1px 0 $app-pd-accent-dark;
+    box-shadow: 0 1px 0 #000000;
     transform: translateY(3px);
   }
 
@@ -1019,24 +1472,27 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
+// Open email: paper white, so it is the brightest thing on the desk
 .app-pd__button--go {
-  background: $app-pd-green;
-  box-shadow: 0 3px 0 #002d18;
+  box-shadow:
+    0 4px 0 #b8ae98,
+    0 14px 24px -8px rgba(0, 0, 0, 0.6);
   font-size: 22px;
 
   &:link,
   &:visited,
   &:focus {
-    color: #ffffff;
-    background: $app-pd-green;
+    color: $app-pd-ink;
+    background: $app-pd-paper;
   }
 
   &:hover {
-    background: #005a30;
+    color: $app-pd-ink;
+    background: #ffffff;
   }
 
   &:active {
-    box-shadow: 0 1px 0 #002d18;
+    box-shadow: 0 1px 0 #b8ae98;
   }
 }
 
@@ -1045,15 +1501,19 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   align-items: center;
   gap: 12px;
   margin: 0;
+  padding: 12px 22px;
+  border-radius: 999px;
   color: $app-pd-muted;
-  font-size: 18px;
+  background: rgba(255, 253, 246, 0.94);
+  box-shadow: $app-pd-shadow;
+  font-size: 16px;
 }
 
 .app-pd__spinner {
   width: 20px;
   height: 20px;
-  border: 3px solid #e5e6e7;
-  border-top-color: $app-pd-accent;
+  border: 3px solid #e5e0d2;
+  border-top-color: $app-pd-ink;
   border-radius: 50%;
   animation: app-pd-spin 0.8s linear infinite;
 }
@@ -1197,6 +1657,34 @@ $app-pd-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   to {
     opacity: 1;
     transform: translateY(-50%) rotate(-10deg) scale(1);
+  }
+}
+
+// A calendar page torn off upwards
+@keyframes app-pd-flip {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: rotateX(-110deg) translateY(-10px);
+  }
+}
+
+@keyframes app-pd-buzz {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  25% {
+    transform: translateX(-3px) rotate(-1deg);
+  }
+
+  75% {
+    transform: translateX(3px) rotate(1deg);
   }
 }
 

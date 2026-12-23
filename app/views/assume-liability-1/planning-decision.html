@@ -4,21 +4,23 @@
   opened from the footer of that journey's email and commitment certificate.
 
   The participant presses "Submit planning application with commitment
-  certificate" and watches it play out across three places: their desk,
-  the council's system (the commitment arrives For review, is Reviewed, then
-  "8 weeks later" planning permission is Granted) and their inbox, where the
-  service's email lands. "Open email" hands their commitment over to the
-  assume liability journey and opens permission-email
+  certificate" and watches it play out on a desk seen from above: their
+  planning application and certificate, a laptop showing the council's
+  system (the commitment arrives For review, is Reviewed, then the desk
+  calendar flips "8 weeks later" and planning permission is Granted) and
+  their phone, where the service's email lands. "Open email" hands their
+  commitment over to the assume liability journey and opens permission-email
   (app/lib/assume-liability-1/hooks.js, permissionEmail).
 
   Not part of the service under test, so its words live here rather than in
-  content/, and it wears the research chrome (system font, purple, rounded)
-  like the participant details box. The service's own things (certificate,
-  council system, email) are drawn as miniatures in the GOV.UK font. The NRL
-  reference has the same yellow highlight on each, so the participant can
-  follow it through. Styles: app/assets/sass/_planning-decision.scss;
-  timeline: app/assets/javascripts/planning-decision.js. Without JavaScript
-  everything shows at once, with Open email.
+  content/, and it is drawn as a desk (wood, paper, a laptop, a phone) so
+  nobody takes it for a GOV.UK page. The service's own things (certificate,
+  council system, email) appear on the paper and screens in a system font.
+  The NRL reference has the same yellow highlight on each, so the
+  participant can follow it through. Styles:
+  app/assets/sass/_planning-decision.scss; timeline:
+  app/assets/javascripts/planning-decision.js. Without JavaScript everything
+  shows at once, with Open email.
 #}
 <!DOCTYPE html>
 <html lang="en">
@@ -36,41 +38,45 @@
   <header class="app-pd__bar">
     <span class="app-pd__pill">User research</span>
     <span class="app-pd__bar-title">What happens next <span class="app-pd__bar-note">(not part of the service)</span></span>
-    <button type="button" class="app-pd__link-button" data-pd-skip>Skip to the email</button>
+    <button type="button" class="app-pd__link-button app-pd__skip" data-pd-skip>Skip to the email</button>
+    <button type="button" class="app-pd__link-button app-pd__again" data-pd-again>Watch again</button>
   </header>
 
-  <div class="app-pd__headlines" aria-live="polite">
-    <div class="app-pd__headline" data-headline="ready">
-      <p class="app-pd__eyebrow">Step 1 of 3 · You</p>
-      <h1 class="app-pd__title" tabindex="-1">Submit your planning application</h1>
-      <p class="app-pd__lead">You have your commitment certificate. Next, you would send it to {{ council }} with your planning application.</p>
+  <div class="app-pd__top">
+    {# The headline, on a sheet of notepaper taped to the desk #}
+    <div class="app-pd__headlines" aria-live="polite">
+      <div class="app-pd__headline" data-headline="ready">
+        <p class="app-pd__eyebrow">Step 1 of 3 · You</p>
+        <h1 class="app-pd__title" tabindex="-1">Submit your planning application</h1>
+        <p class="app-pd__lead">You have your commitment certificate. Next, you would send it to {{ council }} with your planning application.</p>
+      </div>
+      <div class="app-pd__headline" data-headline="council" hidden>
+        <p class="app-pd__eyebrow">Step 2 of 3 · {{ council }}</p>
+        <h1 class="app-pd__title" tabindex="-1">The council considers your application</h1>
+        <p class="app-pd__lead">The council checks your commitment certificate, adds the commitment to its records and decides your planning application.</p>
+      </div>
+      <div class="app-pd__headline" data-headline="granted" hidden>
+        <p class="app-pd__eyebrow">Step 2 of 3 · {{ council }}</p>
+        <h1 class="app-pd__title" tabindex="-1">Planning permission is granted</h1>
+        <p class="app-pd__lead">{{ council }} granted planning permission on {{ grantedOn }} and told the nature restoration levy service.</p>
+      </div>
+      <div class="app-pd__headline" data-headline="email" hidden>
+        <p class="app-pd__eyebrow">Step 3 of 3 · Your phone</p>
+        <h1 class="app-pd__title" tabindex="-1">You have a new email</h1>
+        <p class="app-pd__lead">The nature restoration levy service has emailed you about <mark class="app-pd__nrl">{{ commitment.reference }}</mark>.</p>
+      </div>
     </div>
-    <div class="app-pd__headline" data-headline="council" hidden>
-      <p class="app-pd__eyebrow">Step 2 of 3 · {{ council }}</p>
-      <h1 class="app-pd__title" tabindex="-1">The council considers your application</h1>
-      <p class="app-pd__lead">The council checks your commitment certificate, adds the commitment to its records and decides your planning application.</p>
-    </div>
-    <div class="app-pd__headline" data-headline="granted" hidden>
-      <p class="app-pd__eyebrow">Step 2 of 3 · {{ council }}</p>
-      <h1 class="app-pd__title" tabindex="-1">Planning permission is granted</h1>
-      <p class="app-pd__lead">{{ council }} granted planning permission on {{ grantedOn }} and told the nature restoration levy service.</p>
-    </div>
-    <div class="app-pd__headline" data-headline="email" hidden>
-      <p class="app-pd__eyebrow">Step 3 of 3 · Your inbox</p>
-      <h1 class="app-pd__title" tabindex="-1">You have a new email</h1>
-      <p class="app-pd__lead">The nature restoration levy service has emailed you about <mark class="app-pd__nrl">{{ commitment.reference }}</mark>.</p>
-    </div>
+    <span class="app-pd__mug" aria-hidden="true"></span>
   </div>
 
   <div class="app-pd__stage">
+    <span class="app-pd__lamp" aria-hidden="true"></span>
 
-    {# 1. The participant's desk: the certificate goes into the application above it #}
+    {# 1. The participant's papers: the certificate goes into the application above it #}
     <section class="app-pd__actor app-pd__actor--you" aria-labelledby="app-pd-you">
       <h2 class="app-pd__actor-title" id="app-pd-you">
-        <span class="app-pd__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" fill="currentColor"/></svg>
-        </span>
-        <span>You<span class="app-pd__actor-sub">{{ applicant }}</span></span>
+        <span class="app-pd__label">You</span>
+        <span class="app-pd__actor-sub">{{ applicant }}</span>
         <span class="app-pd__done" aria-hidden="true">✓</span>
       </h2>
 
@@ -86,6 +92,7 @@
           <p class="app-pd__sent">Sent to {{ council }}</p>
         </div>
         <div class="app-pd__certificate app-pd-service">
+          <span class="app-pd__clip" aria-hidden="true"></span>
           <p class="app-pd__certificate-title">Nature restoration levy – commitment certificate</p>
           <dl class="app-pd__facts">
             <div><dt>Full name</dt><dd>{{ commitment.holder }}</dd></div>
@@ -94,128 +101,151 @@
             <div><dt>Number of units</dt><dd>{{ commitment.units }}</dd></div>
             <div><dt>Date of issue</dt><dd>{{ commitment.issueDate }}</dd></div>
           </dl>
-          <span class="app-pd__seal" aria-hidden="true"></span>
         </div>
+        <span class="app-pd__pen" aria-hidden="true"></span>
+      </div>
 
+      <div class="app-pd__act">
+        <button type="button" class="app-pd__button" data-pd-submit>Submit planning application with commitment certificate</button>
+        <p class="app-pd__waiting" data-pd-waiting><span class="app-pd__spinner" aria-hidden="true"></span>{{ council }} is considering your application</p>
       </div>
     </section>
 
     <div class="app-pd__wire app-pd__wire--1" aria-hidden="true">
       <span class="app-pd__wire-line"></span>
-      <span class="app-pd__wire-dot"></span>
+      <span class="app-pd__wire-dot"><svg viewBox="0 0 38 26" width="38" height="26"><rect x="0.75" y="0.75" width="36.5" height="24.5" rx="2" fill="#fffdf6" stroke="#a89f8c" stroke-width="1.5"/><path d="M1.5 24.5 15 12.5M36.5 24.5 23 12.5" fill="none" stroke="#d3cab7" stroke-width="1.25"/><path d="M1.5 1.5 19 15.5 36.5 1.5Z" fill="#efe7d4" stroke="#a89f8c" stroke-width="1.5" stroke-linejoin="round"/><circle cx="19" cy="14.5" r="3.5" fill="#b3261e"/></svg></span>
       <span class="app-pd__wire-label">Application and certificate</span>
     </div>
 
-    {# 2. The council's system: the commitment arrives, then the decision #}
+    {# 2. The council's laptop: the commitment arrives, then the decision #}
     <section class="app-pd__actor app-pd__actor--council" aria-labelledby="app-pd-council">
       <h2 class="app-pd__actor-title" id="app-pd-council">
-        <span class="app-pd__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2 2 7v2h20V7L12 2zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z" fill="currentColor"/></svg>
-        </span>
-        <span>{{ council }}<span class="app-pd__actor-sub">Local planning authority</span></span>
+        <span class="app-pd__label">{{ council }}</span>
+        <span class="app-pd__actor-sub">Local planning authority</span>
         <span class="app-pd__done" aria-hidden="true">✓</span>
       </h2>
 
       <div class="app-pd__council">
-        <div class="app-pd__window app-pd-service">
-          <div class="app-pd__window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="app-pd__window-header">
-            <span>Manage commitments for the nature restoration levy</span>
-          </div>
-          <div class="app-pd__window-body">
-            <p class="app-pd__window-heading">Commitments</p>
-            <table class="app-pd__table">
-              <thead>
-                <tr><th scope="col">NRL reference</th><th scope="col">Status</th><th scope="col">Planning</th></tr>
-              </thead>
-              <tbody>
-                <tr class="app-pd__new-row">
-                  <td><mark class="app-pd__nrl">{{ commitment.reference }}</mark><span class="app-pd__row-sub">{{ record.planningReference }}</span></td>
-                  <td>
-                    <span class="app-pd__tag app-pd__tag--light-blue app-pd__status-for-review">For review</span>
-                    <span class="app-pd__tag app-pd__tag--green app-pd__status-reviewed">Reviewed</span>
-                  </td>
-                  <td>
-                    <span class="app-pd__tag app-pd__tag--grey app-pd__planning-applied">Applied</span>
-                    <span class="app-pd__tag app-pd__tag--green app-pd__planning-granted">Granted</span>
-                  </td>
-                </tr>
-                {% for row in otherRows %}
-                <tr>
-                  <td>{{ row.reference }}<span class="app-pd__row-sub">{{ row.planning }}</span></td>
-                  <td><span class="app-pd__tag app-pd__tag--green">Reviewed</span></td>
-                  <td><span class="app-pd__tag app-pd__tag--grey">Applied</span></td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
+        <div class="app-pd__laptop">
+          <div class="app-pd__laptop-screen">
+            <div class="app-pd__window app-pd-service">
+              <div class="app-pd__window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="app-pd__window-header">
+                <span>Manage commitments for the nature restoration levy</span>
+              </div>
+              <div class="app-pd__window-body">
+                <p class="app-pd__window-heading">Commitments</p>
+                <table class="app-pd__table">
+                  <thead>
+                    <tr><th scope="col">NRL reference</th><th scope="col">Status</th><th scope="col">Planning</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr class="app-pd__new-row">
+                      <td><mark class="app-pd__nrl">{{ commitment.reference }}</mark><span class="app-pd__row-sub">{{ record.planningReference }}</span></td>
+                      <td>
+                        <span class="app-pd__tag app-pd__tag--light-blue app-pd__status-for-review">For review</span>
+                        <span class="app-pd__tag app-pd__tag--green app-pd__status-reviewed">Reviewed</span>
+                      </td>
+                      <td>
+                        <span class="app-pd__tag app-pd__tag--grey app-pd__planning-applied">Applied</span>
+                        <span class="app-pd__tag app-pd__tag--green app-pd__planning-granted">Granted</span>
+                      </td>
+                    </tr>
+                    {% for row in otherRows %}
+                    <tr>
+                      <td>{{ row.reference }}<span class="app-pd__row-sub">{{ row.planning }}</span></td>
+                      <td><span class="app-pd__tag app-pd__tag--green">Reviewed</span></td>
+                      <td><span class="app-pd__tag app-pd__tag--grey">Applied</span></td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
 
-          <div class="app-pd__later" aria-hidden="true">
-            <span class="app-pd__later-text">8 weeks later</span>
-            <span class="app-pd__later-bar"></span>
-          </div>
+              <div class="app-pd__later" aria-hidden="true">
+                <span class="app-pd__later-text">8 weeks later</span>
+                <span class="app-pd__later-bar"></span>
+              </div>
 
-          <div class="app-pd__notice">
-            <p class="app-pd__notice-title">Decision notice</p>
-            <p class="app-pd__notice-body">Application {{ record.planningReference }}<br>Decided {{ grantedOn }}</p>
-            <span class="app-pd__stamp">Granted</span>
+              <div class="app-pd__notice">
+                <p class="app-pd__notice-title">Decision notice</p>
+                <p class="app-pd__notice-body">Application {{ record.planningReference }}<br>Decided {{ grantedOn }}</p>
+                <span class="app-pd__stamp">Granted</span>
+              </div>
+            </div>
+          </div>
+          <div class="app-pd__laptop-base" aria-hidden="true">
+            <span class="app-pd__keys"></span>
+            <span class="app-pd__trackpad"></span>
           </div>
         </div>
 
-        <ol class="app-pd__checks">
-          <li class="app-pd__check app-pd__check--1">Planning application received</li>
-          <li class="app-pd__check app-pd__check--2">Commitment certificate checked</li>
-          <li class="app-pd__check app-pd__check--3">Commitment added to the council's records</li>
-          <li class="app-pd__check app-pd__check--4">Planning permission granted</li>
-        </ol>
+        <div class="app-pd__beside">
+          {# What the council does, ticked off on a sticky note #}
+          <ol class="app-pd__checks">
+            <li class="app-pd__check app-pd__check--1">Application received</li>
+            <li class="app-pd__check app-pd__check--2">Certificate checked</li>
+            <li class="app-pd__check app-pd__check--3">Commitment added to records</li>
+            <li class="app-pd__check app-pd__check--4">Planning permission granted</li>
+          </ol>
+
+          {# A desk calendar: flips from the day the application went in to the decision #}
+          <div class="app-pd__calendar" aria-hidden="true">
+            {% for page in calendar %}
+            <span class="app-pd__calendar-page">
+              <span class="app-pd__calendar-month">{{ page.month }}</span>
+              <span class="app-pd__calendar-day">{{ page.day }}</span>
+            </span>
+            {% endfor %}
+          </div>
+        </div>
       </div>
     </section>
 
     <div class="app-pd__wire app-pd__wire--2" aria-hidden="true">
       <span class="app-pd__wire-line"></span>
-      <span class="app-pd__wire-dot"></span>
+      <span class="app-pd__wire-dot"><svg viewBox="0 0 38 26" width="38" height="26"><rect x="0.75" y="0.75" width="36.5" height="24.5" rx="2" fill="#fffdf6" stroke="#a89f8c" stroke-width="1.5"/><path d="M1.5 24.5 15 12.5M36.5 24.5 23 12.5" fill="none" stroke="#d3cab7" stroke-width="1.25"/><path d="M1.5 1.5 19 15.5 36.5 1.5Z" fill="#efe7d4" stroke="#a89f8c" stroke-width="1.5" stroke-linejoin="round"/><circle cx="19" cy="14.5" r="3.5" fill="#b3261e"/></svg></span>
       <span class="app-pd__wire-label">Decision shared with the levy service</span>
     </div>
 
-    {# 3. The participant's inbox: the service's email arrives #}
+    {# 3. The participant's phone: the service's email arrives #}
     <section class="app-pd__actor app-pd__actor--inbox" aria-labelledby="app-pd-inbox">
       <h2 class="app-pd__actor-title" id="app-pd-inbox">
-        <span class="app-pd__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3 6 9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          <span class="app-pd__badge">1</span>
-        </span>
-        <span>Your inbox<span class="app-pd__actor-sub">{{ commitment.holder }}</span></span>
+        <span class="app-pd__label">You</span>
+        <span class="app-pd__actor-sub">{{ commitment.holder }}</span>
       </h2>
 
-      <ul class="app-pd__inbox app-pd-service">
-        <li class="app-pd__mail app-pd__mail--new">
-          <span class="app-pd__mail-from">Nature Restoration Fund service <span class="app-pd__mail-time">Just now</span></span>
-          <span class="app-pd__mail-subject">Nature restoration levy – planning permission granted</span>
-          <span class="app-pd__mail-preview">Planning permission has been granted for your development, you can now assume liability… <mark class="app-pd__nrl">{{ commitment.reference }}</mark></span>
-        </li>
-        <li class="app-pd__mail">
-          <span class="app-pd__mail-from">Nature Restoration Fund service <span class="app-pd__mail-time">Earlier</span></span>
-          <span class="app-pd__mail-subject">{{ commitment.reference }} – Nature restoration levy commitment certificate</span>
-          <span class="app-pd__mail-preview">You have requested to use the nature restoration levy</span>
-        </li>
-        <li class="app-pd__mail">
-          <span class="app-pd__mail-from">Nature Restoration Fund service <span class="app-pd__mail-time">Earlier</span></span>
-          <span class="app-pd__mail-subject">{{ quoteReference }} – Nature restoration levy quote</span>
-          <span class="app-pd__mail-preview">Nature restoration levy – quote</span>
-        </li>
-      </ul>
-    </section>
-  </div>
+      <div class="app-pd__phone">
+        <div class="app-pd__phone-screen app-pd-service">
+          <p class="app-pd__phone-status" aria-hidden="true"><span>9:41</span><span class="app-pd__phone-island"></span><span class="app-pd__phone-signal"></span></p>
+          <p class="app-pd__phone-app">Inbox <span class="app-pd__badge">1</span></p>
+          <ul class="app-pd__inbox">
+            <li class="app-pd__mail app-pd__mail--new">
+              <span class="app-pd__mail-from"><span class="app-pd__mail-sender">Nature Restoration Fund service</span> <span class="app-pd__mail-time">Just now</span></span>
+              <span class="app-pd__mail-subject">Nature restoration levy – planning permission granted</span>
+              <span class="app-pd__mail-preview">Planning permission has been granted for your development, you can now assume liability… <mark class="app-pd__nrl">{{ commitment.reference }}</mark></span>
+            </li>
+            <li class="app-pd__mail">
+              <span class="app-pd__mail-from"><span class="app-pd__mail-sender">Nature Restoration Fund service</span> <span class="app-pd__mail-time">Earlier</span></span>
+              <span class="app-pd__mail-subject">{{ commitment.reference }} – Nature restoration levy commitment certificate</span>
+              <span class="app-pd__mail-preview">You have requested to use the nature restoration levy</span>
+            </li>
+            <li class="app-pd__mail">
+              <span class="app-pd__mail-from"><span class="app-pd__mail-sender">Nature Restoration Fund service</span> <span class="app-pd__mail-time">Earlier</span></span>
+              <span class="app-pd__mail-subject">{{ quoteReference }} – Nature restoration levy quote</span>
+              <span class="app-pd__mail-preview">Nature restoration levy – quote</span>
+            </li>
+          </ul>
+        </div>
+      </div>
 
-  <div class="app-pd__actions">
-    <button type="button" class="app-pd__button" data-pd-submit>Submit planning application with commitment certificate</button>
-    <p class="app-pd__waiting" data-pd-waiting><span class="app-pd__spinner" aria-hidden="true"></span>{{ council }} is considering your application</p>
-    <a class="app-pd__button app-pd__button--go" href="{{ openEmailHref }}" data-pd-open>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3 6 9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-      Open email
-    </a>
-    <button type="button" class="app-pd__link-button app-pd__again" data-pd-again>Watch again</button>
+      <div class="app-pd__act app-pd__act--phone">
+        <a class="app-pd__button app-pd__button--go" href="{{ openEmailHref }}" data-pd-open>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3 6 9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          Open email
+        </a>
+      </div>
+    </section>
   </div>
 </main>
 <script src="/public/javascripts/planning-decision.js"></script>

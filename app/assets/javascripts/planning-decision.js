@@ -60,12 +60,30 @@
     }
   }
 
-  function apply(step) {
+  // On a narrow screen the places are stacked down the page, so each one
+  // is brought into view as something starts happening in it
+  function follow(actor) {
+    if (!window.matchMedia('(max-width: 1000px)').matches) {
+      return
+    }
+    var place = root.querySelector('.app-pd__actor--' + actor)
+    if (place) {
+      place.scrollIntoView({
+        block: 'center',
+        behavior: reduce ? 'auto' : 'smooth'
+      })
+    }
+  }
+
+  function apply(step, jumping) {
     step.flags.forEach(function (flag) {
       root.classList.add('is-' + flag)
     })
     if (step.actor) {
       root.setAttribute('data-actor', step.actor)
+      if (!jumping) {
+        follow(step.actor)
+      }
     }
     if (step.headline) {
       showHeadline(step.headline)
@@ -102,7 +120,9 @@
   function jumpToEnd() {
     clear()
     root.classList.add('is-instant')
-    STEPS.forEach(apply)
+    STEPS.forEach(function (step) {
+      apply(step, true)
+    })
     finish()
     // Back to animating once the jump has been drawn
     window.requestAnimationFrame(function () {

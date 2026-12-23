@@ -1054,6 +1054,17 @@ const cancelCommitment = {
  * see handedOver), forgets any earlier run through this journey's records,
  * turns the research list on (as ?ur=1 does) and opens permission-email.
  */
+// The desk calendar's pages on planning-decision: from the day the
+// application went in, 8 weeks before the decision, to the decision itself
+function calendarPages(decided) {
+  const end = new Date(decided)
+  return [56, 37, 18, 0].map((daysBefore) => {
+    const date = new Date(end)
+    date.setDate(end.getDate() - daysBefore)
+    return { day: date.getDate(), month: MONTHS[date.getMonth()] }
+  })
+}
+
 const permissionEmail = {
   routes(router, journey) {
     const routes = {
@@ -1089,6 +1100,7 @@ const permissionEmail = {
           ? String(data.quoteReference).toUpperCase()
           : 'NRL-123456',
         grantedOn: formatDate(granted.grantedOn),
+        calendar: calendarPages(granted.grantedOn),
         // Two weeks of the council's own, under the new one in its table
         otherRows: [
           { reference: 'NRL-604117', planning: '2026/1187/FUL' },
