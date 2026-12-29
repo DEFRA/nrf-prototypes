@@ -270,6 +270,12 @@ test.describe('AI 2I issues', () => {
     ])
   })
 
+  test('have a page each for the copy and for pushes', async ({ request }) => {
+    for (const path of ['/tools/2i', '/tools/2i/pushes']) {
+      expect((await request.get(path)).status(), path).toBe(200)
+    }
+  })
+
   test('are listed at /tools/2i, linked from the homepage', async ({
     page
   }) => {

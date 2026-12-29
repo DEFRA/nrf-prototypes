@@ -32,9 +32,9 @@ const {
 // The findings on every page, or on `only` some, split into those still
 // open and those already decided. The house checks run now; Claude's are
 // from the last time it read each page
-function check({ only = null, mocks = false } = {}) {
+function check({ only = null, mocks = false, root } = {}) {
   const style = readStyle()
-  const entries = collectCopy({ mocks, style })
+  const entries = collectCopy({ mocks, style, root })
   const pages = new Map(entries.map((entry) => [entry.file, entry.page]))
   const decisions = readDecisions()
   const house = houseChecks(entries, style, { only })
@@ -70,10 +70,11 @@ async function askClaude({
   only = null,
   all = false,
   mocks = false,
+  root,
   onBatch
 } = {}) {
   const style = readStyle()
-  const entries = collectCopy({ mocks, style })
+  const entries = collectCopy({ mocks, style, root })
   const report = readReport()
   const unread = entries.filter(
     (entry) =>

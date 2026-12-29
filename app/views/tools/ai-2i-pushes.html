@@ -1,0 +1,55 @@
+{% extends "layouts/main.html" %}
+
+{#
+  AI 2I: what each push to main brought (app/lib/ai-2i/pushes.js). Pages are
+  read as pushed, so a link shows the same words only once they are pulled.
+#}
+{% from "tools/_ai-2i-issue.html" import issueCard %}
+
+{% block pageTitle %}Pushes - AI 2I - GOV.UK{% endblock %}
+
+{% block head %}
+{{ super() }}
+{% include "tools/_ai-2i-style.html" %}
+{% endblock %}
+
+{% block beforeContent %}
+{{ govukBackLink({ text: "AI 2I", href: "/tools/2i" }) }}
+{% endblock %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl">What each push brought</h1>
+    <p class="govuk-body">When copy is pushed to GitHub, AI 2I reads the pages that changed. Findings go once the words are changed on GitHub or left as they are.</p>
+    <p class="govuk-body">{% if checkedAt %}Last looked at GitHub: {{ checkedAt }}.{% else %}It has not looked at GitHub yet. To turn it on, run <code>npm run 2i:watch -- on</code>.{% endif %}</p>
+    {% if failure %}
+    {{ govukInsetText({ text: "Claude could not read the latest push: " + failure }) }}
+    {% endif %}
+    <p class="govuk-body">Pull the latest changes to see the same words when you open a page.</p>
+
+    {% for push in pushes %}
+    <h2 class="govuk-heading-l govuk-!-margin-top-7 govuk-!-margin-bottom-2">{{ push.authors | join(" and ") or "Someone" }}, {{ push.at }}</h2>
+    <p class="govuk-body-s">{{ push.files }} {{ "page" if push.files == 1 else "pages" }} read{% if not push.claude %} without Claude{% endif %}. {% for commit in push.commits.slice(0, 3) %}“{{ commit.subject }}”{% if not loop.last %}, {% endif %}{% endfor %}{% if push.commits.length > 3 %} and {{ push.commits.length - 3 }} more{% endif %}</p>
+    {% if push.fresh.length %}
+    <p class="govuk-body">
+      <button type="button" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-copy-text="{{ push.shareText }}">Copy this list</button>
+      <span class="two-eye__copied" role="status"></span>
+    </p>
+    {% for issue in push.fresh %}{{ issueCard(issue, whereIs, null, true) }}{% endfor %}
+    {% else %}
+    <p class="govuk-body">{{ "Everything raised about the new words is dealt with." if push.raised else "Nothing to look at." }}</p>
+    {% endif %}
+    {% if push.before.length %}
+    <details class="govuk-details">
+      <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ push.before.length }} more on these pages, there before this push</span></summary>
+      <div class="govuk-details__text">{% for issue in push.before %}{{ issueCard(issue, whereIs, null, true) }}{% endfor %}</div>
+    </details>
+    {% endif %}
+    {% else %}
+    <p class="govuk-body govuk-!-font-weight-bold">No pushes read yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% include "tools/_ai-2i-copy.html" %}
+{% endblock %}

@@ -1,0 +1,57 @@
+{# One thing AI 2I raised, on /tools/2i and /tools/2i/pushes. An
+   imported macro does not see the kit's global components, so it brings its
+   own #}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% macro pageLink(place) %}{% if place.href %}<a class="govuk-link" href="{{ place.href }}" target="_blank" rel="noopener">{{ place.name }} (opens in new tab)</a>{% else %}{{ place.name }}{% endif %}{% endmacro %}
+
+{% macro issueCard(issue, whereIs, failed, readOnly) %}
+<section class="two-eye__issue two-eye__issue--{{ issue.level }}" id="issue-{{ issue.id }}">
+  <p class="govuk-body-s two-eye__check">{{ issue.checkName }}{% if issue.places.length > 1 %} · {{ issue.places.length }} places{% endif %}</p>
+  {% if issue.by == "claude" %}
+  <p class="govuk-body two-eye__quote">{% if issue.diff %}{% for part in issue.diff %}{% if part.type == "same" %}{{ part.text }}{% elif part.type == "removed" %}<del>{{ part.text }}</del>{% else %}<ins>{{ part.text }}</ins>{% endif %}{% endfor %}{% else %}“{{ issue.quote }}”{% endif %}</p>
+  <p class="govuk-body">{{ issue.message }}{% if issue.diff %} <span class="govuk-hint">The words in green are a suggestion.</span>{% endif %}</p>
+  {% elif issue.diff %}
+  <p class="govuk-body two-eye__quote two-eye__quote--long">{% for part in issue.diff %}{% if part.type == "same" %}{{ part.text }}{% elif part.type == "removed" %}<del>{{ part.text }}</del>{% else %}<ins>{{ part.text }}</ins>{% endif %}{% endfor %}</p>
+  <p class="govuk-body-s">This page has the words in <del>red</del>. {{ "Another page has" if issue.seeAlso.length == 1 else (issue.seeAlso.length + " other pages have") }} the words in <ins>green</ins> instead.</p>
+  {% else %}
+  <p class="govuk-body two-eye__quote">“{{ issue.quote }}”</p>
+  <p class="govuk-body">{{ issue.message }}{% if issue.suggestion and issue.check == "spelling" %}. Did you mean “{{ issue.suggestion }}”?{% endif %}</p>
+  {% endif %}
+  <ul class="govuk-list govuk-list--bullet govuk-body-s two-eye__places">
+    {% for place in issue.places %}
+    <li>{{ pageLink(place) }}<br><code>{{ whereIs(place) }}</code></li>
+    {% endfor %}
+  </ul>
+  {% if issue.seeAlso.length %}
+  <details class="govuk-details">
+    <summary class="govuk-details__summary"><span class="govuk-details__summary-text">Compare with {{ "the other page" if issue.seeAlso.length == 1 else (issue.seeAlso.length + " other pages") }}</span></summary>
+    <div class="govuk-details__text">
+      <ul class="govuk-list govuk-body-s two-eye__places">
+        {% for place in issue.seeAlso %}
+        <li>{{ pageLink(place) }}<br><code>{{ place.file }}</code></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </details>
+  {% endif %}
+  {% if not readOnly %}
+  <details class="govuk-details"{% if failed == issue.id %} open{% endif %}>
+    <summary class="govuk-details__summary"><span class="govuk-details__summary-text">Leave as it is</span></summary>
+    <div class="govuk-details__text">
+      <form action="/tools/2i/leave" method="post" novalidate>
+        <input type="hidden" name="issue" value="{{ issue.id }}">
+        {{ govukInput({
+          id: "why-" + issue.id,
+          name: "why",
+          label: { text: "Why is this right?" },
+          hint: { text: "Saved with the prototype, so nobody is asked again" },
+          errorMessage: { text: "Enter why this is right" } if failed == issue.id
+        }) }}
+        {{ govukButton({ text: "Leave as it is", classes: "govuk-button--secondary govuk-!-margin-bottom-0" }) }}
+      </form>
+    </div>
+  </details>
+  {% endif %}
+</section>
+{% endmacro %}

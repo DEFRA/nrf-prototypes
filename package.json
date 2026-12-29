@@ -21,7 +21,8 @@
     "test:e2e:debug": "playwright test --debug",
     "tiles:install": "brew list tippecanoe || brew install tippecanoe",
     "tiles:convert": "cd tileserver && ./convert-all.sh",
-    "2i": "node scripts/ai-2i.js"
+    "2i": "node scripts/ai-2i.js",
+    "2i:watch": "node scripts/ai-2i-watch.js"
   },
   "lint-staged": {
     "*.{cjs,js,json,md}": "prettier --check"

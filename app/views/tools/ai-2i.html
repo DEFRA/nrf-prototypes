@@ -9,71 +9,10 @@
 
 {% block head %}
 {{ super() }}
-<style>
-  .two-eye__issue { border: 1px solid #b1b4b6; border-left: 5px solid #f47738; padding: 15px 20px; margin-bottom: 20px; }
-  .two-eye__issue--fix { border-left-color: #d4351c; }
-  .two-eye__check { margin: 0 0 5px; color: #505a5f; }
-  .two-eye__quote { margin: 0 0 10px; font-weight: 700; overflow-wrap: anywhere; }
-  .two-eye__quote--long { font-weight: 400; }
-  .two-eye__issue del { background: #f6d7d2; text-decoration-thickness: 2px; }
-  .two-eye__issue ins { background: #cce2d8; text-decoration: none; font-weight: 700; }
-  .two-eye__places { margin-bottom: 10px; }
-  .two-eye__places code { font-size: 14px; color: #505a5f; overflow-wrap: anywhere; }
-  .two-eye__issue .govuk-details { margin-bottom: 5px; }
-  .two-eye__copied { margin-left: 10px; color: #005a30; }
-</style>
+{% include "tools/_ai-2i-style.html" %}
 {% endblock %}
 
-{% macro pageLink(place) %}{% if place.href %}<a class="govuk-link" href="{{ place.href }}" target="_blank" rel="noopener">{{ place.name }} (opens in new tab)</a>{% else %}{{ place.name }}{% endif %}{% endmacro %}
-
-{% macro issueCard(issue, failed, whereIs) %}
-<section class="two-eye__issue two-eye__issue--{{ issue.level }}" id="issue-{{ issue.id }}">
-  <p class="govuk-body-s two-eye__check">{{ issue.checkName }}{% if issue.places.length > 1 %} · {{ issue.places.length }} places{% endif %}</p>
-  {% if issue.by == "claude" %}
-  <p class="govuk-body two-eye__quote">{% if issue.diff %}{% for part in issue.diff %}{% if part.type == "same" %}{{ part.text }}{% elif part.type == "removed" %}<del>{{ part.text }}</del>{% else %}<ins>{{ part.text }}</ins>{% endif %}{% endfor %}{% else %}“{{ issue.quote }}”{% endif %}</p>
-  <p class="govuk-body">{{ issue.message }}{% if issue.diff %} <span class="govuk-hint">The words in green are a suggestion.</span>{% endif %}</p>
-  {% elif issue.diff %}
-  <p class="govuk-body two-eye__quote two-eye__quote--long">{% for part in issue.diff %}{% if part.type == "same" %}{{ part.text }}{% elif part.type == "removed" %}<del>{{ part.text }}</del>{% else %}<ins>{{ part.text }}</ins>{% endif %}{% endfor %}</p>
-  <p class="govuk-body-s">This page has the words in <del>red</del>. {{ "Another page has" if issue.seeAlso.length == 1 else (issue.seeAlso.length + " other pages have") }} the words in <ins>green</ins> instead.</p>
-  {% else %}
-  <p class="govuk-body two-eye__quote">“{{ issue.quote }}”</p>
-  <p class="govuk-body">{{ issue.message }}{% if issue.suggestion and issue.check == "spelling" %}. Did you mean “{{ issue.suggestion }}”?{% endif %}</p>
-  {% endif %}
-  <ul class="govuk-list govuk-list--bullet govuk-body-s two-eye__places">
-    {% for place in issue.places %}
-    <li>{{ pageLink(place) }}<br><code>{{ whereIs(place) }}</code></li>
-    {% endfor %}
-  </ul>
-  {% if issue.seeAlso.length %}
-  <details class="govuk-details">
-    <summary class="govuk-details__summary"><span class="govuk-details__summary-text">Compare with {{ "the other page" if issue.seeAlso.length == 1 else (issue.seeAlso.length + " other pages") }}</span></summary>
-    <div class="govuk-details__text">
-      <ul class="govuk-list govuk-body-s two-eye__places">
-        {% for place in issue.seeAlso %}
-        <li>{{ pageLink(place) }}<br><code>{{ place.file }}</code></li>
-        {% endfor %}
-      </ul>
-    </div>
-  </details>
-  {% endif %}
-  <details class="govuk-details"{% if failed == issue.id %} open{% endif %}>
-    <summary class="govuk-details__summary"><span class="govuk-details__summary-text">Leave as it is</span></summary>
-    <div class="govuk-details__text">
-      <form action="/tools/2i/leave" method="post" novalidate>
-        <input type="hidden" name="issue" value="{{ issue.id }}">
-        {{ govukInput({
-          id: "why-" + issue.id,
-          name: "why",
-          label: { text: "Why is this right?" },
-          hint: { text: "Saved with the prototype, so nobody is asked again" },
-          errorMessage: { text: "Enter why this is right" } if failed == issue.id
-        }) }}
-        {{ govukButton({ text: "Leave as it is", classes: "govuk-button--secondary govuk-!-margin-bottom-0" }) }}
-      </form>
-    </div>
-  </details>
-</section>
-{% endmacro %}
+{% from "tools/_ai-2i-issue.html" import issueCard %}
 
 {% block beforeContent %}
 {{ govukBackLink({ text: "All journeys", href: "/" }) }}
@@ -94,25 +33,26 @@
     <p class="govuk-body">Findings marked Claude need judgement and can be wrong. The rest are instant checks with no AI.
     {% if claude.unread == files %}Claude has not read this copy yet: run <code>npm run 2i -- --claude</code>.{% elif claude.unread %}Claude has not read {{ claude.unread }} {{ "file" if claude.unread == 1 else "files" }} since {{ "it" if claude.unread == 1 else "they" }} changed: run <code>npm run 2i -- --claude</code>.{% else %}Claude has read all of this copy.{% endif %}</p>
 
+    <p class="govuk-body"><a class="govuk-link" href="/tools/2i/pushes">See what each push brought</a></p>
+
     {% if fixes.length + considers.length %}
     <p class="govuk-body">
-      <button type="button" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" id="copy-list">Copy this list</button>
-      <span class="two-eye__copied" id="copy-status" role="status"></span>
+      <button type="button" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-copy-text="{{ shareText }}">Copy this list</button>
+      <span class="two-eye__copied" role="status"></span>
     </p>
-    <textarea id="share-text" class="govuk-visually-hidden" aria-hidden="true" tabindex="-1" readonly>{{ shareText }}</textarea>
     {% else %}
     <p class="govuk-body govuk-!-font-weight-bold">Nothing to look at.</p>
     {% endif %}
 
     {% if fixes.length %}
     <h2 class="govuk-heading-l govuk-!-margin-top-7">To fix ({{ fixes.length }})</h2>
-    {% for issue in fixes %}{{ issueCard(issue, failed, whereIs) }}{% endfor %}
+    {% for issue in fixes %}{{ issueCard(issue, whereIs, failed) }}{% endfor %}
     {% endif %}
 
     {% if considers.length %}
     <h2 class="govuk-heading-l govuk-!-margin-top-7">To consider ({{ considers.length }})</h2>
     <p class="govuk-body">These may be right. They are worth a look.</p>
-    {% for issue in considers %}{{ issueCard(issue, failed, whereIs) }}{% endfor %}
+    {% for issue in considers %}{{ issueCard(issue, whereIs, failed) }}{% endfor %}
     {% endif %}
 
     {% if settled.length %}
@@ -135,24 +75,5 @@
   </div>
 </div>
 
-<script>
-  ;(function () {
-    var button = document.getElementById('copy-list')
-    if (!button) {
-      return
-    }
-    var status = document.getElementById('copy-status')
-    var text = document.getElementById('share-text')
-    button.addEventListener('click', function () {
-      navigator.clipboard.writeText(text.value).then(
-        function () {
-          status.textContent = 'Copied. Paste it into a message.'
-        },
-        function () {
-          status.textContent = 'Could not copy the list'
-        }
-      )
-    })
-  })()
-</script>
+{% include "tools/_ai-2i-copy.html" %}
 {% endblock %}

@@ -1,0 +1,17 @@
+<script>
+  ;(function () {
+    document.querySelectorAll('[data-copy-text]').forEach(function (button) {
+      var status = button.parentNode.querySelector('[role="status"]')
+      button.addEventListener('click', function () {
+        navigator.clipboard.writeText(button.getAttribute('data-copy-text')).then(
+          function () {
+            status.textContent = 'Copied. Paste it into a message.'
+          },
+          function () {
+            status.textContent = 'Could not copy the list'
+          }
+        )
+      })
+    })
+  })()
+</script>

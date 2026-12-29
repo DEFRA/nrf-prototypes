@@ -20,8 +20,20 @@ const {
   removeDecision
 } = require('../lib/ai-2i')
 
+const { recentPushes } = require('../lib/ai-2i/pushes')
+
 const PAGE = '/tools/2i'
 const DECISIONS = path.join('2i', 'decisions.yaml')
+
+const when = (iso) =>
+  iso &&
+  new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  })
 
 router.use(PAGE, (req, res, next) => {
   if (!canMarkHandoffs()) {
@@ -51,6 +63,26 @@ function show(res, { failed = null, why = '' } = {}) {
 }
 
 router.get(PAGE, (req, res) => show(res))
+
+// What each push to main brought, read by scripts/ai-2i-watch.js
+router.get(`${PAGE}/pushes`, (req, res) => {
+  const { pushes, checkedAt, failure } = recentPushes()
+  res.render('tools/ai-2i-pushes', {
+    checkedAt: when(checkedAt),
+    failure,
+    pushes: pushes.map((push) => {
+      const fresh = toIssues(push.findings.filter((finding) => finding.isNew))
+      return {
+        ...push,
+        at: when(push.at),
+        fresh,
+        before: toIssues(push.findings.filter((finding) => !finding.isNew)),
+        shareText: toText(fresh)
+      }
+    }),
+    whereIs
+  })
+})
 
 router.post(`${PAGE}/leave`, (req, res) => {
   // Only an issue that is open now can be settled, so nothing typed into a

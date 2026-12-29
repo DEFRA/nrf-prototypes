@@ -2,7 +2,7 @@
 
 In Whitehall a "2i" is the check a second person gives a page before it goes live. AI 2I does that for the prototype's copy. It reads what changed and lists what looks wrong, and a person decides what to do about it.
 
-Status: both passes and the page at `/tools/2i` are built. Checking by itself after a push comes next.
+Status: built. The watcher that reads each push is off until someone turns it on.
 
 ## What we learned from doing it by hand
 
@@ -75,6 +75,24 @@ This is one run on one day. Claude does not say exactly the same thing twice: wh
 - Pass 1 needs no key, so it runs on anyone's local copy, including the content designer's before pushing.
 - Pass 2 runs on the interaction designer's machine: a watcher checks GitHub for pushes that change copy. The findings are shared with **Copy this list** for now.
 - The cloud stays the better long-term home, because it does not depend on one person. It needs an approved key. The repository is public, so comments on a push would be public too.
+
+### Reading each push
+
+```bash
+npm run 2i:watch -- on       # check GitHub every 5 minutes, from now on
+npm run 2i:watch -- off      # stop
+npm run 2i:watch -- status   # is it on, and when did it last look
+npm run 2i:watch -- now      # look once
+```
+
+When copy is pushed to `main`, the watcher reads the pages that changed, sends a Mac notification and lists what it found at `/tools/2i/pushes`.
+
+- **It only fetches.** It reads the pages as pushed, from a temporary copy. It does not pull, change files or write to GitHub.
+- **New is separate from old.** What the push introduced comes first, and is what **Copy this list** copies. Anything already on those pages is folded away, so a one-word fix does not come back with twenty old findings.
+- **It looks after itself.** It starts again after a restart and catches up after sleep. If Claude cannot be reached it keeps trying for about two hours, then saves the house checks alone.
+- **It uses the Claude account signed in on that Mac**, for anyone's push that changes copy.
+
+In a replay of the pushes since 10 December it read 24 pages in 20 seconds (most were already read) and raised 3 new things among 29. One was real drift we had caused ourselves: the LPA sign in page says "one-time passcode" and the next page now says "verification code".
 
 ## Using it
 
