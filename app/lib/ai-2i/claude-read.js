@@ -5,20 +5,12 @@
  * off, an error that does not fit its question, a page that mentions
  * something the reader has not been told about.
  *
- * Runs the `claude` command with the account signed in on this machine. It
- * is given the text and nothing else: no tools, no project settings and an
- * empty folder to run in, so whatever a page says it can only answer. The
- * answer has a fixed shape, and a finding whose quote is not on the page
- * word for word is dropped.
+ * Claude is given the text and nothing else (see ../claude.js), and a
+ * finding whose quote is not on the page word for word is dropped.
  */
 
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
-const { spawn } = require('child_process')
+const { askClaude, MODEL } = require('../claude')
 
-const MODEL = process.env.AI_2I_MODEL || 'opus'
-const TIMEOUT_MS = 10 * 60 * 1000
 // Whole pages go in until a batch reaches this many characters
 const BATCH_CHARS = 45 * 1000
 
@@ -136,67 +128,6 @@ function verify(raw, entries) {
   return { kept, dropped }
 }
 
-function askClaude(prompt) {
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-2i-'))
-  // Not a session inside a session, when run from Claude Code
-  const env = { ...process.env }
-  delete env.CLAUDECODE
-  delete env.CLAUDE_CODE_ENTRYPOINT
-  return new Promise((resolve, reject) => {
-    const child = spawn(
-      'claude',
-      [
-        '-p',
-        '--model',
-        MODEL,
-        '--tools',
-        '',
-        '--strict-mcp-config',
-        '--setting-sources',
-        '',
-        '--no-session-persistence',
-        '--output-format',
-        'json',
-        '--json-schema',
-        JSON.stringify(SCHEMA),
-        '--system-prompt',
-        SYSTEM
-      ],
-      { cwd, env, timeout: TIMEOUT_MS }
-    )
-    let out = ''
-    let err = ''
-    child.stdout.on('data', (chunk) => (out += chunk))
-    child.stderr.on('data', (chunk) => (err += chunk))
-    child.stdin.on('error', () => {})
-    child.on('error', (error) =>
-      reject(
-        error.code === 'ENOENT'
-          ? new Error('Claude Code is not installed on this machine')
-          : error
-      )
-    )
-    child.on('close', (code) => {
-      fs.rmSync(cwd, { recursive: true, force: true })
-      let answer = null
-      try {
-        answer = JSON.parse(out)
-      } catch (error) {}
-      if (code !== 0 || !answer || answer.is_error) {
-        const why = (answer && answer.result) || err.trim() || `exit ${code}`
-        reject(new Error(`Claude could not read the copy: ${why}`))
-        return
-      }
-      if (!answer.structured_output) {
-        reject(new Error('Claude answered in the wrong shape'))
-        return
-      }
-      resolve(answer)
-    })
-    child.stdin.end(prompt)
-  })
-}
-
 // Pages next to each other in a journey are read together, so Claude can
 // tell when one contradicts another
 function toBatches(entries) {
@@ -225,8 +156,12 @@ async function claudeRead(entries, { style, decisions, known, onBatch }) {
     if (onBatch) {
       onBatch({ number: i + 1, of: batches.length, files: batch.length })
     }
-    const answer = await askClaude(buildPrompt(batch, style, decisions, known))
-    const checked = verify(answer.structured_output.findings, batch)
+    const answer = await askClaude({
+      system: SYSTEM,
+      schema: SCHEMA,
+      prompt: buildPrompt(batch, style, decisions, known)
+    })
+    const checked = verify(answer.findings, batch)
     findings.push(...checked.kept)
     dropped += checked.dropped
   }

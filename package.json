@@ -22,7 +22,9 @@
     "tiles:install": "brew list tippecanoe || brew install tippecanoe",
     "tiles:convert": "cd tileserver && ./convert-all.sh",
     "2i": "node scripts/ai-2i.js",
-    "2i:watch": "node scripts/ai-2i-watch.js"
+    "2i:watch": "node scripts/ai-2i-watch.js",
+    "research:import": "node scripts/research.js import",
+    "research:suggest": "node scripts/research.js suggest"
   },
   "lint-staged": {
     "*.{cjs,js,json,md}": "prettier --check"

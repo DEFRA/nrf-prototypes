@@ -31,3 +31,7 @@ app/data/content-history.json
 # Built by scripts/handoff-snapshots.js in CI: content/ at each handoff
 # commit, so /handoffs/<journey>/<date>/... works without a .git folder
 app/data/handoffs/
+
+# User research findings, imported by npm run research:import. This
+# repository is public and findings are about people: never commit them.
+research/

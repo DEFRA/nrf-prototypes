@@ -2,7 +2,7 @@
 
 We want to see how the design has changed over time, and which changes came from user research. This is how it works and why.
 
-Status: the first layer, reading git, is built. Research rounds and reasons, then the view itself, come next.
+Status: reading git, importing findings and suggesting reasons are built. The view itself comes next.
 
 ## What we do today
 
@@ -56,9 +56,46 @@ One finding can cause several changes, and a change can answer several findings.
 | Fix             | it was wrong                                                 |
 | Not known       | nobody has said. The default, and shown honestly             |
 
-### We no longer need to copy folders
+## Bringing in research
 
-A copied folder does two jobs: it keeps what was tested, and it says something changed. Git does both better.
+1. **Add the round** and its dates to `content/design-history/rounds.yaml`.
+2. **Import its findings** from the spreadsheet, as `.xlsx` or `.csv`:
+
+   ```bash
+   npm run research:import -- "Round 3 findings.xlsx" --round r3
+   ```
+
+   It works out which columns hold the finding, page, theme, severity and recommendation, and says which it used. If it guesses wrong, name the column: `--finding "What we saw"`. `--sheet` picks a sheet. Importing again keeps each finding's reference.
+
+3. **Ask Claude to suggest reasons:**
+
+   ```bash
+   npm run research:suggest
+   ```
+
+   Claude is given what changed, the commit messages and the findings from rounds that had begun by then. It says what changed in one sentence, suggests a reason and names the findings. It can say it does not know. It cannot credit a finding that does not exist, or one from after the change.
+
+4. **Confirm or correct them.** A suggestion is not a reason until a person says so.
+
+New findings make Claude look again at the changes made after that round.
+
+### Keeping people's details safe
+
+- Findings go into `research/`, which git ignores. Only the reference (`r3-04`), the reason and a short note are committed.
+- Columns that look like they are about participants are never read: names, emails, quotes, organisations, job titles, recordings.
+- Email addresses, phone numbers and postcodes in the text of a finding are taken out.
+- **It cannot spot a person's name in the text of a finding.** Check for those.
+- **`research:suggest` sends findings to Claude.** Check that is allowed for our research data before using it with real findings.
+
+The cost of this is that findings can only be read on a machine that has imported them. The team can share the spreadsheet as they do now.
+
+### First results
+
+With no findings to go on, on 29 December 2026 Claude looked at 483 changes. It suggested design for 279, content design for 142, a fix for 25 and policy or legal for 8, and could not tell for 29. It recognised the legal wording added on 12 October and Natural England's edits of 16 October. Some of the design changes will turn out to be research once the findings are in.
+
+## Rounds instead of copied folders
+
+A copied folder of a journey does two jobs: it keeps what was tested, and it says something changed. Git does both better.
 
 What was tested in a round is **the prototype on the day the round began**. The handoff feature already shows a journey as it was at a past commit, so a round can do the same without a copy. Folders made this way go stale, and work gets done in the wrong one often enough that we built a guard against it.
 

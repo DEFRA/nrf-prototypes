@@ -1,0 +1,12 @@
+# Rounds of user research, for the design history. Dates and journeys only:
+# this repository is public, so nothing here about who took part.
+#
+# What was tested is the prototype as it was when the round began, so there
+# is no need to copy a journey's folder to keep it.
+#
+#   - id: r1                      short, used in finding references (r1-04)
+#     name: Round 1
+#     from: 2026-09-28
+#     to: 2026-10-02
+#     journeys: [quote, request-to-use]   families, as on the homepage tabs
+rounds: []

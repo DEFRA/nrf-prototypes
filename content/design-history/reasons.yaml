@@ -1,0 +1,11 @@
+# Why the design changed. Each reason points at a change, named by page and
+# day, and says what caused it: research, policy, content, design or fix.
+#
+# Research always names its findings, by reference only. What a finding says
+# stays out of this public repository. Notes are public too.
+#
+#   - change: request-to-use/accept-levy@2026-10-14
+#     reason: research
+#     findings: [r1-04]
+#     note: Says when payment is due
+reasons: []
