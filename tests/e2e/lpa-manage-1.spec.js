@@ -3,6 +3,8 @@ const { copyOf } = require('./helpers/journey')
 const {
   loadStore,
   tableRecords,
+  findRecord,
+  takesReservedMatters,
   commitmentOf,
   councilOf,
   MOCK_OFFICER,
@@ -796,6 +798,73 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(items.first()).toContainText('2026/0577/REM')
     // Still granted, ready for another
     await expect(addButton).toHaveCount(1)
+  })
+
+  test('a granted hybrid application takes reserved matters and an amendment', async ({
+    page
+  }) => {
+    const hybrid = store.commitments.find(
+      (entry) =>
+        entry.record &&
+        store.planningTypes[entry.planningType] === 'Hybrid' &&
+        entry.record.planningStage === 'granted'
+    )
+    const viewPath = `${base}/view-record?ref=${hybrid.reference}`
+    const button = (key) =>
+      page.getByRole('button', { name: text('view-record', key) })
+    await signIn(page)
+
+    await page.goto(viewPath)
+    await button('addReservedMatters').click()
+    await expectHeading(page, 'reserved-matters-reference')
+    await addReservedMatters(page, {
+      reference: '2026/0633/REM',
+      units: '150',
+      description: 'Phase 2'
+    })
+    await page.goto(viewPath)
+    await expect(page.locator('.govuk-summary-list').nth(1)).toContainText(
+      '2026/0633/REM'
+    )
+
+    await button('addAmendment').click()
+    await fillAnswer(page, 'planning-variation-reference', '2026/0640/VAR')
+    await submit(page, 'planning-variation-reference')
+    await expect(page).toHaveURL(viewPath)
+    await expect(page.locator('.govuk-summary-list').nth(1)).toContainText(
+      '2026/0640/VAR'
+    )
+
+    // The original permission stands while the amendment is decided, so
+    // reserved matters can still be added
+    await button('addReservedMatters').click()
+    await expectHeading(page, 'reserved-matters-reference')
+  })
+
+  test('a hybrid application amended before it is granted takes no reserved matters', () => {
+    const hybrid = store.commitments.find(
+      (entry) =>
+        entry.record && store.planningTypes[entry.planningType] === 'Hybrid'
+    )
+    const amended = (history) =>
+      findRecord(
+        {
+          lpaRecords: {
+            [hybrid.reference]: {
+              ...hybrid.record,
+              commitment: hybrid,
+              planningStage: 'applied',
+              originalPlanningReference: hybrid.record.planningReference,
+              history
+            }
+          }
+        },
+        hybrid.reference
+      )
+    const { history } = hybrid.record
+    const ungranted = history.filter((event) => event.stage !== 'granted')
+    expect(takesReservedMatters(amended(history))).toBe(true)
+    expect(takesReservedMatters(amended(ungranted))).toBe(false)
   })
 
   test('a full planning application not linked with another record takes an amendment', async ({

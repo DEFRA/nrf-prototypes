@@ -36,7 +36,8 @@
  *     page adds a reserved matters application to the record; a full
  *     planning application not linked with another record has a button to
  *     "Enter the planning application reference for this amendment"
- *     (add-amendment), which the record takes and keeps the original
+ *     (add-amendment), which the record takes and keeps the original. A
+ *     hybrid application (part full, part outline) has both buttons
  *   - "Yes, the details match" asks to confirm it with a tick box on a
  *     page of its own (confirm-review) before the record is reviewed
  *   - choosing Refused or Withdrawn asks to confirm it on a page of its
@@ -100,6 +101,11 @@ const OUTLINE_TYPE = 'Outline planning permission'
 // A full planning application's record takes a planning amendment from its
 // record page
 const FULL_TYPE = 'Full planning permission'
+// A hybrid application asks for full permission for part of the site and
+// outline permission for the rest, so its record takes both
+const HYBRID_TYPE = 'Hybrid planning permission'
+const RESERVED_MATTERS_TYPES = [OUTLINE_TYPE, HYBRID_TYPE]
+const AMENDMENT_TYPES = [FULL_TYPE, HYBRID_TYPE]
 const RESERVED_MATTERS = 'reserved-matters'
 // The answers each reserved matters page keeps, cleared when the questions
 // start again
@@ -595,6 +601,11 @@ function recordOf({ entry, record }, store, today = new Date()) {
     ),
     originalReference: entry.originalReference || '',
     originalPlanningReference: record.originalPlanningReference || '',
+    // Granted at some point, even if an amendment has since started the
+    // stage again at Applied
+    everGranted: history.some(
+      (event) => event.event === 'stage' && event.stage === GRANTED_STAGE
+    ),
     planningStage: withheld
       ? { value: '', label: '' }
       : planningStageOf(record.planningStage || ADDED_STAGE, store),
@@ -1524,25 +1535,30 @@ function stepOf(record) {
   return record && record.status.value === REVIEWED_STATUS ? PLANNING_STEP : ''
 }
 
-// A granted outline application whose commitment details are reviewed
-// takes reserved matters
+// A granted outline or hybrid application whose commitment details are
+// reviewed takes reserved matters. A hybrid one granted before an amendment
+// was added still does while the amendment is decided: the original
+// permission stands alongside it
 function takesReservedMatters(record) {
   return Boolean(
     record &&
-    record.planningType === OUTLINE_TYPE &&
+    RESERVED_MATTERS_TYPES.includes(record.planningType) &&
     stepOf(record) === PLANNING_STEP &&
-    record.planningStage.value === GRANTED_STAGE
+    (record.planningStage.value === GRANTED_STAGE ||
+      (record.planningType === HYBRID_TYPE &&
+        record.originalPlanningReference &&
+        record.everGranted))
   )
 }
 
-// A full planning application not linked with another commitment
+// A full or hybrid planning application not linked with another commitment
 // (a variation the developer made its own commitment for, or the original
 // application's) takes a planning amendment from its record page, unless
 // it is rejected or withdrawn
 function takesAmendment(data, record) {
   return Boolean(
     record &&
-    record.planningType === FULL_TYPE &&
+    AMENDMENT_TYPES.includes(record.planningType) &&
     !FINAL_STATUSES.includes(record.status.value) &&
     !linkedRecords(data, record).length
   )
@@ -2488,6 +2504,7 @@ module.exports = {
   tableRecords,
   findRecord,
   linkedRecords,
+  takesReservedMatters,
   commitmentOf,
   councilOf,
   MOCK_OFFICER,

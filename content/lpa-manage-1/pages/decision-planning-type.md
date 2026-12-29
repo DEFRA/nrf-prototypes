@@ -11,8 +11,6 @@ options:
     value: hybrid
   - label: Outline planning permission
     value: outline
-  - label: Other
-    value: other
 errors:
   required: Select a planning permission type
 button: Continue

@@ -128,6 +128,8 @@ homepage:
     - signing in is through TTP with a passcode sent to the officer's email, in place of GOV.UK One Login
     - the review options ask whether the commitment details match the planning application, and Yes asks to confirm it with a tick box
     - a commitment whose red line boundary is in two councils' areas (NRL-200214, near Felmingham) is sent to both; North Norfolk has already added and reviewed it, so adding it here says so, lists both planning application references and shows North Norfolk's steps on the history, and once granted here it waits for North Norfolk
+    - a hybrid application (NRL-100864) takes a planning amendment, and reserved matters once it is granted (still, while an amendment added after that is decided)
+    - granting no longer offers Other as the type of planning permission
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -422,6 +424,13 @@ pages:
             A granted outline application with one reserved matters
             application already made
           data: { recordReference: NRL-100958 }
+        - id: hybrid-granted
+          label: Granted hybrid application
+          description: >-
+            A granted hybrid application (part full, part outline), which
+            takes both reserved matters applications and a planning
+            amendment
+          data: { recordReference: NRL-100864 }
         - id: reserved-matters-added
           label: Reserved matters just added
           description: >-

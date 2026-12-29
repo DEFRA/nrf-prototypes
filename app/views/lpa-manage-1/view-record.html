@@ -14,7 +14,8 @@
   place of the radios. A granted outline application
   has an Add a reserved matters application button below its planning
   details, and a full planning application not linked with another record
-  an Add a planning amendment button. The history's lines are sentence
+  an Add a planning amendment button (a granted hybrid application has
+  both, side by side). The history's lines are sentence
   case: "Status changed to reviewed". A commitment sent to another council
   too (its red line boundary is in both councils' areas) says so under the
   heading, lists both councils' planning application references, shows
@@ -99,18 +100,23 @@
           href: routes.CERTIFICATE + "?ref=" + (record.reference | urlencode),
           classes: "govuk-button--secondary govuk-!-margin-bottom-9"
         }) }}
-      {% elif loop.last and reservedMattersHref %}
-        {{ govukButton({
-          text: text.addReservedMatters,
-          href: reservedMattersHref,
-          classes: "govuk-button--secondary govuk-!-margin-bottom-9"
-        }) }}
-      {% elif loop.last and amendmentHref %}
-        {{ govukButton({
-          text: text.addAmendment,
-          href: amendmentHref,
-          classes: "govuk-button--secondary govuk-!-margin-bottom-9"
-        }) }}
+      {% elif loop.last and (reservedMattersHref or amendmentHref) %}
+        <div class="govuk-button-group govuk-!-margin-bottom-6">
+          {% if reservedMattersHref %}
+            {{ govukButton({
+              text: text.addReservedMatters,
+              href: reservedMattersHref,
+              classes: "govuk-button--secondary"
+            }) }}
+          {% endif %}
+          {% if amendmentHref %}
+            {{ govukButton({
+              text: text.addAmendment,
+              href: amendmentHref,
+              classes: "govuk-button--secondary"
+            }) }}
+          {% endif %}
+        </div>
       {% endif %}
     {% endfor %}
     {% endif %}

@@ -83,7 +83,7 @@
 #                      Granted: the decision `reference`, number of
 #                      `units`, `planningType` (as the question words it,
 #                      such as Full planning permission) and `description`
-#   reservedMatters    for an outline planning application that has been
+#   reservedMatters    for an outline or hybrid planning application that has been
 #                      granted, the reserved matters applications made
 #                      under it: each a `reference`, a `status` (one of the
 #                      planningStages), the number of `units` and a short
@@ -114,6 +114,7 @@ planningStages:
 planningTypes:
   Full planning permission: Full
   Outline planning permission: Outline
+  Hybrid planning permission: Hybrid
   Reserved matters: Reserved
 
 officers:
@@ -715,6 +716,47 @@ commitments:
           planningReference: 2026/0498/REM
           by: Aisha Khan
           at: 2026-09-29T11:55
+
+  # A hybrid application granted: full permission for the first phase and
+  # outline permission for the rest of the site. Its record takes both a
+  # planning amendment and reserved matters applications (for the outline
+  # part), and has neither yet
+  - reference: NRL-100864
+    fullName: Marcus Webb
+    developer: Harrier Park Homes
+    address: [Harrier House, 15 Norwich Road, Scarfolk, SC6 8HP]
+    planningType: Hybrid planning permission
+    units: 220
+    edp: *edp
+    levyAmount: 'X,XXX'
+    issued: 2026-08-10
+    expires: 2027-02-10
+    boundary: hethersett-norwich-road
+    record:
+      planningReference: 2026/0327/HYB
+      planningStage: granted
+      planningDecision:
+        reference: 2026/0327/HYB
+        units: 220
+        planningType: Hybrid planning permission
+        description: >-
+          Hybrid application for 220 dwellings: full permission for 70
+          dwellings (phase 1) with access, public open space and drainage,
+          and outline permission for up to 150 dwellings (phase 2)
+      officer: John Smith
+      status: reviewed
+      history:
+        - event: added
+          by: John Smith
+          at: 2026-08-11T10:25
+        - event: status
+          status: reviewed
+          by: John Smith
+          at: 2026-08-14T13:15
+        - event: stage
+          stage: granted
+          by: John Smith
+          at: 2026-10-20T11:40
 
   - reference: NRL-101178
     fullName: Priya Nair
