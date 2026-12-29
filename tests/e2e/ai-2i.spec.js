@@ -4,6 +4,12 @@ const path = require('path')
 const { test, expect } = require('@playwright/test')
 const { copyLines } = require('../../app/lib/ai-2i/copy')
 const { houseChecks } = require('../../app/lib/ai-2i/house-checks')
+const {
+  verify,
+  buildPrompt,
+  toBatches
+} = require('../../app/lib/ai-2i/claude-read')
+const { currentFindings } = require('../../app/lib/ai-2i/claude-report')
 const { toIssues, scopeOf } = require('../../app/lib/ai-2i/issues')
 const { wordDiff } = require('../../app/lib/word-diff')
 const {
@@ -177,6 +183,67 @@ test.describe('AI 2I decisions', () => {
     )
     expect(readDecisions(file).map((decision) => decision.file)).toEqual(['*'])
     expect(fs.readFileSync(file, 'utf8')).toContain('# Kept')
+  })
+})
+
+test.describe('AI 2I and what Claude says', () => {
+  const entry = page('a.md', '---\nhint: Pay in the levy\n---\n\n# Pay\n')
+  const said = (quote, more = {}) => ({
+    file: 'a.md',
+    quote,
+    level: 'fix',
+    message: 'Extra word',
+    suggestion: 'Pay the levy',
+    ...more
+  })
+
+  test('is kept only when it quotes the page', () => {
+    const { kept, dropped } = verify(
+      [
+        said('Pay in  the levy'),
+        said('Words nobody wrote'),
+        said('Pay in the levy', { file: 'elsewhere.md' }),
+        said('Pay in the levy', { suggestion: 'Pay in the levy' })
+      ],
+      [entry]
+    )
+    expect(dropped).toBe(3)
+    expect(kept).toHaveLength(1)
+    expect(kept[0].line).toBe(2)
+  })
+
+  test('goes away once the words are changed', () => {
+    const report = {
+      pages: { 'a.md': { findings: [said('Pay in the levy')] } }
+    }
+    expect(currentFindings([entry], [], report)).toHaveLength(1)
+    const fixed = page('a.md', '---\nhint: Pay the levy\n---\n\n# Pay\n')
+    expect(currentFindings([fixed], [], report)).toEqual([])
+    // Nor is it raised beside a house finding about the same words
+    const house = [{ file: 'a.md', quote: 'Pay in' }]
+    expect(currentFindings([entry], house, report)).toEqual([])
+  })
+
+  test('starts from what is settled and already found', () => {
+    const prompt = buildPrompt(
+      [entry],
+      { ...style, settled: ['Plus VAT is right'] },
+      [
+        { file: 'a.md', quote: 'Pay', why: 'Short on purpose' },
+        { file: 'b.md', quote: 'Other page', why: 'Not here' }
+      ],
+      [{ file: 'a.md', quote: 'liabilty' }]
+    )
+    for (const part of ['Plus VAT is right', 'Short on purpose', 'liabilty']) {
+      expect(prompt).toContain(part)
+    }
+    expect(prompt).not.toContain('Other page')
+  })
+
+  test('covers every page once, however long the pages', () => {
+    const pages = ['a', 'b', 'c'].map((id) => page(id, 'x'.repeat(30000)))
+    expect(toBatches(pages).flat()).toEqual(pages)
+    expect(toBatches(pages)).toHaveLength(3)
   })
 })
 

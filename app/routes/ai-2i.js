@@ -38,6 +38,7 @@ function show(res, { failed = null, why = '' } = {}) {
   const issues = toIssues(result.open)
   res.render('tools/ai-2i', {
     files: result.files,
+    claude: result.claude,
     fixes: issues.filter((issue) => issue.level === 'fix'),
     considers: issues.filter((issue) => issue.level !== 'fix'),
     settled: toIssues(result.settled),

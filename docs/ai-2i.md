@@ -2,7 +2,7 @@
 
 In Whitehall a "2i" is the check a second person gives a page before it goes live. AI 2I does that for the prototype's copy. It reads what changed and lists what looks wrong, and a person decides what to do about it.
 
-Status: the house checks (pass 1) and the page at `/tools/2i` are built. The Claude read (pass 2) and the check after a push come next.
+Status: both passes and the page at `/tools/2i` are built. Checking by itself after a push comes next.
 
 ## What we learned from doing it by hand
 
@@ -30,9 +30,26 @@ Instant, free, no AI, and the same answer every time.
 
 "Drifted" is the most useful. On its first run it found that the quote email says the quote "does not commit you to pay" while other pages say it "will not", in the same sentence about section 72 of the Act. That was missed in the December read.
 
-### Pass 2: Claude reads the page (next)
+### Pass 2: Claude reads the page
 
 For what needs judgement: grammar, sentences that are unclear or cut off, a title that does not match its heading, a page that refers to an email nobody has mentioned. Claude gets the house style, the decisions and what pass 1 already found, so it does not repeat them. Every finding must quote the page word for word, and one whose quote is not on the page is thrown away.
+
+It uses the Claude account signed in on that machine. Claude gets the text only: it has no tools, cannot open or change files, and its answer has a fixed shape. It reads only pages that have changed since it last looked.
+
+#### How good is it?
+
+We gave both passes the copy as it was just before the December read, and compared them with the 36 findings in that report.
+
+|                                 | Found    |
+| ------------------------------- | -------- |
+| House checks                    | 9 of 36  |
+| Claude                          | 25 of 36 |
+| The two together                | 34 of 36 |
+| Findings with an invented quote | 0        |
+
+The two it missed were small: "5mg/l" beside "27 mg/l", and a missing full stop. Claude also raised about 25 that the December read had not, such as a start page that says people must upload a boundary file when they can also draw one. Reading everything takes two to three minutes.
+
+This is one run on one day. Claude does not say exactly the same thing twice: when it read the December 29 copy it did notice "5mg/l". It is sometimes wrong, and some of its suggestions are a matter of opinion. It marks the same wording "fix" on one page and "consider" on another. That is why it only advises.
 
 ### Decisions
 
@@ -74,6 +91,7 @@ Or from the command line:
 npm run 2i                      # every page of the latest journeys
 npm run 2i -- --since <commit>  # only pages changed since a commit
 npm run 2i -- --mocks           # the sign-in mocks as well
+npm run 2i -- --claude          # Claude reads what has changed since it last looked
 ```
 
 The One Login, Government Gateway and Defra ID mocks are left out by default. Their words are copied from real services, mistakes included.

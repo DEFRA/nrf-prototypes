@@ -194,19 +194,24 @@ function markdownIn(dir) {
 /**
  * Every copy file AI 2I looks after: the latest version of each journey
  * and the shared pages, without the mocks unless asked for. Each is
- * { file, source, lines, page }, `file` relative to the repository.
+ * { file, source, lines, page }, `file` relative to the repository. `root`
+ * is another copy of the repository to read, such as a past commit's
  */
-function collectCopy({ mocks = false, style = readStyle() } = {}) {
+function collectCopy({
+  mocks = false,
+  style = readStyle(),
+  root = REPO_ROOT
+} = {}) {
   const ids = latestJourneyIds()
   const pages = pagesByFile(ids)
   const isMock = (file) =>
     style.mocks.some((name) => file.startsWith(`content/shared/${name}/`))
   return [...ids, 'shared']
-    .flatMap((id) => markdownIn(path.join(CONTENT_DIR, id)))
-    .map((full) => path.relative(REPO_ROOT, full).split(path.sep).join('/'))
+    .flatMap((id) => markdownIn(path.join(root, 'content', id)))
+    .map((full) => path.relative(root, full).split(path.sep).join('/'))
     .filter((file) => mocks || !isMock(file))
     .map((file) => {
-      const source = fs.readFileSync(path.join(REPO_ROOT, file), 'utf8')
+      const source = fs.readFileSync(path.join(root, file), 'utf8')
       return {
         file,
         source,

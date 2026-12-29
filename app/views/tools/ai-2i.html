@@ -29,7 +29,10 @@
 {% macro issueCard(issue, failed, whereIs) %}
 <section class="two-eye__issue two-eye__issue--{{ issue.level }}" id="issue-{{ issue.id }}">
   <p class="govuk-body-s two-eye__check">{{ issue.checkName }}{% if issue.places.length > 1 %} · {{ issue.places.length }} places{% endif %}</p>
-  {% if issue.diff %}
+  {% if issue.by == "claude" %}
+  <p class="govuk-body two-eye__quote">{% if issue.diff %}{% for part in issue.diff %}{% if part.type == "same" %}{{ part.text }}{% elif part.type == "removed" %}<del>{{ part.text }}</del>{% else %}<ins>{{ part.text }}</ins>{% endif %}{% endfor %}{% else %}“{{ issue.quote }}”{% endif %}</p>
+  <p class="govuk-body">{{ issue.message }}{% if issue.diff %} <span class="govuk-hint">The words in green are a suggestion.</span>{% endif %}</p>
+  {% elif issue.diff %}
   <p class="govuk-body two-eye__quote two-eye__quote--long">{% for part in issue.diff %}{% if part.type == "same" %}{{ part.text }}{% elif part.type == "removed" %}<del>{{ part.text }}</del>{% else %}<ins>{{ part.text }}</ins>{% endif %}{% endfor %}</p>
   <p class="govuk-body-s">This page has the words in <del>red</del>. {{ "Another page has" if issue.seeAlso.length == 1 else (issue.seeAlso.length + " other pages have") }} the words in <ins>green</ins> instead.</p>
   {% else %}
@@ -87,7 +90,9 @@
     {% endif %}
     <h1 class="govuk-heading-xl">AI 2I</h1>
     <p class="govuk-body-l">A second pair of eyes on the copy, before it goes live.</p>
-    <p class="govuk-body">These are the instant checks, with no AI. They read {{ files }} files: the latest version of each journey and the pages they share. Change the copy and the finding disappears from this page.</p>
+    <p class="govuk-body">It reads {{ files }} files: the latest version of each journey and the pages they share. Change the copy and the finding disappears from this page.</p>
+    <p class="govuk-body">Findings marked Claude need judgement and can be wrong. The rest are instant checks with no AI.
+    {% if claude.unread == files %}Claude has not read this copy yet: run <code>npm run 2i -- --claude</code>.{% elif claude.unread %}Claude has not read {{ claude.unread }} {{ "file" if claude.unread == 1 else "files" }} since {{ "it" if claude.unread == 1 else "they" }} changed: run <code>npm run 2i -- --claude</code>.{% else %}Claude has read all of this copy.{% endif %}</p>
 
     {% if fixes.length + considers.length %}
     <p class="govuk-body">

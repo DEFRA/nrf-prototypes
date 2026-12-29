@@ -17,7 +17,8 @@ const CHECK_NAMES = {
   'house-style': 'House style',
   'open-block': 'Block left open',
   'borrowed-error': 'Error message from another question',
-  drifted: 'Nearly the same as another page'
+  drifted: 'Nearly the same as another page',
+  claude: 'Claude'
 }
 
 const normalise = (text) => text.replace(/\s+/g, ' ').trim().toLowerCase()
@@ -64,7 +65,11 @@ function toIssues(findings) {
         suggestion: finding.suggestion,
         message: finding.message,
         // For wording that has drifted: what differs from the other pages
-        diff: finding.compare ? wordDiff(finding.quote, finding.compare) : null,
+        // or for Claude's, the change it suggests
+        diff:
+          finding.compare || (finding.by === 'claude' && finding.suggestion)
+            ? wordDiff(finding.quote, finding.compare || finding.suggestion)
+            : null,
         seeAlso: (finding.seeAlso || []).map(({ file, page }) => ({
           file,
           name: nameOf(page, file),
@@ -120,7 +125,11 @@ function toText(issues) {
             const where = issue.places
               .map((place) => `   ${place.name} (${whereIs(place)})`)
               .join('\n')
-            return `${i + 1}. “${issue.quote}”\n   ${issue.message}\n${where}`
+            const suggested =
+              issue.by === 'claude' && issue.suggestion
+                ? `\n   Suggestion: “${issue.suggestion}”`
+                : ''
+            return `${i + 1}. “${issue.quote}”\n   ${issue.message}${suggested}\n${where}`
           })
         ].join('\n\n')
       : ''
