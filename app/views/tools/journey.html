@@ -387,7 +387,7 @@
   </div>
 
   <p class="govuk-body">
-    {{ journey.pageCount }} screens, generated from <code>content/{{ journey.id }}/journey.yaml</code>.
+    {{ journey.pageCount }} screens, generated from <code>content/{{ journey.id }}/journey.yaml</code>.{% if canMarkHandoffs %} <a class="govuk-link" href="/tools/2i">Check the copy with AI 2I</a>.{% endif %}
     <a class="govuk-link" href="{{ journey.basePath }}/{{ journey.start }}">Open the prototype</a> ·
     <a class="govuk-link" href="/tools/journeys/{{ journey.id }}/flow.json">flow.json</a> ·
     <a class="govuk-link" href="/tools/journeys/{{ journey.id }}/flow.mmd">flow.mmd</a>

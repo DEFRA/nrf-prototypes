@@ -2,7 +2,7 @@
 
 In Whitehall a "2i" is the check a second person gives a page before it goes live. AI 2I does that for the prototype's copy. It reads what changed and lists what looks wrong, and a person decides what to do about it.
 
-Status: the house checks (pass 1) are built. The Claude read (pass 2), the page in the tools and the check after a push come next.
+Status: the house checks (pass 1) and the page at `/tools/2i` are built. The Claude read (pass 2) and the check after a push come next.
 
 ## What we learned from doing it by hand
 
@@ -53,14 +53,22 @@ For what needs judgement: grammar, sentences that are unclear or cut off, a titl
 | On the interaction designer's machine | Works today, nothing to approve                 | Only while that machine is awake; the results still have to be shared |
 | In the cloud, on GitHub, after a push | Always on; feedback arrives where the push went | Needs an Anthropic API key added to a Defra repository, so approval   |
 
-**Recommendation:** split it by pass.
+**Decided on 29 December 2026:** the interaction designer's machine, which is always on.
 
-- Pass 1 needs no key, so it runs everywhere, including live on the content designer's own machine before pushing.
-- Pass 2 runs in the cloud after a push once a key is approved. Until then it runs from the interaction designer's machine with the same command.
-
-The repository is public, so comments on a push would be public too. The copy already is, but it is worth agreeing before switching comments on.
+- Pass 1 needs no key, so it runs on anyone's local copy, including the content designer's before pushing.
+- Pass 2 runs on the interaction designer's machine: a watcher checks GitHub for pushes that change copy. The findings are shared with **Copy this list** for now.
+- The cloud stays the better long-term home, because it does not depend on one person. It needs an approved key. The repository is public, so comments on a push would be public too.
 
 ## Using it
+
+Open `/tools/2i` on a local copy of the prototype, or follow **AI 2I** from the homepage. It is not on the hosted prototype, because "Leave as it is" writes to a file that someone then commits.
+
+- Findings with the same words are gathered into one, with every page they are on.
+- Each page link opens the page with the words highlighted.
+- Where wording has drifted, the words that differ are marked.
+- **Leave as it is** needs a reason. If the words are on several pages it settles them all. **Check again** takes it back.
+
+Or from the command line:
 
 ```bash
 npm run 2i                      # every page of the latest journeys

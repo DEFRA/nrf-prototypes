@@ -68,10 +68,31 @@ function addDecision(
   return true
 }
 
+/**
+ * Take a decision back, so its wording is checked again. The comments
+ * above the list survive; any written inside it do not
+ */
+function removeDecision({ file: page, quote }, file = DECISIONS_FILE) {
+  const text = fs.readFileSync(file, 'utf8')
+  const decisions = readDecisions(file)
+  const kept = decisions.filter(
+    (decision) =>
+      decision.file !== page || normalise(decision.quote) !== normalise(quote)
+  )
+  if (kept.length === decisions.length) {
+    return false
+  }
+  const above = text.slice(0, text.search(/^decisions:/m))
+  fs.writeFileSync(file, `${above}decisions: []\n`)
+  kept.forEach((decision) => addDecision(decision, file))
+  return true
+}
+
 module.exports = {
   DECISIONS_FILE,
   EVERYWHERE,
   readDecisions,
   decisionFor,
-  addDecision
+  addDecision,
+  removeDecision
 }

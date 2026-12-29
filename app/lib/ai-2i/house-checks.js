@@ -23,7 +23,7 @@ const TWIN_EDITS = 2
 const TWIN_DIFFERENCE = 0.15
 // An error message whose words are this scarce in its own question is
 // likely to belong to another
-const BORROWED_OVERLAP = 0.34
+const BORROWED_OVERLAP = 0.3
 
 let speller
 

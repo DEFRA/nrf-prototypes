@@ -4,8 +4,11 @@ const path = require('path')
 const { test, expect } = require('@playwright/test')
 const { copyLines } = require('../../app/lib/ai-2i/copy')
 const { houseChecks } = require('../../app/lib/ai-2i/house-checks')
+const { toIssues, scopeOf } = require('../../app/lib/ai-2i/issues')
+const { wordDiff } = require('../../app/lib/word-diff')
 const {
   addDecision,
+  removeDecision,
   decisionFor,
   readDecisions
 } = require('../../app/lib/ai-2i/decisions')
@@ -167,5 +170,45 @@ test.describe('AI 2I decisions', () => {
     expect(decided('b.md', '(plus VAT)')).toBe(false)
     expect(decided('b.md', 'Everywhere: this')).toBe(true)
     expect(decided('a.md', '(excluding VAT)')).toBe(false)
+
+    // Taking one back leaves the rest, and the notes at the top
+    expect(removeDecision({ file: 'a.md', quote: '(plus VAT)' }, file)).toBe(
+      true
+    )
+    expect(readDecisions(file).map((decision) => decision.file)).toEqual(['*'])
+    expect(fs.readFileSync(file, 'utf8')).toContain('# Kept')
+  })
+})
+
+test.describe('AI 2I issues', () => {
+  test('gather the same words on several pages into one', () => {
+    const source = 'Get the shape file\n\nSend the shape file\n'
+    const issues = toIssues(
+      checksOn(page('a.md', source), page('b.md', source))
+    )
+    expect(issues).toHaveLength(1)
+    expect(issues[0].places.map((place) => [place.file, place.lines])).toEqual([
+      ['a.md', [1, 3]],
+      ['b.md', [1, 3]]
+    ])
+    expect(scopeOf(issues[0])).toBe('*')
+  })
+
+  test('show which words differ', () => {
+    expect(wordDiff('it does not', 'it will not')).toEqual([
+      { type: 'same', text: 'it ' },
+      { type: 'removed', text: 'does' },
+      { type: 'added', text: 'will' },
+      { type: 'same', text: ' not' }
+    ])
+  })
+
+  test('are listed at /tools/2i, linked from the homepage', async ({
+    page
+  }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'AI 2I' }).click()
+    await expect(page).toHaveURL(/\/tools\/2i$/)
+    await expect(page).toHaveTitle(/^AI 2I/)
   })
 })

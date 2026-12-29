@@ -4,6 +4,7 @@ const {
   groupJourneysByFamily,
   isMounted
 } = require('../config/shared/journeys')
+const { canMarkHandoffs } = require('../lib/journey-engine')
 
 /**
  * Homepage route
@@ -23,7 +24,9 @@ router.get('/', function (req, res) {
     family.latest = family.versioned ? family.all[0] : undefined
     family.previous = family.versioned ? family.all.slice(1) : []
   }
-  res.render('index', { families })
+  // AI 2I writes decisions to content/, so it is local only, like marking a
+  // page ready for dev
+  res.render('index', { families, showAi2i: canMarkHandoffs() })
 })
 
 module.exports = router
