@@ -194,7 +194,7 @@ function headingOf(source) {
 /**
  * The story of every page: { commit, versions, pages }. Each page is
  * { key, family, id, folder, file, title, removed, was, changes }, and each
- * change { id, date, kind, commit, authors, subjects, commits, before,
+ * change { id, date, kind, commit, folder, pageId, authors, subjects, commits, before,
  * after, routes, template }, oldest first. `before` and `after` are blobs
  * to read with readBlobs.
  */
@@ -221,7 +221,11 @@ function readHistory(ref = 'HEAD') {
     }
     return pages.get(key)
   }
-  const dayOf = (page, commit) => {
+  const touchesLater = (day, commit) =>
+    day.commits.every((other) => order.get(other) <= order.get(commit))
+  const order = new Map(commits.map((commit, i) => [commit, i]))
+  // `folder` is where the page lived that day, to show it as it was
+  const dayOf = (page, commit, folder) => {
     if (!page.days.has(commit.date)) {
       page.days.set(commit.date, {
         date: commit.date,
@@ -232,8 +236,13 @@ function readHistory(ref = 'HEAD') {
       })
     }
     const day = page.days.get(commit.date)
+    if (!day.folder || touchesLater(day, commit)) {
+      day.folder = folder
+      day.pageId = page.id
+    }
     if (!day.commits.includes(commit)) {
       day.commits.push(commit)
+      day.commits.sort((a, b) => order.get(a) - order.get(b))
     }
     return day
   }
@@ -276,7 +285,7 @@ function readHistory(ref = 'HEAD') {
             page.blob &&
             !arrived.has(page.id)
           ) {
-            dayOf(page, commit)
+            dayOf(page, commit, now.folder)
             page.blob = null
           }
         }
@@ -289,14 +298,14 @@ function readHistory(ref = 'HEAD') {
         continue
       }
       if (what.kind === 'flow') {
-        flows.push({ commit, family: what.family, blob })
+        flows.push({ commit, family: what.family, folder: what.folder, blob })
         continue
       }
       if (what.kind === 'template') {
         // Only a page with copy of its own; the rest are parts of pages
         const page = pages.get(keyOf(what))
         if (page && page.blob) {
-          dayOf(page, commit).template = true
+          dayOf(page, commit, page.folder).template = true
         }
         continue
       }
@@ -319,7 +328,7 @@ function readHistory(ref = 'HEAD') {
         }
       }
       const page = pageFor(what)
-      dayOf(page, commit)
+      dayOf(page, commit, what.folder)
       page.blob = blob
       page.folder = what.folder
       page.days.get(commit.date).after = blob
@@ -335,7 +344,7 @@ function readHistory(ref = 'HEAD') {
   ])
   const text = (blob) => (blob ? texts.get(blob) : null)
   const leads = new Map()
-  for (const { commit, family, blob } of flows) {
+  for (const { commit, family, folder, blob } of flows) {
     const next = routesOf(text(blob) || '', families)
     const before = leads.get(family)
     leads.set(family, next)
@@ -347,7 +356,11 @@ function readHistory(ref = 'HEAD') {
         pages.get(`${family}/${id}`) || pages.get(`shared/pages/${id}`)
       const old = before.get(id)
       if (page && old && old.join() !== targets.join()) {
-        const day = dayOf(page, commit)
+        const day = dayOf(
+          page,
+          commit,
+          page.family === 'shared' ? 'shared' : folder
+        )
         day.routes = { from: day.routes ? day.routes.from : old, to: targets }
       }
     }
@@ -404,6 +417,8 @@ function tellStory(page, text) {
         date: day.date,
         kind,
         commit: commits[commits.length - 1].hash,
+        folder: day.folder,
+        pageId: day.pageId,
         commits: commits.map(({ hash }) => hash.slice(0, 7)),
         authors: [...new Set(commits.map(({ author }) => author))],
         subjects: [...new Set(commits.map(({ subject }) => subject))],

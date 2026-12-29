@@ -23,6 +23,7 @@ const mapTilesRoutes = require('./routes/map-tiles.js')
 const osBaseMapRoutes = require('./routes/os-base-map.js')
 const toolsRoutes = require('./routes/tools.js')
 const ai2iRoutes = require('./routes/ai-2i.js')
+const designHistoryRoutes = require('./routes/design-history.js')
 const handoffsRoutes = require('./routes/handoffs.js')
 const researchRoutes = require('./routes/research.js')
 const muralRoutes = require('./routes/mural.js')
@@ -52,6 +53,7 @@ router.use('/', indexRoutes)
 router.use('/', applications2Routes) // Has no views directory, so not in the registry
 router.use('/', toolsRoutes) // Journey flow diagrams and screen walls
 router.use('/', ai2iRoutes) // AI 2I: a second read of the copy, local only
+router.use('/', designHistoryRoutes) // What changed on each page and why, local only
 router.use('/', muralRoutes) // Local-only Mural sign-in for drawing flows
 
 const mounted = []

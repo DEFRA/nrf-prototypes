@@ -2,7 +2,7 @@
 
 We want to see how the design has changed over time, and which changes came from user research. This is how it works and why.
 
-Status: reading git, importing findings and suggesting reasons are built. The view itself comes next.
+Status: built, and local only. See it at `/tools/history`, linked from the homepage.
 
 ## What we do today
 
@@ -55,6 +55,27 @@ One finding can cause several changes, and a change can answer several findings.
 | Design          | the flow, layout or a component, without a finding behind it |
 | Fix             | it was wrong                                                 |
 | Not known       | nobody has said. The default, and shown honestly             |
+
+## Looking through it
+
+`/tools/history` shows one journey at a time, as a wall of its screens on any day.
+
+- **Drag the timeline**, or press Play, and the screens change to what they were. Pages changed that day glow.
+- **The bars are changes**, coloured by the one question that matters most: user research, another reason, or not known. The exact reason is written under each screen. Five colours were tried first and could not be told apart by everyone.
+- **Dashed lines are research rounds.** Stop on one to see what people were shown.
+- **Select a screen** to see it full size with the words that changed, the commit messages and why. Confirm or correct Claude's suggestion there. That writes a line to `content/design-history/reasons.yaml`, to commit like any other change.
+- **Findings** lists each round's findings with the changes that answer them. The ones with no change linked stand out.
+- The address keeps your place, so a link opens the same day and page on another local copy.
+
+### How true the old screens are
+
+The words, options and order are exact, because they come from the commit itself. The layout is drawn with today's templates and code, so a change to those does not show. On 29 December 2026 all 575 past versions of pages opened. 12 of them show words alone, because their template has gone or they are only part of a page.
+
+Mock sign-in pages are left out, as they belong to other services. Each day viewed is unpacked into `.tmp/handoffs`, about 1MB a commit. It is safe to delete.
+
+### Not on the hosted prototype yet
+
+It needs git, and findings are only on the machine that imported them. To put it online, the Publish workflow would have to bake the history in as it does for handoffs, without the findings. That is worth doing once enough reasons are confirmed to be worth sharing.
 
 ## Bringing in research
 

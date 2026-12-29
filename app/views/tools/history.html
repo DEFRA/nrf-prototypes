@@ -1,0 +1,61 @@
+{#
+  Design history (app/routes/design-history.js): drag through time and the
+  journey's screens show as they were. A stage of its own, not a GOV.UK
+  page. The words here are the tool's, not a journey's copy.
+  Behaviour: app/assets/javascripts/tools/history.js
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design history</title>
+{% include "tools/_history-style.html" %}
+</head>
+<body>
+<header class="top">
+  <a class="top__home" href="/">All journeys</a>
+  <h1 class="top__title">Design history</h1>
+  <nav class="tabs" id="families" aria-label="Journey"></nav>
+  <div class="tabs top__views" id="views" role="group" aria-label="View">
+    <button type="button" data-view="pages" aria-pressed="true">Pages</button>
+    <button type="button" data-view="findings" aria-pressed="false">Findings</button>
+  </div>
+</header>
+
+<main>
+  <section id="pages-view">
+    <div class="time">
+      <div class="time__now">
+        <p class="time__date" id="date" aria-live="polite"></p>
+        <p class="time__what" id="what"></p>
+        <div class="time__buttons">
+          <button type="button" id="back">Earlier change</button>
+          <button type="button" id="play">Play</button>
+          <button type="button" id="on">Later change</button>
+        </div>
+      </div>
+      <div class="time__line">
+        <div class="chart" id="chart"></div>
+        <input type="range" id="scrub" min="0" step="1" aria-label="Day">
+        <p class="time__next" id="upcoming"></p>
+      </div>
+    </div>
+    <div class="legend" id="legend" role="group" aria-label="Show changes made because of"></div>
+    <p class="empty" id="empty" hidden></p>
+    <div class="wall" id="wall"></div>
+    <p class="small">The words and options are exactly as they were that day. The layout is drawn with today’s templates. Mock sign-in pages are left out.</p>
+  </section>
+  <section id="findings-view" class="findings" hidden></section>
+</main>
+
+<dialog class="close-up" id="close-up" aria-labelledby="close-up-title">
+  <div class="close-up__stage" id="close-up-stage"></div>
+  <div class="close-up__panel" id="close-up-panel" tabindex="-1"></div>
+</dialog>
+
+<div class="tip" id="tip" hidden></div>
+<script type="application/json" id="history-data">{{ historyJson | safe }}</script>
+<script src="/public/javascripts/tools/history.js"></script>
+</body>
+</html>

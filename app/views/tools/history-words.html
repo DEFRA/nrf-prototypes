@@ -1,0 +1,20 @@
+{#
+  A past page as its words alone, when today's templates cannot draw it
+  (app/routes/design-history.js)
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The words of this page</title>
+<style>
+  body { max-width: 700px; margin: 60px auto; padding: 0 30px; font: 19px/1.5 arial, sans-serif; color: #0b0c0c; }
+  .note { padding: 15px; background: #f3f2f1; }
+</style>
+</head>
+<body>
+<p class="note">This page cannot be drawn any more. These are its words.</p>
+{% for line in lines %}<p>{{ line }}</p>
+{% endfor %}
+</body>
+</html>

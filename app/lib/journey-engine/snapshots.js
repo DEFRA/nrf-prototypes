@@ -288,6 +288,31 @@ function loadFrozenJourney(journeyId, date, pageId, options = {}) {
   return { journey }
 }
 
+/**
+ * A journey as it was at any commit, mounted at `basePath`, for the design
+ * history (app/lib/design-history). Throws when that commit has no such
+ * journey or it no longer loads.
+ */
+function loadJourneyAt(journeyId, commit, basePath) {
+  const dir = ensureSnapshot(commit)
+  if (!dir) {
+    throw new Error(`Commit ${commit.slice(0, 7)} is not available here`)
+  }
+  const journey = loadJourney(journeyId, {
+    contentDir: path.join(dir, 'content'),
+    basePath
+  })
+  try {
+    const live = loadJourney(journeyId)
+    borrowSampleStates(journey, live)
+    Object.assign(journey.routes, live.hookRoutes || {})
+    journey.hookRoutes = live.hookRoutes
+  } catch (error) {
+    // The journey is gone from the live prototype: its own samples will do
+  }
+  return journey
+}
+
 module.exports = {
   MOUNT,
   BAKED_ROOT,
@@ -297,5 +322,6 @@ module.exports = {
   extractSnapshot,
   ensureSnapshot,
   resolveHandoffCommit,
-  loadFrozenJourney
+  loadFrozenJourney,
+  loadJourneyAt
 }

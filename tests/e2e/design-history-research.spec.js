@@ -95,7 +95,7 @@ test.describe('reasons', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'design-history-'))
     fs.writeFileSync(path.join(dir, 'reasons.yaml'), '# Kept\nreasons: []\n')
     const say = (change, reason, more = {}) =>
-      setReason({ change, reason, on: '2026-12-29', ...more }, dir)
+      setReason({ change, reason, decided: '2026-12-29', ...more }, dir)
     say('quote/units@2026-10-01', 'content')
     say('quote/email@2026-10-14', 'policy', { note: 'Asked for: "this"' })
     say('quote/units@2026-10-01', 'research', { findings: ['r3-01'] })
@@ -105,13 +105,13 @@ test.describe('reasons', () => {
       {
         change: 'quote/email@2026-10-14',
         reason: 'policy',
-        on: '2026-12-29',
+        decided: '2026-12-29',
         note: 'Asked for: "this"'
       },
       {
         change: 'quote/units@2026-10-01',
         reason: 'research',
-        on: '2026-12-29',
+        decided: '2026-12-29',
         findings: ['r3-01']
       }
     ])

@@ -212,8 +212,24 @@ function readReasons(dir = HISTORY_DIR) {
 }
 
 /**
- * Say why a change was made, replacing any reason it had. The notes above
- * the list stay; the list itself is written afresh, newest change first
+ * Save the list of reasons. The notes above it stay; the list itself is
+ * written afresh, newest change first
+ */
+function writeReasons(reasons, dir) {
+  const file = path.join(dir, 'reasons.yaml')
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+  const start = text.search(/^reasons:/m)
+  const above = start === -1 ? text : text.slice(0, start)
+  const sorted = [...reasons].sort((a, b) => {
+    const [pageA, dayA] = a.change.split('@')
+    const [pageB, dayB] = b.change.split('@')
+    return dayB.localeCompare(dayA) || pageA.localeCompare(pageB)
+  })
+  writeFile(file, `${above}${dump({ reasons: sorted })}`)
+}
+
+/**
+ * Say why a change was made, replacing any reason it had
  */
 function setReason(entry, dir = HISTORY_DIR) {
   if (!REASONS[entry.reason]) {
@@ -222,25 +238,25 @@ function setReason(entry, dir = HISTORY_DIR) {
   if (entry.reason === 'research' && !(entry.findings || []).length) {
     throw new Error('User research needs a finding')
   }
-  const file = path.join(dir, 'reasons.yaml')
-  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
-  const start = text.search(/^reasons:/m)
-  const above = start === -1 ? text : text.slice(0, start)
-  const reasons = readReasons(dir)
-    .filter(({ change }) => change !== entry.change)
-    .concat(
-      Object.fromEntries(
-        Object.entries(entry).filter(([, value]) =>
-          Array.isArray(value) ? value.length : value
-        )
-      )
+  const kept = Object.fromEntries(
+    Object.entries(entry).filter(([, value]) =>
+      Array.isArray(value) ? value.length : value
     )
-    .sort((a, b) => {
-      const [pageA, dayA] = a.change.split('@')
-      const [pageB, dayB] = b.change.split('@')
-      return dayB.localeCompare(dayA) || pageA.localeCompare(pageB)
-    })
-  writeFile(file, `${above}${dump({ reasons })}`)
+  )
+  writeReasons(
+    readReasons(dir)
+      .filter(({ change }) => change !== entry.change)
+      .concat(kept),
+    dir
+  )
+}
+
+/** Take a reason back, so the change waits for one again */
+function removeReason(change, dir = HISTORY_DIR) {
+  writeReasons(
+    readReasons(dir).filter((reason) => reason.change !== change),
+    dir
+  )
 }
 
 const suggestionsFile = (dir = RESEARCH_DIR) =>
@@ -270,6 +286,7 @@ module.exports = {
   writeFindings,
   readReasons,
   setReason,
+  removeReason,
   readSuggestions,
   writeSuggestions
 }
