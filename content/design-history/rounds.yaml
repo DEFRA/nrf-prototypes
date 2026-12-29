@@ -7,6 +7,29 @@
 #   - id: r1                      short, used in finding references (r1-04)
 #     name: Round 1
 #     from: 2026-09-28
-#     to: 2026-10-02
+#     to: 2026-10-02              optional
 #     journeys: [quote, request-to-use]   families, as on the homepage tabs
-rounds: []
+rounds:
+  # Before the copy moved into plain files, so git has no pages from it
+  - id: rtu-1
+    name: Request to use, round 1
+    from: 2026-09-01
+    journeys: [quote, request-to-use]
+  - id: rtu-2
+    name: Request to use, round 2
+    from: 2026-09-29
+    journeys: [quote, request-to-use]
+  - id: lpa-1
+    name: LPA, round 1
+    from: 2026-11-03
+    journeys: [lpa]
+  - id: lpa-2
+    name: LPA, round 2
+    from: 2026-11-30
+    journeys: [lpa]
+  - id: aol-1
+    name: Assume liability, round 1
+    from: 2027-01-19
+    journeys: [assume-liability]
+  # Assume liability, round 2 follows a few weeks later: add it when it has a
+  # date

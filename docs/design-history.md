@@ -65,7 +65,7 @@ One finding can cause several changes, and a change can answer several findings.
    npm run research:import -- "Round 3 findings.xlsx" --round r3
    ```
 
-   It works out which columns hold the finding, page, theme, severity and recommendation, and says which it used. If it guesses wrong, name the column: `--finding "What we saw"`. `--sheet` picks a sheet. Importing again keeps each finding's reference.
+   It works out which columns hold the finding, evidence, page, theme, priority, impact and recommendation, and says which it used. If it guesses wrong, name the column: `--finding "What we saw"`. `--sheet` picks a sheet. Importing again keeps each finding's reference.
 
 3. **Ask Claude to suggest reasons:**
 
@@ -92,6 +92,8 @@ The cost of this is that findings can only be read on a machine that has importe
 ### First results
 
 With no findings to go on, on 29 December 2026 Claude looked at 483 changes. It suggested design for 279, content design for 142, a fix for 25 and policy or legal for 8, and could not tell for 29. It recognised the legal wording added on 12 October and Natural England's edits of 16 October. Some of the design changes will turn out to be research once the findings are in.
+
+With the 23 findings from the second request to use round, it looked again at the 346 changes made since. It linked 10 of them to 6 findings, and was sure of only 1. Three are from 9 October, the day after the findings were shared. The other 17 findings have no change linked to them yet: some will have been acted on in ways Claude missed, and some are still open.
 
 ## Rounds instead of copied folders
 

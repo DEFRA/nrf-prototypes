@@ -36,7 +36,10 @@ const COLUMNS = {
   page: /^(page|screen|step|page name|where|location|page\/screen|screen\/page)s?$/i,
   journey: /^(journey|service|prototype|flow)s?$/i,
   theme: /^(theme|category|topic|type|tag)s?$/i,
-  severity: /^(severity|priority|impact|rating|importance)$/i,
+  evidence:
+    /^(evidence|detail|note|observed behaviour|behaviour|observed behaviour ?[/&] ?evidence|what happened)s?$/i,
+  severity: /^(severity|priority|rating|importance)$/i,
+  impact: /^(impact|consequence|effect|why it matters)s?$/i,
   recommendation:
     /^(recommendation|recommended (action|change)|action|suggestion|next step|what (we|to) (will )?(do|change))s?$/i
 }
@@ -149,6 +152,8 @@ function toFindings(rows, columns, round, before = []) {
       page: cell(row, 'page'),
       journey: cell(row, 'journey'),
       theme: cell(row, 'theme'),
+      evidence: cell(row, 'evidence'),
+      impact: cell(row, 'impact'),
       severity: cell(row, 'severity'),
       recommendation: cell(row, 'recommendation')
     }))

@@ -43,7 +43,7 @@ const SYSTEM = `You help a design team write the history of a GOV.UK service pro
 For every change, return:
 - summary: what changed for the user, in one plain sentence of at most 20 words, past tense, British English. Say what is different, not that something was "updated".
 - reason, the most likely cause:
-  - research: the change does what one of the findings calls for. Name every finding it answers in findings. Only when the link is specific: the same page or the same problem. Never use research without a finding.
+  - research: the change does what one of the findings calls for. Name every finding it answers in findings. Only when the link is specific: the change deals with that same problem. A finding from testing one journey can lead to a change in another, but look harder for the link. A finding can only have caused changes made after its round began. Never use research without a finding.
   - policy: the messages or the words show that Natural England (NE), Defra policy, legislation or lawyers asked for it.
   - content: the same meaning in clearer or more consistent words, or the information in a better order.
   - design: a page, step, question, option or component was added, removed or moved.
@@ -102,14 +102,17 @@ ${change.kind === 'layout' ? '' : shortDiff(before, after)}
 function findingsBefore(date, rounds) {
   return rounds
     .filter((round) => String(round.from) <= date)
-    .flatMap((round) => round.findings || [])
+    .flatMap((round) =>
+      (round.findings || []).map((finding) => ({ ...finding, round }))
+    )
 }
 
 function buildPrompt(items, findings) {
   const list = findings
-    .map(({ id, ...finding }) =>
+    .map(({ id, round, ...finding }) =>
       [
-        `- ${id}: ${finding.finding}`,
+        `- ${id} (${round.name}, began ${round.from}): ${finding.finding}`,
+        finding.evidence && `evidence: ${finding.evidence}`,
         finding.page && `page: ${finding.page}`,
         finding.recommendation && `recommendation: ${finding.recommendation}`
       ]

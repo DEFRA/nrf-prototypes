@@ -45,6 +45,22 @@ test.describe('importing findings', () => {
     expect(text).toContain('did not know when, or how, to pay')
   })
 
+  test('reads an issue log', () => {
+    const rows = parseCsv(
+      'Category,Issue,Observed Behaviour / Evidence,Impact,Priority\nPayment,Made up: when to pay,Some asked,Less sure,High\n,,,,\n'
+    )
+    expect(toFindings(rows, matchColumns(rows), 'r3')).toEqual([
+      {
+        id: 'r3-01',
+        finding: 'Made up: when to pay',
+        theme: 'Payment',
+        evidence: 'Some asked',
+        impact: 'Less sure',
+        severity: 'High'
+      }
+    ])
+  })
+
   test('leaves ordinary numbers and references alone', () => {
     const text = '7 of 8 people entered NRL-123456 for 1,200 homes at £2,675'
     expect(scrub(text)).toBe(text)
@@ -122,6 +138,7 @@ test.describe('suggested reasons', () => {
   const rounds = [
     {
       id: 'r3',
+      name: 'Round 3',
       from: '2026-10-14',
       findings: [{ id: 'r3-01', finding: 'Made up: when to pay' }]
     }
