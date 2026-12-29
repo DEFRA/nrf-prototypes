@@ -144,8 +144,10 @@ async function now() {
     notify('AI 2I could not read a push', `${error}. It will keep trying.`)
   }
   if (!push) {
-    // Quiet when there is nothing to say, so the log stays readable
-    if (status !== 'nothing-new' || process.stdout.isTTY) {
+    // The 5-minute job stays quiet when nothing is new, so its log is
+    // readable. Anyone else asking gets an answer
+    const isJob = process.env.XPC_SERVICE_NAME === LABEL
+    if (status !== 'nothing-new' || !isJob) {
       console.log(`${new Date().toISOString()} ${says[status]}`)
     }
     return

@@ -85,6 +85,8 @@ npm run 2i:watch -- status   # is it on, and when did it last look
 npm run 2i:watch -- now      # look once
 ```
 
+Or have a scheduled task in Claude Desktop run `npm run 2i:watch -- now` every hour, so each check is a chat to reply to. Use one or the other: this is how it runs now, with the watcher off.
+
 When copy is pushed to `main`, the watcher reads the pages that changed, sends a Mac notification and lists what it found at `/tools/2i/pushes`.
 
 - **It only fetches.** It reads the pages as pushed, from a temporary copy. It does not pull, change files or write to GitHub.
