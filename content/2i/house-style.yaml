@@ -1,0 +1,67 @@
+# House style for AI 2I, the second pair of eyes on our copy.
+#
+# Edit this file to teach AI 2I how we write. No code to change and no
+# restart: every check reads it again. The words here are checked
+# instantly on every page, and Claude is given the whole file when it reads
+# the copy.
+
+# Wording we have settled on. `avoid` is matched whatever its capitals,
+# as whole words.
+terms:
+  - avoid: Habitat Regulations
+    use: Habitats Regulations
+    why: The official name, and the name used at the page we link to
+  - avoid: opens in a new tab
+    use: opens in new tab
+    why: The GOV.UK Design System wording
+  - avoid: shape file
+    use: shapefile
+    why: One word everywhere else in the service
+  - avoid: Royal Institute of Chartered Surveyors
+    use: Royal Institution of Chartered Surveyors
+    why: The official name
+  - avoid: Department of Environment
+    use: Department for Environment
+    why: The official name
+
+# Things that look wrong and are not. Claude is told each one, so it does
+# not raise them.
+settled:
+  - Levy amounts on payment pages say "(plus VAT)" on purpose (agreed 10 December 2026).
+  - Copy says "amendment", never "variation", for a change to a planning permission. File names still say variation.
+  - The local planning authority's service says "commitment", not "developer record".
+
+# Words the spell checker does not know and should accept
+words:
+  - Defra
+  - EDP
+  - EDPs
+  - GOV.UK
+  - NRL
+  - GeoJSON
+  - shapefile
+  - shapefiles
+  - Scarfolk
+  - postcode
+  - passcode
+  - catchment
+  - catchments
+  - Ramsar
+  - Wensum
+  - wastewater
+  - signup
+  - app
+  - online
+  - email
+  - emails
+  - pre
+  - disapply
+  - redline
+
+# Mocks of other services' pages, under content/shared/. Their words are
+# copied from the real thing, mistakes included, so they are left out of a
+# check unless asked for (npm run 2i -- --mocks).
+mocks:
+  - one-login
+  - government-gateway
+  - defra-id

@@ -20,7 +20,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "tiles:install": "brew list tippecanoe || brew install tippecanoe",
-    "tiles:convert": "cd tileserver && ./convert-all.sh"
+    "tiles:convert": "cd tileserver && ./convert-all.sh",
+    "2i": "node scripts/ai-2i.js"
   },
   "lint-staged": {
     "*.{cjs,js,json,md}": "prettier --check"
@@ -51,8 +52,10 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",
+    "dictionary-en-gb": "3.0.0",
     "husky": "9.1.7",
     "lint-staged": "16.4.0",
+    "nspell": "2.1.5",
     "prettier": "3.10.1",
     "puppeteer": "25.18.1"
   },

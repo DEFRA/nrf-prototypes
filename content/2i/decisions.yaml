@@ -1,0 +1,6 @@
+# What we decided about AI 2I's findings, so nobody is asked twice.
+#
+# Written by the "Leave as it is" button at /tools/2i, or by hand. A
+# finding comes back only if its wording changes. `file: '*'` settles it
+# on every page.
+decisions: []

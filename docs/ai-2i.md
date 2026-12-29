@@ -1,0 +1,71 @@
+# AI 2I: a second pair of eyes on the copy
+
+In Whitehall a "2i" is the check a second person gives a page before it goes live. AI 2I does that for the prototype's copy. It reads what changed and lists what looks wrong, and a person decides what to do about it.
+
+Status: the house checks (pass 1) are built. The Claude read (pass 2), the page in the tools and the check after a push come next.
+
+## What we learned from doing it by hand
+
+On 10 December 2026 Claude read every page of the latest journeys once, by request. Three things from that shaped this design.
+
+1. **There were two kinds of finding.** Some were mechanical: "liabilty", "a instalment", "Habitat Regulations". Others needed someone to understand the page: an error message about accepting an amount, on a page that asks about payment terms. The first kind does not need AI.
+2. **Many of the best findings were about two pages, not one.** The same sentence had been edited on one page and not on the others. Nobody reading a single page can see that.
+3. **An answer had nowhere to go.** We decided that "(plus VAT)" is right, and the only place to record it was a comment in one file. The next check would have asked again.
+
+## How it works
+
+### Pass 1: house checks
+
+Instant, free, no AI, and the same answer every time.
+
+| Check          | Finds                                                                         |
+| -------------- | ----------------------------------------------------------------------------- |
+| Spelling       | words not in the British English dictionary                                   |
+| Repeated word  | "the the"                                                                     |
+| A or an        | "a instalment"; knows "a user", "an hour" and "an NRL reference"              |
+| House style    | wording we have settled on, from `content/2i/house-style.yaml`                |
+| Open block     | a `:::` block that is never closed, which swallows the rest of the page       |
+| Borrowed error | an error message shared with another page that does not fit the question here |
+| Drifted        | a sentence almost the same as one on other pages, with one or two words out   |
+
+"Drifted" is the most useful. On its first run it found that the quote email says the quote "does not commit you to pay" while other pages say it "will not", in the same sentence about section 72 of the Act. That was missed in the December read.
+
+### Pass 2: Claude reads the page (next)
+
+For what needs judgement: grammar, sentences that are unclear or cut off, a title that does not match its heading, a page that refers to an email nobody has mentioned. Claude gets the house style, the decisions and what pass 1 already found, so it does not repeat them. Every finding must quote the page word for word, and one whose quote is not on the page is thrown away.
+
+### Decisions
+
+"Leave as it is" is saved in `content/2i/decisions.yaml` with a reason, and applies to everyone. It is about the wording, not the line number. If the words change, the decision lapses and the page is checked afresh.
+
+## Principles
+
+- **It advises and never blocks.** It cannot stop a push or change copy by itself. The words belong to the content designer.
+- **"Fix" and "consider" are different.** Fix means wrong. Consider means someone should look, and "leave it" is a good answer.
+- **Few findings, or nobody reads them.** The first version of pass 1 raised 104 findings; tuning brought it to 31. A noisy check is worse than none.
+- **Teaching it is editing a list.** House style is a plain file the content designer owns.
+
+## Where it should run
+
+| Option                                | For                                             | Against                                                               |
+| ------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------- |
+| On the content designer's machine     | Feedback before pushing                         | Claude is not set up there, and it is one more thing to install       |
+| On the interaction designer's machine | Works today, nothing to approve                 | Only while that machine is awake; the results still have to be shared |
+| In the cloud, on GitHub, after a push | Always on; feedback arrives where the push went | Needs an Anthropic API key added to a Defra repository, so approval   |
+
+**Recommendation:** split it by pass.
+
+- Pass 1 needs no key, so it runs everywhere, including live on the content designer's own machine before pushing.
+- Pass 2 runs in the cloud after a push once a key is approved. Until then it runs from the interaction designer's machine with the same command.
+
+The repository is public, so comments on a push would be public too. The copy already is, but it is worth agreeing before switching comments on.
+
+## Using it
+
+```bash
+npm run 2i                      # every page of the latest journeys
+npm run 2i -- --since <commit>  # only pages changed since a commit
+npm run 2i -- --mocks           # the sign-in mocks as well
+```
+
+The One Login, Government Gateway and Defra ID mocks are left out by default. Their words are copied from real services, mistakes included.
