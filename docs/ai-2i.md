@@ -83,6 +83,7 @@ npm run 2i:watch -- on       # check GitHub every 5 minutes, from now on
 npm run 2i:watch -- off      # stop
 npm run 2i:watch -- status   # is it on, and when did it last look
 npm run 2i:watch -- now      # look once
+npm run 2i:watch -- slack    # send a test message to Slack
 ```
 
 Or have a scheduled task in Claude Desktop run `npm run 2i:watch -- now` every hour, so each check is a chat to reply to. Use one or the other: this is how it runs now, with the watcher off.
@@ -95,6 +96,18 @@ When copy is pushed to `main`, the watcher reads the pages that changed, sends a
 - **It uses the Claude account signed in on that Mac**, for anyone's push that changes copy.
 
 In a replay of the pushes since 10 December it read 24 pages in 20 seconds (most were already read) and raised 3 new things among 29. One was real drift we had caused ourselves: the LPA sign in page says "one-time passcode" and the next page now says "verification code".
+
+### Telling a Slack channel
+
+When a push brings something new to look at, it can be posted to a Slack channel: the words, what is wrong, the suggestion and a link to the page. A push with nothing new posts nothing.
+
+1. Go to <https://api.slack.com/apps>, choose **Create New App**, then **From scratch**. Name it "AI 2I" and pick the workspace.
+2. Open **Incoming Webhooks** and turn it on.
+3. Choose **Add New Webhook to Workspace**, pick the channel and allow it. Some workspaces ask an admin to approve this.
+4. Copy the webhook URL into `.env` as `AI_2I_SLACK_WEBHOOK=`.
+5. Run `npm run 2i:watch -- slack` to send a test message, followed by the last push that had something to look at.
+
+Anyone with the webhook URL can post to that channel, so it stays in `.env` and is never committed.
 
 ## Using it
 

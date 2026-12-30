@@ -11,6 +11,7 @@ const {
 } = require('../../app/lib/ai-2i/claude-read')
 const { currentFindings } = require('../../app/lib/ai-2i/claude-report')
 const { toIssues, scopeOf } = require('../../app/lib/ai-2i/issues')
+const { slackMessage, postToSlack } = require('../../app/lib/ai-2i/slack')
 const { wordDiff } = require('../../app/lib/word-diff')
 const {
   addDecision,
@@ -283,5 +284,41 @@ test.describe('AI 2I issues', () => {
     await page.getByRole('link', { name: 'AI 2I' }).click()
     await expect(page).toHaveURL(/\/tools\/2i$/)
     await expect(page).toHaveTitle(/^AI 2I/)
+  })
+})
+
+test.describe('AI 2I on Slack', () => {
+  const finding = {
+    check: 'spelling',
+    level: 'fix',
+    by: 'house',
+    quote: 'mistke',
+    suggestion: 'mistake',
+    message: 'Not in the dictionary <!channel>',
+    file: 'content/made-up/pages/a.md',
+    page: { path: '/made-up/a', query: '', heading: 'A page', pageId: 'a' },
+    line: 3,
+    isNew: true
+  }
+
+  test('says what is new, with the page and a suggestion', () => {
+    const { text } = slackMessage({ authors: ['Sam'], findings: [finding] })
+    expect(text).toContain('Sam pushed copy, 1 new thing to look at')
+    expect(text).toContain('mistke')
+    expect(text).toContain('“mistake”')
+    expect(text).toMatch(/<https:\/\/[^|]+\/made-up\/a\?[^|]+\|A page>/)
+    // Copy cannot notify the channel
+    expect(text).not.toContain('<!channel>')
+  })
+
+  test('says nothing when a push brings nothing new', () => {
+    const old = { ...finding, isNew: false }
+    expect(slackMessage({ authors: ['Sam'], findings: [old] })).toBeNull()
+  })
+
+  test('posts only to Slack', async () => {
+    await expect(postToSlack({}, 'https://example.com/hook')).rejects.toThrow(
+      'hooks.slack.com'
+    )
   })
 })
