@@ -673,7 +673,10 @@ async function main() {
     month: 'long',
     year: 'numeric'
   })
-  const title = (journey.homepage && journey.homepage.title) || journey.name
+  const homepage = journey.homepage || {}
+  const title =
+    (homepage.title || journey.name) +
+    (homepage.version ? ` (V${homepage.version})` : '')
   const what = kind === 'routes' ? 'every route' : 'happy path'
   const area = keep(
     await mural.api('POST', `/murals/${muralId}/widgets/area`, {

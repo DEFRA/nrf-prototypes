@@ -1,46 +1,58 @@
 {#
   One journey card on the homepage.
-  Expects: card (see app/config/shared/journeys.js), compact (boolean),
-  statusTags (set in index.html). Included, not imported, so the kit's global
-  macros and these variables are all in scope.
+  Expects: card (see app/config/shared/journeys.js), compact (boolean: a
+  smaller heading, for previous versions), primary (boolean: Start prototype is
+  a button), statusLabels (set in index.html). Included, not imported, so the
+  kit's global macros and these variables are all in scope.
 #}
-{% set tag = statusTags[card.status] or statusTags["in-progress"] %}
-{% set headingClass = "govuk-heading-s" if compact else "govuk-heading-m" %}
-{% set captionClass = "govuk-caption-s" if compact else "govuk-caption-m" %}
+{% set status = statusLabels[card.status] or statusLabels["in-progress"] %}
+{% set hiddenName = ": " + card.title + (" " + card.versionLabel if card.versionLabel else "") %}
 
-<div class="journey-card govuk-!-margin-bottom-6">
-  {{ govukTag({ text: tag.text, classes: "govuk-tag--" + tag.colour }) }}
-  {% if card.source == "content" and not card.mounted %}
-    {{ govukTag({ text: "Restart to mount", classes: "govuk-tag--grey" }) }}
-  {% endif %}
-  {% if card.handoff %}
-    {% set readyCount = card.handoff.count - card.handoff.changed %}
-    {% if readyCount %}
-    <a class="govuk-link govuk-link--no-visited-state journey-card__handoff" href="{{ card.toolsUrl }}#handoffs">{{ govukTag({ text: readyCount ~ (" page" if readyCount == 1 else " pages") ~ " ready for dev", classes: "govuk-tag--turquoise" }) }}</a>
-    {% endif %}
-    {% if card.handoff.changed %}
-    <a class="govuk-link govuk-link--no-visited-state journey-card__handoff" href="{{ card.toolsUrl }}#handoffs">{{ govukTag({ text: card.handoff.changed ~ (" page" if card.handoff.changed == 1 else " pages") ~ " changed since handoff", classes: "govuk-tag--yellow" }) }}</a>
-    {% endif %}
-  {% endif %}
-
+<div class="journey-card" data-journey="{{ card.id }}">
   {% if compact %}
-  <h3 class="{{ headingClass }} govuk-!-margin-top-2">
+  <h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ card.title }}</h3>
   {% else %}
-  <h2 class="{{ headingClass }} govuk-!-margin-top-2">
+  <h2 class="govuk-heading-m govuk-!-margin-bottom-1">{{ card.title }}</h2>
   {% endif %}
-    <span class="{{ captionClass }}">
-      {%- if card.versionLabel %}{{ card.versionLabel }}{% if card.variant %} – {{ card.variant }}{% endif %} · {% endif -%}
-      <code>{{ card.id }}</code>
-    </span>
-    {{ card.title }}
-  {% if compact %}</h3>{% else %}</h2>{% endif %}
+  <p class="govuk-body-s journey-card__meta">
+    {%- if card.versionLabel %}{{ card.versionLabel }}{% if card.variant %} – {{ card.variant }}{% endif %} · {% endif -%}
+    {{ status }}
+    {%- if card.source == "content" and not card.mounted %} · Restart to mount{% endif -%}
+  </p>
 
   {% if card.error %}
     <p class="govuk-body">This journey could not be loaded. Fix the problem in <code>content/{{ card.id }}/</code> and refresh.</p>
     <pre class="govuk-body-s" style="white-space: pre-wrap">{{ card.error }}</pre>
   {% else %}
     {% if card.description %}
-    <p class="govuk-body">{{ card.description }}</p>
+    <p class="govuk-body journey-card__description">{{ card.description }}</p>
+    {% endif %}
+
+    <div class="{{ 'govuk-button-group' if primary else 'govuk-body journey-card__links' }}">
+      {% if primary %}
+      <a href="{{ card.entryUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Start prototype<span class="govuk-visually-hidden">{{ hiddenName }}</span></a>
+      {% else %}
+      <a href="{{ card.entryUrl }}" class="govuk-link">Start prototype<span class="govuk-visually-hidden">{{ hiddenName }}</span></a>
+      {% endif %}
+      {% if card.toolsUrl %}
+      <a href="{{ card.toolsUrl }}" class="govuk-link">Flow and screen wall<span class="govuk-visually-hidden">{{ hiddenName }}</span></a>
+      {% endif %}
+      {% if card.scenarioCount %}
+      <a href="{{ card.toolsUrl }}#scenarios" class="govuk-link">Scenarios<span class="govuk-visually-hidden">{{ hiddenName }}</span></a>
+      {% endif %}
+    </div>
+
+    {% if card.handoff %}
+    {% set changed = card.handoff.changed %}
+    {% set ready = card.handoff.count - changed %}
+    <p class="govuk-body journey-card__handoff">
+      {% if card.handoff.url %}<a href="{{ card.handoff.url }}" class="govuk-link journey-card__ready">Ready for dev<span class="govuk-visually-hidden"> journey{{ hiddenName }}</span></a>{% else %}Ready for dev{% endif %}:
+      <a href="{{ card.toolsUrl }}#handoffs" class="govuk-link journey-card__counts">
+        {%- if ready %}{{ ready }} {{ "page" if ready == 1 else "pages" }} ready{% endif -%}
+        {%- if ready and changed %}, {% endif -%}
+        {%- if changed %}{{ changed }} {% if not ready %}{{ "page " if changed == 1 else "pages " }}{% endif %}changed since handoff{% endif -%}
+      </a>
+    </p>
     {% endif %}
 
     {% if card.changes | length %}
@@ -61,21 +73,6 @@
         html: changesHtml,
         classes: "govuk-!-margin-bottom-3"
       }) }}
-    {% endif %}
-
-    <p class="govuk-body">
-      <a href="{{ card.entryUrl }}" class="govuk-link">Start prototype<span class="govuk-visually-hidden">: {{ card.title }}</span></a>
-      {% if card.toolsUrl %}
-      <span class="govuk-!-margin-left-3"><a href="{{ card.toolsUrl }}" class="govuk-link">View flow and screen wall<span class="govuk-visually-hidden">: {{ card.title }}</span></a></span>
-      {% endif %}
-      {% if card.scenarioCount %}
-      <span class="govuk-!-margin-left-3"><a href="{{ card.toolsUrl }}#scenarios" class="govuk-link">Scenarios<span class="govuk-visually-hidden">: {{ card.title }}</span></a></span>
-      {% endif %}
-    </p>
-    {% if card.handoff and card.handoff.url %}
-    <p class="govuk-body">
-      <a href="{{ card.handoff.url }}" class="govuk-link journey-card__ready">Ready for dev journey<span class="govuk-visually-hidden">: {{ card.title }}</span></a>
-    </p>
     {% endif %}
   {% endif %}
 </div>

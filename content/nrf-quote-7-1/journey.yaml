@@ -25,10 +25,7 @@ homepage:
   family: quote
   version: 7.1
   status: in-progress
-  title: Get a quote for Nature Restoration Fund levy (V7.1)
-  description: >-
-    The quote journey as it stands now. V7 is kept as it was on Monday 28
-    September 2026 under previous versions.
+  title: Get a quote for Nature Restoration Fund levy
   changesTitle: What is different from V7
   changes:
     - the quote email shows a real levy amount, £2,675 for each home (the draft Norfolk EDP's rate, in content/shared/edps.yaml)

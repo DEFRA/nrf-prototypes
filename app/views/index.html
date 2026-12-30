@@ -1,35 +1,22 @@
 {% extends "layouts/main.html" %}
 
 {#
-  Homepage. Everything below the intro is generated from the journey registry
+  Homepage. Everything in the tabs is generated from the journey registry
   (app/config/shared/journeys.yaml plus every content/<id>/journey.yaml).
   To add or change a card, edit the YAML, not this template.
 #}
 
-{% set pageName = "User Journey Index" %}
+{% set pageName = "Prototype journeys" %}
 
-{% set statusTags = {
-  "tested": { text: "Tested", colour: "green" },
-  "in-progress": { text: "In progress", colour: "blue" },
-  "spike": { text: "Spike", colour: "purple" },
-  "error": { text: "Error", colour: "red" }
+{% set statusLabels = {
+  "tested": "Tested",
+  "in-progress": "In progress",
+  "spike": "Spike",
+  "error": "Error"
 } %}
 
 {% block content %}
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
-    <h1 class="govuk-heading-xl">User Journey Experiments</h1>
-
-    <p class="govuk-body">
-      This prototype contains different user journeys that will be trialled with stakeholders.
-      Select a journey below to access the journey.
-    </p>
-    {% if showAi2i %}
-    <p class="govuk-body"><a class="govuk-link" href="/tools/2i">AI 2I: check the copy</a></p>
-    <p class="govuk-body"><a class="govuk-link" href="/tools/history">Design history: what changed and why</a></p>
-    {% endif %}
-  </div>
-</div>
+<h1 class="govuk-heading-xl">Prototype journeys</h1>
 
 {% set tabItems = [] %}
 {% for family in families %}
@@ -38,12 +25,14 @@
       {% if family.latest %}
         {% set card = family.latest %}
         {% set compact = false %}
+        {% set primary = family.versioned %}
         {% include "includes/journey-card.html" %}
 
         {% if family.previous | length %}
           {% set previousHtml %}
             {% for card in family.previous %}
               {% set compact = true %}
+              {% set primary = false %}
               {% include "includes/journey-card.html" %}
               {% if not loop.last %}
               <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
@@ -61,6 +50,7 @@
     {% else %}
       {% for card in family.all %}
         {% set compact = false %}
+        {% set primary = family.versioned %}
         {% include "includes/journey-card.html" %}
         {% if not loop.last %}
         <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
@@ -82,4 +72,12 @@
     {{ govukTabs({ items: tabItems }) }}
   </div>
 </div>
+
+{% if showAi2i %}
+<h2 class="govuk-heading-s govuk-!-margin-bottom-1">Design tools (only on your machine)</h2>
+<ul class="govuk-list">
+  <li><a class="govuk-link" href="/tools/2i">AI 2I: check the copy</a></li>
+  <li><a class="govuk-link" href="/tools/history">Design history: what changed and why</a></li>
+</ul>
+{% endif %}
 {% endblock %}

@@ -15,7 +15,7 @@
 #   variant       optional short caption to tell two versions apart
 #   status        tested | in-progress | spike
 #   name          short name for logs and test titles
-#   title         card heading
+#   title         card heading (no version: the card adds it from versionLabel)
 #   description   card body
 #   entryPath     relative to basePath; defaults to /start; '' means the basePath itself
 #   changesTitle  optional heading for the design changes details (default "Design changes")
@@ -42,7 +42,7 @@ journeys:
     version: 1
     status: tested
     name: NRF Estimate 1
-    title: Get an estimate for Nature Restoration Fund Levy (V1)
+    title: Get an estimate for Nature Restoration Fund Levy
     description: >-
       A user journey for developers to obtain a quote for the Nature Restoration
       Fund levy required when submitting planning permission. Includes map-based
@@ -53,7 +53,7 @@ journeys:
     version: 2
     status: tested
     name: NRF Estimate 3
-    title: Estimate, Commit and Pay Nature Restoration Fund Levy (V2)
+    title: Estimate, Commit and Pay Nature Restoration Fund Levy
     description: >-
       A user journey for developers to estimate, commit and pay for the Nature
       Restoration Fund levy required when submitting planning permission. This
@@ -71,7 +71,7 @@ journeys:
     version: 3
     status: tested
     name: NRF Quote 4
-    title: Get a quote for Nature Restoration Fund Levy (V3)
+    title: Get a quote for Nature Restoration Fund Levy
     description: >-
       A user journey for developers to obtain a quote for the Nature Restoration
       Fund levy required when submitting planning permission. Includes map-based
@@ -94,7 +94,7 @@ journeys:
     version: 4
     status: tested
     name: NRF Estimate 4
-    title: Get a quote for Nature Restoration Fund Levy (V4)
+    title: Get a quote for Nature Restoration Fund Levy
     description: >-
       A user journey for developers to obtain a quote for the Nature Restoration
       Fund levy (v4). Quote journey with check your answers, confirmation and
@@ -112,7 +112,7 @@ journeys:
     version: 5
     status: tested
     name: NRF Estimate 5
-    title: Get a quote for Nature Restoration Fund Levy (V5)
+    title: Get a quote for Nature Restoration Fund Levy
     description: >-
       A user journey for developers to obtain a quote for the Nature Restoration
       Fund levy (v5).
@@ -135,7 +135,7 @@ journeys:
     variant: estimate, commit and pay flow on the previous map stack
     status: tested
     name: NRF Estimate 6
-    title: Get a quote for Nature Restoration Fund Levy (V6)
+    title: Get a quote for Nature Restoration Fund Levy
     description: >-
       A user journey for developers to obtain a quote for the Nature Restoration
       Fund levy (v6).
@@ -146,7 +146,7 @@ journeys:
     versionLabel: V6
     status: tested
     name: NRF Quote 6
-    title: Get a quote for Nature Restoration Fund levy (V6)
+    title: Get a quote for Nature Restoration Fund levy
     description: >-
       A simplified quote-only journey for developers. Covers planning permission
       type, housing units, red line boundary, and email entry.
@@ -173,7 +173,7 @@ journeys:
     version: 2
     status: tested
     name: LPA Approve 2
-    title: LPA approve developer request to pay NRF (V2)
+    title: LPA approve developer request to pay NRF
     description: >-
       A user journey for the LPA to check and approve the details sent from the
       developer.
@@ -187,7 +187,7 @@ journeys:
     version: 3
     status: tested
     name: LPA Approve 3
-    title: LPA approve developer request to pay NRF (V3)
+    title: LPA approve developer request to pay NRF
     description: >-
       A user journey for the LPA to check and approve the details sent from the
       developer.
@@ -201,7 +201,7 @@ journeys:
     version: 4
     status: in-progress
     name: LPA Approve 4
-    title: LPA approve developer request to pay NRF (V4)
+    title: LPA approve developer request to pay NRF
     description: >-
       A user journey for the LPA to check and approve or reject the details
       sent from the developer. Includes a rejection flow with reason capture.

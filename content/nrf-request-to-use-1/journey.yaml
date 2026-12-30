@@ -46,7 +46,7 @@ homepage:
   family: request-to-use
   version: 1
   status: in-progress
-  title: Request to use the nature restoration levy (V1)
+  title: Request to use the nature restoration levy
   description: >-
     A developer retrieves their quote with the NRL reference, reviews and
     amends the development details, accepts the levy amount, signs in with

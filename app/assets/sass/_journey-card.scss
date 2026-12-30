@@ -1,0 +1,16 @@
+// Journey cards on the homepage (views/includes/journey-card.html)
+
+.journey-card__meta {
+  color: govuk-colour('black', $variant: 'tint-25');
+}
+
+.journey-card__description {
+  max-width: 38em;
+}
+
+// The quieter row of links on cards without a Start prototype button
+.journey-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: govuk-spacing(1) govuk-spacing(4);
+}

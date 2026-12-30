@@ -21,9 +21,7 @@ test.describe('tools page scenarios', () => {
   test('homepage card opens the Scenarios tab', async ({ page }) => {
     await page.goto(`/#${journey.homepage.family}`)
     const card = page
-      .locator('.journey-card', {
-        has: page.locator(`code:text-is("${journeyId}")`)
-      })
+      .locator(`.journey-card[data-journey="${journeyId}"]`)
       .first()
     await card.getByRole('link', { name: /^Scenarios/ }).click()
     await expect(page).toHaveURL(

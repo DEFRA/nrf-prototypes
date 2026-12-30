@@ -55,10 +55,7 @@ homepage:
   family: request-to-use
   version: 1.1
   status: in-progress
-  title: Request to use the nature restoration levy (V1.1)
-  description: >-
-    The request to use journey as it stands now. V1 is kept as it was on
-    Monday 28 September 2026 under previous versions.
+  title: Request to use the nature restoration levy
   changesTitle: What is different from V1
   changes:
     - the "levy increased" page is gone; everyone sees the accept levy page

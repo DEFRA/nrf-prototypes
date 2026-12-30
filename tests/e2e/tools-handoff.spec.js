@@ -81,15 +81,13 @@ test.describe('design handoff', () => {
   test('homepage card counts the pages ready for dev', async ({ page }) => {
     await page.goto('/')
     const card = page
-      .locator('.journey-card', {
-        has: page.locator(`code:text-is("${journeyId}")`)
-      })
+      .locator(`.journey-card[data-journey="${journeyId}"]`)
       .first()
     const ready = journeyHandoffs(journey).filter((item) => !item.changed)
     if (ready.length) {
-      await expect(
-        card.locator('.journey-card__handoff .govuk-tag').first()
-      ).toContainText('ready for dev')
+      await expect(card.locator('.journey-card__counts')).toContainText(
+        `${ready.length} page`
+      )
     }
   })
 
@@ -98,9 +96,7 @@ test.describe('design handoff', () => {
     test.skip(!committed, 'no committed handoff to freeze')
     await page.goto('/')
     const card = page
-      .locator('.journey-card', {
-        has: page.locator(`code:text-is("${journeyId}")`)
-      })
+      .locator(`.journey-card[data-journey="${journeyId}"]`)
       .first()
     // An older version's card sits in the closed "Previous versions" details
     const previous = page.locator('details.govuk-details', { has: card })
