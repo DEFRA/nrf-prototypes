@@ -13,7 +13,7 @@
 #   version       number used to order versions within a family (highest = latest)
 #   versionLabel  optional label shown on the card (defaults to "V<version>")
 #   variant       optional short caption to tell two versions apart
-#   status        tested | in-progress | spike
+#   status        built (shown as "Built in dev") | tested | in-progress | spike
 #   name          short name for logs and test titles
 #   title         card heading (no version: the card adds it from versionLabel)
 #   description   card body

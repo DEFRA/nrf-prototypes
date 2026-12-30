@@ -54,7 +54,7 @@ organisationBarPages:
 homepage:
   family: request-to-use
   version: 1.1
-  status: in-progress
+  status: built
   title: Request to use the nature restoration levy
   changesTitle: What is different from V1
   changes:
@@ -272,7 +272,7 @@ pages:
       - when: { key: journeyType, equals: assume-liability }
         goto: /assume-liability-1/sign-in-method
       - goto: have-nrl-reference
-    handoff: 2026-10-06
+    handoff: 2026-12-30
 
   # Without a reference there is no quote to use: the drop-out page sends
   # the user to get one first
@@ -562,6 +562,7 @@ pages:
   - id: defra-account-agent-email
     guard: { key: defraUserType, equals: agent, redirect: defra-account-user-type }
     next: sign-in-method
+    handoff: 2026-12-30
 
   # An agent arrives from the link in the invitation email, so no rule
   # matches and there is no Back link
@@ -578,6 +579,7 @@ pages:
       - when: { key: signInMethod, equals: government-gateway }
         goto: government-gateway-sign-in
       - goto: one-login-start
+    handoff: 2026-12-30
 
   # Mock GOV.UK One Login, shared with other journeys
   # (content/shared/one-login/). "Sign in" leads to the email page; the

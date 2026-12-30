@@ -25,7 +25,7 @@ Each user journey has a dedicated route module and config. Routes are registered
 - Export: `module.exports = router`.
 
 ### 3. Registration
-- Add the journey to `app/config/shared/journeys.yaml` with `id`, `family` (`quote` | `request-to-use` | `lpa` | `other`), `version`, `status` (`tested` | `in-progress` | `spike`), `name`, `title`, `description`, optional `entryPath` (defaults to `/start`), `changes`.
+- Add the journey to `app/config/shared/journeys.yaml` with `id`, `family` (`quote` | `request-to-use` | `lpa` | `other`), `version`, `status` (`built` | `tested` | `in-progress` | `spike`), `name`, `title`, `description`, optional `entryPath` (defaults to `/start`), `changes`.
 - `app/routes.js` loads routes by `id` (e.g. `nrf-estimate-4` → `./routes/nrf-estimate-4.js`). No need to add a new `require` for journey routes that follow this naming.
 - Content-driven journeys (`content/<id>/journey.yaml`) are discovered and mounted automatically and carry their card metadata in a `homepage:` block; they never go in `journeys.yaml`.
 - The homepage is generated from this registry; never hand-edit `app/views/index.html` to add a journey.

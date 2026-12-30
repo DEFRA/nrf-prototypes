@@ -24,7 +24,7 @@ summaryPage: check-your-answers
 homepage:
   family: quote
   version: 7.1
-  status: in-progress
+  status: built
   title: Get a quote for Nature Restoration Fund levy
   changesTitle: What is different from V7
   changes:
@@ -115,6 +115,7 @@ pages:
       - when: { key: journeyType, equals: assume-liability }
         goto: /assume-liability-1/sign-in-method
       - goto: planning-type
+    handoff: 2026-12-30
 
   # planning-type, housing, units and redline-map are also the pages the
   # request-to-use journey's Change links open (borrowed with the way back
@@ -145,6 +146,7 @@ pages:
       - when: { key: $navFromSummary, truthy: true }
         goto: $summary
       - goto: planning-type
+    handoff: 2026-12-30
 
   # Only the request-to-use journey changes this answer (from its review
   # page), so the return rule matters there rather than on the quote's own
@@ -159,6 +161,7 @@ pages:
       - when: { key: $navFromSummary, truthy: true }
         goto: $summary
       - goto: units
+    handoff: 2026-12-30
 
   - id: not-housing
     # From a Change link, Back steps back to the question still in the
@@ -170,6 +173,7 @@ pages:
       - when: { key: $navFromSummary, truthy: true }
         goto: $summary
       - goto: housing
+    handoff: 2026-12-30
 
   - id: units
     field: unit-count
@@ -196,6 +200,7 @@ pages:
         goto: upload-redline
       - goto: map
         set: { mapReferrer: redline-map }
+    handoff: 2026-12-30
 
   - id: upload-redline
     field: redline-file
@@ -206,6 +211,7 @@ pages:
     back: redline-map # also in a change detour, which starts at redline-map
     handler: custom # plots the file (or a sample boundary); no file is fine, see hooks.js
     next: checking-file
+    handoff: 2026-12-30
 
   # Production polls the uploader here; the prototype shows the spinner for
   # a moment and moves on (a meta refresh in the template)
@@ -214,6 +220,7 @@ pages:
     handler: custom # where to continue to, see hooks.js
     guard: { key: redlineFile, isSet: true, redirect: upload-redline }
     next: file-preview
+    handoff: 2026-12-30
 
   # The uploaded boundary on a read-only map. Nothing is checked and every
   # upload lands here (a polygon outside every EDP is swapped for a sample
@@ -315,6 +322,7 @@ pages:
       - when: { key: $navFromSummary, truthy: true }
         goto: $summary
       - goto: estimate-email
+    handoff: 2026-12-30
 
   - id: map
     template: nrf-quote-7-1/map
@@ -343,10 +351,13 @@ pages:
       - when: { key: $navFromSummary, truthy: true }
         goto: $summary
       - goto: estimate-email
+    handoff: 2026-12-30
 
   - id: no-edp
+    handoff: 2026-12-30
 
   - id: exclusion
+    handoff: 2026-12-30
 
   - id: no-capacity
     back: units
@@ -363,11 +374,13 @@ pages:
         goto: file-preview
       - goto: map
     next: check-your-answers
+    handoff: 2026-12-30
 
   - id: check-your-answers
     guard: { key: estimateEmail, isSet: true, redirect: estimate-email }
     handler: custom # mints the NRL reference, see hooks.js
     next: confirmation
+    handoff: 2026-12-30
 
   # Also used by the request-to-use journey ("No, delete my quote details"),
   # which arrives with the way back in `nav`; Back and Cancel then return to
@@ -379,8 +392,10 @@ pages:
       - goto: check-your-answers
     clears: $session
     next: delete-confirmation
+    handoff: 2026-12-30
 
   - id: delete-confirmation
+    handoff: 2026-12-30
 
   # User research aids in the footer: the quote email the submission sends,
   # and "Three months later", which shows time passing before the
@@ -401,4 +416,4 @@ pages:
       - text: "Three months later: request to use"
         href: /nrf-quote-7-1/three-months-later
         newTab: false
-    handoff: 2026-12-10
+    handoff: 2026-12-30

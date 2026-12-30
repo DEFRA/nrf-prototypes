@@ -28,7 +28,7 @@ const { journeyHandoffs } = require('../../lib/journey-engine/history')
 const { journeyScenarios } = require('../../lib/journey-engine/flow')
 
 const REGISTRY_FILE = path.join(__dirname, 'journeys.yaml')
-const STATUSES = ['tested', 'in-progress', 'spike']
+const STATUSES = ['built', 'tested', 'in-progress', 'spike']
 
 let registryCache = { mtimeMs: null, registry: null }
 const mountedIds = new Set()
