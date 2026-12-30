@@ -471,14 +471,14 @@ Developers looking for what to build can search the content for `handoff:`.
    homepage:
      family: quote # quote | request-to-use | lpa | other (tabs in app/config/shared/journeys.yaml)
      version: 8 # highest version in a family is the main card; the rest go under "Previous versions"
-     status: in-progress # tested | in-progress | spike
-     title: Get a quote for Nature Restoration Fund levy (V8)
+     status: in-progress # built (shown as "Built in dev") | tested | in-progress | spike
+     title: Get a quote for Nature Restoration Fund levy # no version: the card adds it
      description: One paragraph shown on the card.
      changes: # optional "Design changes" bullets; { heading, items } groups are allowed
        - What changed since the last version
    ```
 
-3. Restart `npm run dev`. The journey mounts at `/<id>` (or `basePath` if set), appears on the homepage and at `/tools/journeys/<id>`. Until the restart the homepage shows the card with a "Restart to mount" tag.
+3. Restart `npm run dev`. The journey mounts at `/<id>` (or `basePath` if set), appears on the homepage and at `/tools/journeys/<id>`. Until the restart the homepage shows "Restart to mount" on the card.
 
 Nothing else needs registering: no route file, no entry in `app/config/shared/journeys.yaml` (that file is only for the older hand-coded journeys). Bespoke page behaviour goes in `app/lib/<id>/hooks.js`, which is picked up automatically on the next restart. Route constants for tests are available with `getRouteConstants('<id>')` from `app/lib/journey-engine` (see `app/config/nrf-quote-7/routes.js`).
 
