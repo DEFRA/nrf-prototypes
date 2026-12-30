@@ -45,7 +45,7 @@ signedIn: { key: account, isSet: true }
 homepage:
   family: request-to-use
   version: 1
-  status: in-progress
+  status: tested
   title: Request to use the nature restoration levy
   description: >-
     A developer retrieves their quote with the NRL reference, reviews and

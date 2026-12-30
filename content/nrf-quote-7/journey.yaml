@@ -20,7 +20,7 @@ summaryPage: check-your-answers
 homepage:
   family: quote
   version: 7
-  status: in-progress
+  status: tested
   title: Get a quote for Nature Restoration Fund levy
   description: >-
     The V6 quote journey rebuilt from plain content files. Copy lives in
