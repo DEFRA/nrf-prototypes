@@ -12,5 +12,3 @@ button: Continue
 ---
 
 # Is there anyone else that should be jointly liable for the payment of the nature restoration levy?
-
-Just testing a spelling mistke.
