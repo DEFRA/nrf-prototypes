@@ -1,7 +1,7 @@
 ---
 # PLACEHOLDER COPY: the email the developer gets when the council rejects
 # their commitment (Confirm on reject-commitment). `record.rejection` is
-# the reason the officer chose and their optional comment.
+# the details the officer chose and, for Other, what they typed.
 type: content
 layout: email
 title: Email sent from the Nature Restoration Fund service
@@ -19,7 +19,7 @@ title: Email sent from the Nature Restoration Fund service
 
 **Planning application reference:** {{ record.planningReference or "2026/0412/FUL" }}
 
-**Reason:** {{ record.rejection.reason or "Details are incorrect" }}
+**Details that do not match:** {{ record.rejection.reason or "Number of housing units" }}
 
 :::if record.rejection.comment
 **Comment from the council:** {{ record.rejection.comment }}

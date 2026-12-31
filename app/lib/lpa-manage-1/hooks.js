@@ -74,13 +74,15 @@ const RECORDS_PER_PAGE = 10
 const PENDING_STATUS = 'for-review'
 const ADDED_STATUS = 'in-review'
 const ADDED_STAGE = 'applied'
-// Rejecting asks why on its own page, with an optional comment
+// Rejecting asks which details do not match on its own page, Other with a
+// text box
 const REJECTED_STATUS = 'rejected'
 // Withdrawing (withdraw-commitment) is final too, and the dashboard counts
 // it with the rejected commitments
 const WITHDRAWN_STATUS = 'withdrawn'
 const FINAL_STATUSES = [REJECTED_STATUS, WITHDRAWN_STATUS]
-const COMMENT_FIELD = 'reject-comment'
+const OTHER_FIELD = 'reject-other'
+const OTHER_VALUE = 'other'
 // Reviewing the commitment details moves a record on to its planning
 // application's stage; putting it off keeps it In review
 const REVIEWED_STATUS = 'reviewed'
@@ -2072,10 +2074,10 @@ const confirmReview = {
   }
 }
 
-// Why the commitment details are rejected: a reason and an optional
-// comment, both on the record's history. Confirm rejects the record for
-// good and returns to the dashboard. A record already rejected (or gone)
-// goes straight back there.
+// Which commitment details do not match the planning application, on the
+// record's history: the ones ticked, and what was typed for Other. Confirm
+// makes the record rejected for good and returns to the dashboard. A record
+// already rejected (or gone) goes straight back there.
 const rejectCommitment = {
   load(ctx) {
     const redirect = loadRecord(ctx)
@@ -2083,15 +2085,39 @@ const rejectCommitment = {
       return redirect
     }
     const { data } = ctx
-    delete data[COMMENT_FIELD]
+    delete data[OTHER_FIELD]
     if (!ctx.preview && FINAL_STATUSES.includes(data.record.status.value)) {
       return { redirect: ctx.journey.routes.DASHBOARD }
     }
   },
-  process(ctx, reason) {
+  validate(ctx) {
+    const { page, body } = ctx
+    const value = []
+      .concat(body[page.field] || [])
+      .filter((item) => item && item !== '_unchecked')
+    if (!value.length) {
+      return { ok: false, error: message(page, 'required') }
+    }
+    if (
+      value.includes(OTHER_VALUE) &&
+      !String(body[OTHER_FIELD] || '').trim()
+    ) {
+      return {
+        ok: false,
+        errors: [
+          { field: OTHER_FIELD, message: message(page, 'otherRequired') }
+        ]
+      }
+    }
+    return { ok: true, value }
+  },
+  process(ctx, value) {
     const { data, page, body } = ctx
-    const comment = String(body[COMMENT_FIELD] || '').trim()
-    delete data[COMMENT_FIELD]
+    const other = value.includes(OTHER_VALUE)
+      ? String(body[OTHER_FIELD]).trim()
+      : ''
+    delete data[OTHER_FIELD]
+    delete data[page.field]
     delete data.rejectReason
     const found = allEntries(data).find(
       (item) => item.entry.reference === data.recordReference
@@ -2102,16 +2128,17 @@ const rejectCommitment = {
     ) {
       return { redirect: ctx.journey.routes.DASHBOARD }
     }
-    // The history shows the reason as the officer read it
-    const option = page.content.options.find(
-      (item) => String(item.value) === String(reason)
-    )
-    const event = { event: 'status', status: REJECTED_STATUS }
-    if (option) {
-      event.reason = option.label
+    // The history shows the details as the officer read them
+    const event = {
+      event: 'status',
+      status: REJECTED_STATUS,
+      reason: page.content.options
+        .filter((option) => value.includes(String(option.value)))
+        .map((option) => option.label)
+        .join(', ')
     }
-    if (comment) {
-      event.comment = comment
+    if (other) {
+      event.comment = other
     }
     updateRecord(data, found, { status: REJECTED_STATUS }, event)
     return { redirect: ctx.journey.routes.DASHBOARD }

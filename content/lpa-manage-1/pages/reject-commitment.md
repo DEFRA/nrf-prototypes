@@ -1,24 +1,35 @@
 ---
-# Rejecting a commitment's details, after choosing to
-# reject them on the record page (app/views/lpa-manage-1/reject-commitment.html).
-# The reason is required, the comment below it is not. Rejecting is final.
-type: radios
+# Which commitment details do not match, after "No, the details do not
+# match" on the record page (app/views/lpa-manage-1/reject-commitment.html).
+# The officer notes what does not match, rather than rejecting the
+# commitment. Other reveals a text box (`otherLabel`). Confirming is final.
+# PLACEHOLDER COPY: the options, until they are checked against Natural
+# England's verification checklist. Keep Other's value: it opens the box.
+type: checkboxes
+hint: Select all that apply.
 options:
-  - label: Details are incorrect
-    value: incorrect
-  - label: Commitment doesn't match the planning application
-    value: mismatch
+  - label: Developer details
+    value: developer
+  - label: Number of housing units
+    value: units
+  - label: Red line boundary
+    value: boundary
+  - label: Type of planning application
+    value: planning-type
+  - label: Other
+    value: other
 errors:
-  required: Select why this commitment is being rejected
+  required: Select which details do not match the planning application
+  otherRequired: Enter what does not match the planning application
 button: Confirm
 actions:
   - text: Back to commitment
     kind: link
     goto: view-record
 text:
-  commentLabel: Add a comment (optional)
+  otherLabel: Enter what does not match
   warning: Warning
-  rejectWarning: If you reject the commitment, you will not be able to change the status of this commitment.
+  rejectWarning: Once you confirm, you will not be able to change the status of this commitment.
 ---
 
-# Why is this commitment being rejected?
+# Which details do not match the planning application?

@@ -130,6 +130,7 @@ homepage:
     - a commitment whose red line boundary is in two councils' areas (NRL-200214, near Felmingham) is sent to both; North Norfolk has already added and reviewed it, so adding it here says so, lists both planning application references and shows North Norfolk's steps on the history, and once granted here it waits for North Norfolk
     - a hybrid application (NRL-100864) takes a planning amendment, and reserved matters once it is granted (still, while an amendment added after that is decided)
     - granting no longer offers Other as the type of planning permission
+    - No, the details do not match asks which details do not match (checkboxes, Other with a text box) in place of why the commitment is being rejected and an optional comment
     - placeholder emails to the developer when a commitment is accepted, rejected or received after it expired, and when planning permission is refused
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
@@ -629,8 +630,9 @@ pages:
     preview:
       data: { recordReference: NRL-100231, lpaAsAdded: NRL-100231 }
 
-  # Why the commitment details are rejected, with an optional comment.
-  # Confirm rejects the record for good and returns to the dashboard.
+  # Which details do not match the planning application, Other with a text
+  # box. Confirm makes the record rejected for good and returns to the
+  # dashboard.
   - id: reject-commitment
     # Sent when it is confirmed; drawn on the flow diagram only
     links:
@@ -642,6 +644,13 @@ pages:
     guard: { key: recordReference, isSet: true, redirect: dashboard }
     back: view-record
     handler: custom
+    preview:
+      variants:
+        - id: other
+          label: Other chosen
+          description: >-
+            Two details chosen, with Other revealing its text box
+          data: { rejectReason: [units, other] }
 
   # Choosing Refused asks to confirm it with a warning. Confirm sets the
   # stage to Refused and returns to the dashboard; the record then shows
@@ -955,8 +964,7 @@ pages:
             history:
               - event: status
                 status: rejected
-                reason: Commitment doesn't match the planning application
-                comment: The number of housing units is different.
+                reason: Number of housing units, Red line boundary
                 by: John Smith
                 at: 2026-12-15T11:20
 

@@ -1,19 +1,43 @@
 {#
-  Why a commitment's details are rejected
-  (content/lpa-manage-1/pages/reject-commitment.md): the reasons as radios,
-  an optional comment below them and a warning that rejecting is final.
-  The hook (app/lib/lpa-manage-1/hooks.js) puts both on the record's
-  history.
+  Which commitment details do not match the planning application
+  (content/lpa-manage-1/pages/reject-commitment.md): the details as
+  checkboxes, Other revealing a text box, and a warning that confirming is
+  final. The hook (app/lib/lpa-manage-1/hooks.js) checks the text box and
+  puts the answers on the record's history.
 #}
 {% extends "journey-engine/_page.html" %}
 
 {% set text = content.text %}
 
+{# The hook reports one problem: on the checkboxes or on Other's text box #}
+{% set fieldError = errors[0] if errors and errors | length else null %}
+{% set otherError = fieldError.message if fieldError and fieldError.field == "reject-other" else null %}
+{% set boxesError = fieldError.message if fieldError and not otherError else error %}
+
 {% block pageBody %}
+{% set otherInput = govukInput({
+  name: "reject-other",
+  id: "reject-other",
+  classes: "govuk-!-width-two-thirds",
+  label: { text: text.otherLabel },
+  value: data["reject-other"],
+  errorMessage: { text: otherError } if otherError
+}) %}
+
+{% set items = [] %}
+{% for item in content.items %}
+  {% set items = (items.push({
+    value: item.value,
+    text: item.text,
+    checked: item.checked or (otherError and item.value in data[page.field]),
+    conditional: { html: otherInput } if item.value == "other"
+  }), items) %}
+{% endfor %}
+
 <form action="{{ page.path }}" method="post" novalidate>
   {% include "journey-engine/_error-summary.html" %}
 
-  {{ govukRadios({
+  {{ govukCheckboxes({
     name: page.field,
     idPrefix: page.field,
     fieldset: {
@@ -23,16 +47,9 @@
         classes: "govuk-fieldset__legend--l"
       }
     },
-    items: content.items,
-    errorMessage: { text: error } if error
-  }) }}
-
-  {{ govukTextarea({
-    name: "reject-comment",
-    id: "reject-comment",
-    rows: 4,
-    label: { text: text.commentLabel, classes: "govuk-label--s" },
-    value: data["reject-comment"] if error else ""
+    hint: { text: content.hint } if content.hint,
+    items: items,
+    errorMessage: { text: boxesError } if boxesError
   }) }}
 
   {{ govukWarningText({ text: text.rejectWarning, iconFallbackText: text.warning }) }}

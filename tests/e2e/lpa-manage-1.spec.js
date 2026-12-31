@@ -456,7 +456,9 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(page.locator('input[name="new-status"]')).toHaveCount(0)
   })
 
-  test('rejecting asks why and is final', async ({ page }) => {
+  test('rejecting asks which details do not match and is final', async ({
+    page
+  }) => {
     const forReview = waiting
     const viewPath = `${base}/view-record?ref=${forReview.reference}`
     await signIn(page)
@@ -477,10 +479,20 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await submit(page, 'view-record')
     await submit(page, 'reject-commitment')
     await expectError(page, 'reject-commitment', 'required')
-    await answer(page, 'reject-commitment', 'mismatch')
-    await page
-      .getByLabel(text('reject-commitment', 'commentLabel'), { exact: true })
-      .fill('The boundary does not match the application')
+    // Other opens a text box, which cannot be left empty
+    const other = page.getByLabel(text('reject-commitment', 'otherLabel'), {
+      exact: true
+    })
+    await expect(other).toBeHidden()
+    await answer(page, 'reject-commitment', 'units')
+    await answer(page, 'reject-commitment', 'other')
+    await submit(page, 'reject-commitment')
+    await expectError(page, 'reject-commitment', 'otherRequired')
+    await expect(
+      optionLocator(page, 'reject-commitment', 'units')
+    ).toBeChecked()
+    await expect(other).toBeVisible()
+    await other.fill('The access road is different')
     await submit(page, 'reject-commitment')
     await expectHeading(page, 'dashboard')
 
@@ -491,10 +503,8 @@ test.describe('lpa-manage-1: manage commitments', () => {
     await expect(latest).toContainText(
       `${text('view-record', 'timelineStatus')} ${rejected.toLowerCase()}`
     )
-    await expect(latest).toContainText(option('reject-commitment', 'mismatch'))
-    await expect(latest).toContainText(
-      'The boundary does not match the application'
-    )
+    await expect(latest).toContainText(option('reject-commitment', 'units'))
+    await expect(latest).toContainText('The access road is different')
     await expect(page.locator('.app-timeline__item')).toHaveCount(entries + 1)
 
     // A rejected record's status cannot change: a warning replaces the
@@ -504,14 +514,12 @@ test.describe('lpa-manage-1: manage commitments', () => {
     )
     await expect(optionLocator(page, 'view-record', 'rejected')).toHaveCount(0)
 
-    // The email to the developer gives the reason and the comment
+    // The email to the developer gives the details and what was typed
     await page.goto(`${base}/rejected-email`)
     const email = page.locator('main')
     await expect(email).toContainText(forReview.reference)
-    await expect(email).toContainText(option('reject-commitment', 'mismatch'))
-    await expect(email).toContainText(
-      'The boundary does not match the application'
-    )
+    await expect(email).toContainText(option('reject-commitment', 'units'))
+    await expect(email).toContainText('The access road is different')
   })
 
   test('a granted application asks to hear of a judicial review', async ({
