@@ -645,6 +645,14 @@ function recordOf({ entry, record }, store, today = new Date()) {
     officer: record.officer,
     status: statusOf(record.status || ADDED_STATUS, store),
     reviewedBy: lastReview ? lastReview.by : '',
+    // Why it was rejected, for the email to the developer (rejected-email)
+    rejection:
+      lastReview && lastReview.status === REJECTED_STATUS
+        ? {
+            reason: lastReview.reason || '',
+            comment: lastReview.comment || ''
+          }
+        : null,
     lastModified: last ? last.date : null,
     lastModifiedShort: last ? formatDate(last.date, 'short') : '',
     expires,
@@ -2474,6 +2482,10 @@ const records = {
   }
 }
 
+// The emails the developer gets (placeholders): each shows the record last on
+// screen, or the one ?ref= picks
+const developerEmail = { load: loadRecord }
+
 module.exports = {
   'sign-in': signOut,
   'sign-in-passcode': signIn,
@@ -2489,6 +2501,10 @@ module.exports = {
   'decision-check-answers': decisionCheckAnswers,
   'reserved-matters-reference': reservedMattersReference,
   'reserved-matters-check-answers': reservedMattersCheckAnswers,
+  'accepted-email': developerEmail,
+  'rejected-email': developerEmail,
+  'expired-email': developerEmail,
+  'refused-email': developerEmail,
   certificate,
   dashboard,
   records,

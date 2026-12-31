@@ -503,6 +503,15 @@ test.describe('lpa-manage-1: manage commitments', () => {
       text('view-record', 'rejectedFinal')
     )
     await expect(optionLocator(page, 'view-record', 'rejected')).toHaveCount(0)
+
+    // The email to the developer gives the reason and the comment
+    await page.goto(`${base}/rejected-email`)
+    const email = page.locator('main')
+    await expect(email).toContainText(forReview.reference)
+    await expect(email).toContainText(option('reject-commitment', 'mismatch'))
+    await expect(email).toContainText(
+      'The boundary does not match the application'
+    )
   })
 
   test('a granted application asks to hear of a judicial review', async ({

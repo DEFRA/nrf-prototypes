@@ -130,6 +130,7 @@ homepage:
     - a commitment whose red line boundary is in two councils' areas (NRL-200214, near Felmingham) is sent to both; North Norfolk has already added and reviewed it, so adding it here says so, lists both planning application references and shows North Norfolk's steps on the history, and once granted here it waits for North Norfolk
     - a hybrid application (NRL-100864) takes a planning amendment, and reserved matters once it is granted (still, while an amendment added after that is decided)
     - granting no longer offers Other as the type of planning permission
+    - placeholder emails to the developer when a commitment is accepted, rejected or received after it expired, and when planning permission is refused
 
 # The answers the copy can show, as {{ name }} (see content/README.md).
 # `commitment` is the commitment on screen and `record` the record.
@@ -267,6 +268,10 @@ pages:
   # No warns that the commitment will be rejected, and Continue adds it
   # already rejected and returns to the dashboard.
   - id: received-before-expiry
+    # Sent when it is confirmed; drawn on the flow diagram only
+    links:
+      - goto: expired-email
+        text: Email to the developer
     template: lpa-manage-1/received-before-expiry
     field: received-before-expiry
     sessionKey: receivedBeforeExpiry
@@ -539,6 +544,10 @@ pages:
   # marks the commitment reviewed for good and returns to the dashboard;
   # Back to commitment changes nothing.
   - id: confirm-review
+    # Sent when it is confirmed; drawn on the flow diagram only
+    links:
+      - goto: accepted-email
+        text: Email to the developer
     field: confirm-review
     sessionKey: confirmReview
     guard: { key: recordReference, isSet: true, redirect: dashboard }
@@ -550,6 +559,10 @@ pages:
   # Why the commitment details are rejected, with an optional comment.
   # Confirm rejects the record for good and returns to the dashboard.
   - id: reject-commitment
+    # Sent when it is confirmed; drawn on the flow diagram only
+    links:
+      - goto: rejected-email
+        text: Email to the developer
     template: lpa-manage-1/reject-commitment
     field: reject-reason
     sessionKey: rejectReason
@@ -561,6 +574,10 @@ pages:
   # stage to Refused and returns to the dashboard; the record then shows
   # an inset about judicial review in place of the outcome radios.
   - id: planning-refused
+    # Sent when it is confirmed; drawn on the flow diagram only
+    links:
+      - goto: refused-email
+        text: Email to the developer
     guard: { key: recordReference, isSet: true, redirect: dashboard }
     back: view-record
     handler: custom
@@ -834,3 +851,63 @@ pages:
             Opened from the dashboard's card for commitments rejected or
             withdrawn
           data: { lpaCard: rejected }
+
+  # --------------------------------------------------------------------
+  # PLACEHOLDERS: the emails the developer gets when the officer accepts or
+  # rejects their commitment, or records that planning permission was
+  # refused. The officer never sees them, so no page links to them: they are
+  # on the screen wall, and show the record last on screen (hooks.js). The
+  # emails for granted and withdrawn are in assume-liability-1
+  # (permission-email, withdrawn-email).
+  - id: accepted-email
+    layout: email
+    handler: custom
+    back: []
+    preview:
+      data: { recordReference: NRL-100231 }
+
+  - id: rejected-email
+    layout: email
+    handler: custom
+    back: []
+    preview:
+      data:
+        recordReference: NRL-123456
+        lpaSampleRecords:
+          NRL-123456:
+            planningReference: 2026/0412/FUL
+            planningStage: applied
+            officer: John Smith
+            status: rejected
+            history:
+              - event: status
+                status: rejected
+                reason: Commitment doesn't match the planning application
+                comment: The number of housing units is different.
+                by: John Smith
+                at: 2026-12-15T11:20
+
+  - id: expired-email
+    layout: email
+    handler: custom
+    back: []
+    preview:
+      data:
+        recordReference: NRL-176254
+        lpaSampleRecords:
+          NRL-176254:
+            officer: John Smith
+            status: rejected
+            receivedAfterExpiry: true
+            history:
+              - event: status
+                status: rejected
+                by: John Smith
+                at: 2026-12-15T11:20
+
+  - id: refused-email
+    layout: email
+    handler: custom
+    back: []
+    preview:
+      data: { recordReference: NRL-100676 }
