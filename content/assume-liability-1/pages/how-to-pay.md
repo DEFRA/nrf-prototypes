@@ -1,6 +1,5 @@
 ---
 type: radios
-hint: Select whether you will pay the total nature restoration levy amount in full or with an instalment plan.
 options:
   - label: Pay the nature restoration with an instalment plan
     value: instalments
