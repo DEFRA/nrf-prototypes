@@ -147,6 +147,10 @@ function collapseGroups(journey) {
       pages.push({
         ...page,
         next: mapRules(page.next),
+        links: (page.links || []).map((link) => ({
+          ...link,
+          goto: mapTarget(link.goto)
+        })),
         content: {
           ...page.content,
           rows: (page.content.rows || []).map((row) => ({
@@ -233,6 +237,9 @@ function collapseGroups(journey) {
   }
 }
 
+// What a `wall:` row calls a page's own card, beside its variants' ids
+const STANDARD_STATE = 'standard'
+
 const GROUP_EXIT_HEADING = 'Back in the journey'
 
 /**
@@ -280,17 +287,95 @@ function groupScope(journey, group) {
 }
 
 /**
+ * Whether the journey names its own screen wall rows (`wall:` in
+ * journey.yaml). Every page is then on the main wall, so its groups have no
+ * section of their own there (they still fold on the flow diagram).
+ */
+function hasOwnWall(journey) {
+  return Boolean(journey.wall && journey.wall.length)
+}
+
+/**
+ * The screen wall rows a journey names (`wall:` in journey.yaml, see
+ * loader.js buildWall), for one that is not a line of steps: a row per task.
+ * A page in several rows shows different `states` in each; a state no row
+ * names joins the page's standard one, and a page no row names goes in a
+ * last row, so a new screen is never missing. Captions are the usual ones.
+ *
+ * Returns [{ title, pages: [{ id, via, standard, variants }], unlisted }]:
+ * `standard` is whether the page's own card is in this row, `variants` the
+ * ids of the preview variants that are.
+ */
+function wallLevels(journey) {
+  const vias = new Map(
+    layoutLevels(journey, { fullVia: true }).flatMap((row) =>
+      row.pages.filter((p) => !p.external).map((p) => [p.id, p.via])
+    )
+  )
+  // A group's questions follow on from each other, so past the way in they
+  // are captioned as in a section of their own (none on its default path)
+  for (const group of journeyGroups(journey)) {
+    const scope = groupScope(journey, group)
+    for (const { id, via, external } of layoutLevels(scope).flatMap(
+      (row) => row.pages
+    )) {
+      if (!external && id !== scope.start) {
+        vias.set(id, via)
+      }
+    }
+  }
+  const entries = journey.wall.flatMap((row) => row.pages)
+  const variantIds = (id) =>
+    previewVariants(journey.byId.get(id)).map((variant) => variant.id)
+  const named = (id) =>
+    entries.filter((e) => e.id === id).flatMap((e) => e.states || [])
+  const view = ({ id, states }) => {
+    const standard = !states || states.includes(STANDARD_STATE)
+    const rest = standard
+      ? variantIds(id).filter((variant) => !named(id).includes(variant))
+      : []
+    return {
+      id,
+      via: vias.get(id) || '',
+      standard,
+      variants: [
+        ...(states || []).filter((state) => state !== STANDARD_STATE),
+        ...rest
+      ]
+    }
+  }
+  const rows = journey.wall.map((row) => ({
+    title: row.title,
+    pages: row.pages.map(view)
+  }))
+  const shown = new Set(
+    rows.flatMap((row) => row.pages.filter((p) => p.standard).map((p) => p.id))
+  )
+  const unlisted = journey.pages.filter((page) => !shown.has(page.id))
+  if (unlisted.length) {
+    rows.push({
+      title: 'Other screens',
+      unlisted: true,
+      pages: unlisted.map((page) => view({ id: page.id, states: undefined }))
+    })
+  }
+  return rows
+}
+
+/**
  * The tools page's sections: the main journey with groups collapsed, then
- * one section per group with its own rows and flow graph.
+ * one section per group with its own rows and flow graph. A journey with its
+ * own wall has every screen in the main rows, and no rows in its groups.
  */
 function journeySections(journey) {
   const collapsed = collapseGroups(journey)
+  const ownWall = hasOwnWall(journey)
   return {
     main: {
-      levels: layoutLevels(collapsed),
+      levels: ownWall ? wallLevels(journey) : layoutLevels(collapsed),
       graph: toFlowGraph(collapsed),
       // The journey the rows were laid out from, for sampleVia
-      journey: collapsed
+      journey: ownWall ? journey : collapsed
     },
     groups: journeyGroups(journey).map((group) => {
       const scope = groupScope(journey, group)
@@ -299,7 +384,7 @@ function journeySections(journey) {
         title: group.title,
         anchor: groupAnchor(group.id),
         count: group.pages.length,
-        levels: layoutLevels(scope),
+        levels: ownWall ? [] : layoutLevels(scope),
         graph: toFlowGraph(scope),
         journey: scope
       }
@@ -533,11 +618,12 @@ function sampleVia(journey, pageId, data) {
  * reached by change links or in-page links join the row of the page that
  * links to them. Anything still unplaced goes in a final "not reached" row.
  * Exits to another journey sit in the row of the page that leaves, flagged
- * `external` (they have no screen of their own here).
+ * `external` (they have no screen of their own here). `fullVia` always names
+ * the page in a caption, for a wall that lays the pages out differently.
  *
  * Returns [{ pages: [{ id, via, external?, path? }], unreachable }].
  */
-function layoutLevels(journey) {
+function layoutLevels(journey, { fullVia = false } = {}) {
   const chain = mainChain(journey)
   const onChain = new Set(chain)
   const allEdges = getEdges(journey)
@@ -638,7 +724,11 @@ function layoutLevels(journey) {
         let via =
           fromAll(edge.toId) ||
           `From ${fromId}${edge.label ? `, if ${edge.label}` : ''}`
-        if (via.startsWith(`From ${chainId},`) && rowIndex === chainRow) {
+        if (
+          !fullVia &&
+          via.startsWith(`From ${chainId},`) &&
+          rowIndex === chainRow
+        ) {
           via = `If ${edge.label}`
         }
         walk(edge.toId, place(edge.toId, rowIndex, via))
@@ -927,6 +1017,13 @@ function previewVariants(page) {
     }))
 }
 
+// The preview variants a wall row shows: those it names, in its order, or
+// every one
+function shownVariants(page, ids) {
+  const all = previewVariants(page)
+  return ids ? ids.map((id) => all.find((variant) => variant.id === id)) : all
+}
+
 /**
  * The copy variants of a page (`pages/<id>~<variant>.md` beside its file,
  * see loader.js buildCopyVariants): [{ id, label, contentFile }]. Not to be
@@ -1052,6 +1149,9 @@ function previewErrorStates(page) {
 const MAIN_SECTION = 'main'
 
 function exportSections(journey) {
+  if (hasOwnWall(journey)) {
+    return [{ id: MAIN_SECTION, title: 'Main journey' }]
+  }
   return [
     { id: MAIN_SECTION, title: 'Main journey' },
     ...journeyGroups(journey).map((group) => ({
@@ -1086,13 +1186,13 @@ function exportScreens(journey, options = {}) {
     { id: MAIN_SECTION, levels: layout.main.levels },
     ...layout.groups.map((group) => ({ id: group.id, levels: group.levels }))
   ].filter((part) => wanted.includes(part.id))
-  const inFolders = layout.groups.length > 0
+  const inFolders = available.length > 1
   const screens = []
   let index = 0
   for (const part of parts) {
     const folder = inFolders ? `${part.id}/` : ''
     for (const row of part.levels) {
-      for (const { id, external } of row.pages) {
+      for (const { id, external, standard = true, variants } of row.pages) {
         if (external || id.startsWith('group:')) {
           continue
         }
@@ -1113,8 +1213,11 @@ function exportScreens(journey, options = {}) {
           copy: null,
           ...extra
         })
-        screens.push(entry('', '', {}))
+        if (standard) {
+          screens.push(entry('', '', {}))
+        }
         if (
+          standard &&
           includeErrors &&
           (isQuestionType(page.type) || page.type === 'custom')
         ) {
@@ -1128,7 +1231,7 @@ function exportScreens(journey, options = {}) {
             )
           }
         }
-        for (const variant of previewVariants(page)) {
+        for (const variant of shownVariants(page, variants)) {
           screens.push(
             entry(`--${variant.id}`, `&variant=${variant.id}`, {
               variant: variant.id
@@ -1137,7 +1240,7 @@ function exportScreens(journey, options = {}) {
         }
         // `_copy` rather than `copy`: the kit never stores a query key that
         // starts with `_`, so the capture leaves the session's choice alone
-        for (const copy of copyVariants(page)) {
+        for (const copy of standard ? copyVariants(page) : []) {
           screens.push(
             entry(`~${copy.id}`, `&_copy=${copy.id}`, { copy: copy.id })
           )
@@ -1184,6 +1287,8 @@ function signedInPages(journey) {
 }
 
 module.exports = {
+  hasOwnWall,
+  shownVariants,
   previewVariants,
   copyVariants,
   journeyScenarios,

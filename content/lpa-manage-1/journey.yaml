@@ -207,6 +207,79 @@ groups:
   reserved-matters:
     title: Add a reserved matters application
 
+# The screen wall's rows, one per task: everything an officer does starts
+# from the dashboard, so there is no line of steps to follow. The record page
+# is in several rows, each with the states that belong there. A page or
+# state no row names still shows (see content/README.md, "Rows of your own").
+wall:
+  - title: Sign in
+    pages: [start, sign-in, sign-in-passcode]
+  - title: Dashboard
+    pages: [dashboard]
+  - title: Find a commitment
+    pages: [records]
+  - title: Add a commitment
+    pages:
+      - planning-reference
+      - page: view-record
+        states: [added, added-linked, cross-boundary-added]
+  - title: Add a commitment that has expired
+    pages: [received-before-expiry, expired-email]
+  - title: Review the commitment details
+    pages:
+      - page: view-record
+        states: [standard]
+      - confirm-review
+      - accepted-email
+  - title: Reject the commitment
+    pages:
+      - reject-commitment
+      - page: view-record
+        states: [rejected]
+      - rejected-email
+  - title: Record the planning outcome
+    pages:
+      - page: view-record
+        states: [reviewed-full, individual, planning, cross-boundary-reviewed]
+  - title: Planning permission granted
+    pages:
+      - decision-reference
+      - decision-units
+      - decision-planning-type
+      - decision-description
+      - decision-commencement
+      - decision-check-answers
+      - page: view-record
+        states: [granted, cross-boundary-waiting]
+  - title: Planning permission refused
+    pages:
+      - planning-refused
+      - page: view-record
+        states: [refused]
+      - refused-email
+  - title: Planning application withdrawn
+    pages:
+      - withdraw-commitment
+      - page: view-record
+        states: [withdrawn]
+  - title: Add reserved matters
+    pages:
+      - page: view-record
+        states: [outline-granted, hybrid-granted]
+      - reserved-matters-reference
+      - reserved-matters-units
+      - reserved-matters-description
+      - reserved-matters-check-answers
+      - page: view-record
+        states: [reserved-matters-added, outline]
+  - title: Add a planning amendment
+    pages:
+      - planning-variation-reference
+      - page: view-record
+        states: [variation-added, variation, linked, original-linked]
+  - title: View the certificate
+    pages: [certificate]
+
 # The Scenarios tab on the tools page shows the NRL reference of each
 # scenario on the record page beside its name
 scenarios:

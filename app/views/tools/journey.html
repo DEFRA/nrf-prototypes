@@ -41,6 +41,7 @@
   .wall-level { padding: 20px 0; border-top: 1px solid #b1b4b6; }
   .wall-level:first-child { border-top: 0; }
   .wall-level__label { position: sticky; left: 0; width: max-content; font-family: "GDS Transport", arial, sans-serif; font-size: 14px; color: #505a5f; margin: 0 0 15px; }
+  .wall-level__label--title { font-size: 19px; font-weight: 700; color: #0b0c0c; }
   .wall-level__cards { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 20px; }
   .wall-card { --wall-scale: 0.4; flex: 0 0 auto; width: calc(1000px * var(--wall-scale)); }
   .wall-card--branch { margin-left: 30px; }
@@ -172,7 +173,7 @@
 {% macro wallLevels(levels, publicBaseUrl, journey, canExportScreens) %}
 {% for level in levels %}
 <div class="wall-level">
-  <p class="wall-level__label">{% if level.unreachable %}Not reached{% else %}Step {{ loop.index }}{% endif %}</p>
+  <p class="wall-level__label{% if level.title %} wall-level__label--title{% endif %}">{% if level.title %}{{ level.title }}{% elif level.unreachable %}Not reached{% else %}Step {{ loop.index }}{% endif %}</p>
   <div class="wall-level__cards">
   {% for page in level.pages %}
   {% if page.group %}
@@ -212,6 +213,8 @@
     {% if page.via %}<p class="wall-card__via">&#8627; {{ page.via }}</p>{% endif %}
   </div>
   {% else %}
+  {% set firstInRow = loop.first %}
+  {% if page.standard %}
   <div class="wall-card{% if not loop.first %} wall-card--branch{% endif %}{% if page.isExit %} wall-card--exit{% endif %}{% if page.isCustom %} wall-card--custom{% endif %}{% if page.handoff %} wall-card--handoff{% if page.handoff.changed %} wall-card--handoff-changed{% endif %}{% endif %}" id="screen-{{ page.id }}">
     <div class="wall-card__head">
       <span class="wall-card__title">
@@ -302,6 +305,7 @@
     </div>
     {% if page.via %}<p class="wall-card__via">&#8627; {{ page.via }}</p>{% endif %}
   </div>
+  {% endif %}
   {#- Copy variants: the same page from pages/<id>~<variant>.md, right
       beside it. The preview and Open use `_copy` (this request only) and
       Copy link uses `copy`, which sticks for the session it is opened in.
@@ -335,7 +339,7 @@
   </div>
   {% endfor %}
   {% for variant in page.variants %}
-  <div class="wall-card wall-card--branch wall-card--variant{% if page.isCustom %} wall-card--custom{% endif %}">
+  <div class="wall-card{% if page.standard or not firstInRow or not loop.first %} wall-card--branch{% endif %} wall-card--variant{% if page.isCustom %} wall-card--custom{% endif %}">
     <div class="wall-card__head">
       <span class="wall-card__title">
         <span class="wall-card__id">{{ page.id }}</span>
@@ -480,7 +484,7 @@
     }) }}
   </div>
   {% endif %}
-  <p class="tools-legend">Every screen rendered live with the sample data from <code>journey.yaml → preview</code>. Each row is a page on the default path, followed by the screens that branch off it and how you reach them. Click a screen to open it in a new tab; the ⋯ menu on a card can show its error state or the copy as handed over instead, and copy, open or export whichever is showing. An orange-topped card is an alternative copy of the page beside it, from a <code>&lt;page&gt;~&lt;name&gt;.md</code> file; its menu compares the copies side by side, and its Copy link shows that copy for a whole session.{% if groups | length %} Purple cards stand for a group of screens (sign in, account creation) shown in its own section below.{% endif %}{% if handoffs | length %} A turquoise tag means the page has been handed to development; yellow means its copy has changed since.{% endif %}</p>
+  <p class="tools-legend">Every screen rendered live with the sample data from <code>journey.yaml → preview</code>. {% if ownWall %}Each row is a task, read left to right, with how you reach each screen under it.{% else %}Each row is a page on the default path, followed by the screens that branch off it and how you reach them.{% endif %} Click a screen to open it in a new tab; the ⋯ menu on a card can show its error state or the copy as handed over instead, and copy, open or export whichever is showing. An orange-topped card is an alternative copy of the page beside it, from a <code>&lt;page&gt;~&lt;name&gt;.md</code> file; its menu compares the copies side by side, and its Copy link shows that copy for a whole session.{% if groups | length and not ownWall %} Purple cards stand for a group of screens (sign in, account creation) shown in its own section below.{% endif %}{% if handoffs | length %} A turquoise tag means the page has been handed to development; yellow means its copy has changed since.{% endif %}</p>
 
   <div class="tools-controls">
     <label for="wall-scale">Zoom</label>
@@ -572,7 +576,7 @@
     </div>
   </div>
 
-  {% for group in groups %}
+  {% for group in ([] if ownWall else groups) %}
   <div class="tools-section" id="{{ group.anchor }}">
     <div class="tools-section__heading">
       <h2 class="govuk-heading-m govuk-!-margin-bottom-0">{{ group.title }}</h2>

@@ -165,25 +165,25 @@ Write the answer's name in double curly braces: `{{ estimateEmail }}`. The names
 
 ## Settings by page type
 
-| `type`          | Settings you can use                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `start`         | `title`                                                                                                              |
-| `content`       | `title`, `actions`                                                                                                   |
+| `type`          | Settings you can use                                                                                                                                                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`         | `title`                                                                                                                                                                                                                                                              |
+| `content`       | `title`, `actions`                                                                                                                                                                                                                                                   |
 | `radios`        | `hint`, `options` (each with optional `hint`), `errors`, `button`, `bodyFirst` (body copy above the options), `legend` (a question above the options; the heading becomes a plain h1), `rows` (a summary list above the options, written as on a check-answers page) |
-| `checkboxes`    | as radios, plus `actions` of kind `link` or `destructive` beside the button (a Delete link on an agreement page)     |
-| `input`         | `hint`, `errors`, `button`, `width`, `label` (see "A label under the heading")                                       |
-| `number`        | as input                                                                                                             |
-| `email`         | as input                                                                                                             |
-| `textarea`      | `hint`, `errors`, `button`, `lines` (box height), `maxLength` (adds a count, `tooLong` error), `optional: true`      |
-| `password`      | `hint`, `errors`, `button`; has a Show/Hide toggle, never stored                                                     |
-| `signature`     | `label` ("Type your full name" by default), `hint`, `errors`, `button`, `agreement` (see "Signing by typing a name") |
-| `form`          | `hint`, `fields`, `button`, `actions` (see "Several fields")                                                         |
-| `select`        | `label`, `placeholder`, `options`, `errors`, `button`, `actions`; a dropdown under the heading and body copy         |
-| `file-upload`   | `hint`, `errors`, `button`                                                                                           |
-| `check-answers` | `rows`, `actions`                                                                                                    |
-| `confirmation`  | `title`, `panel` (with `title` and `body`)                                                                           |
-| `document`      | `title`; a full-width document with no banner or back link                                                           |
-| `custom`        | a developer-built screen; `hint`, `errors` and `text:` (named strings the template renders) still come from here     |
+| `checkboxes`    | as radios, plus `actions` of kind `link` or `destructive` beside the button (a Delete link on an agreement page)                                                                                                                                                     |
+| `input`         | `hint`, `errors`, `button`, `width`, `label` (see "A label under the heading")                                                                                                                                                                                       |
+| `number`        | as input                                                                                                                                                                                                                                                             |
+| `email`         | as input                                                                                                                                                                                                                                                             |
+| `textarea`      | `hint`, `errors`, `button`, `lines` (box height), `maxLength` (adds a count, `tooLong` error), `optional: true`                                                                                                                                                      |
+| `password`      | `hint`, `errors`, `button`; has a Show/Hide toggle, never stored                                                                                                                                                                                                     |
+| `signature`     | `label` ("Type your full name" by default), `hint`, `errors`, `button`, `agreement` (see "Signing by typing a name")                                                                                                                                                 |
+| `form`          | `hint`, `fields`, `button`, `actions` (see "Several fields")                                                                                                                                                                                                         |
+| `select`        | `label`, `placeholder`, `options`, `errors`, `button`, `actions`; a dropdown under the heading and body copy                                                                                                                                                         |
+| `file-upload`   | `hint`, `errors`, `button`                                                                                                                                                                                                                                           |
+| `check-answers` | `rows`, `actions`                                                                                                                                                                                                                                                    |
+| `confirmation`  | `title`, `panel` (with `title` and `body`)                                                                                                                                                                                                                           |
+| `document`      | `title`; a full-width document with no banner or back link                                                                                                                                                                                                           |
+| `custom`        | a developer-built screen; `hint`, `errors` and `text:` (named strings the template renders) still come from here                                                                                                                                                     |
 
 Every page can also set `layout` to change its chrome: `default` (the prototype header and banner), `one-login` (the GOV.UK One Login look used by the shared sign-in pages), `government-gateway` (the Government Gateway look: a "Government Gateway" bar, the language toggle, no banner), `defra-id` (the Defra ID look: bare header with a Sign out bar and the Defra footer, used by the mock "register a Defra account" pages), `defra-account` (as `defra-id` with the "Your Defra account" bar showing the user's name, Manage account and Sign out), `defra-sign-in` (the "Your Defra account" bar with nothing on it, before the user has signed in: the LPA's sign-in pages), `document` (bare crown header, full width, no banner or back link; `type: document` pages get this automatically) `email` (the same bare header at the usual reading width, for the emails the service sends, so they do not look like a page of the service) or `staff` (an internal service for the people who run it, such as the LPA's: a blue GOV.UK header with the service name and the signed-in user's account, a dropdown holding the menu and account links, the Prototype banner, and a page up to 1440px wide so tables have room). `layout:` at the top of `journey.yaml` sets the layout for every page of that journey that does not name its own; the shared sign-in pages keep theirs.
 
@@ -364,6 +364,26 @@ groups:
 Inside a group's section, a dashed box is a page of the journey outside the group ("Back in the journey"). The JPG export numbers the screens in the same order, the main journey first, then each group, with a folder per section in the zip; tick or untick sections on the export form to get the main journey on its own, or just one group.
 
 A page that is not on the default path sits on the screen wall in the row of the page that leads to it, after that page's other branches, so it can end up far to the right. Give its entry `ownRow: true` in `journey.yaml` to put it on a row of its own straight below that page instead (the assume liability journey's `sign-assumption`, which only the assumption document's Sign button reaches). It changes nothing but the wall and the JPG export's numbering.
+
+### Rows of your own
+
+A journey that is not a line of steps, where everything starts from a dashboard say, can name the screen wall's rows itself with a `wall:` block in `journey.yaml`, usually one per task (see `lpa-manage-1`):
+
+```yaml
+wall:
+  - title: Review the commitment details
+    pages:
+      - page: view-record
+        states: [standard]
+      - confirm-review
+  - title: Reject the commitment
+    pages:
+      - reject-commitment
+      - page: view-record
+        states: [rejected]
+```
+
+Rows show in that order, each page left to right. `states` picks which of a page's states go in a row: `standard` for the page itself, or the `id` of a preview variant, so a page can be in several rows without repeating a card. Leave it out to show them all. A state no row names sits beside the page's standard one, and a page no row names goes in a last row called "Other screens", so nothing goes missing. Grouped pages go straight in the rows, with no section of their own; the flow diagram still folds them. The JPG export follows the same order, in one folder.
 
 ## Borrowing a page from another journey
 

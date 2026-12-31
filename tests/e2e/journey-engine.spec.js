@@ -543,3 +543,66 @@ test.describe('journey engine: Back links from emails', () => {
     expect(signIn.back[signIn.back.length - 1].when).toBeTruthy()
   })
 })
+
+// `wall:` in journey.yaml: a journey names its own screen wall rows
+test.describe('journey engine: a wall of its own', () => {
+  const {
+    loadJourney,
+    journeySections,
+    exportScreens,
+    previewVariants
+  } = require('../../app/lib/journey-engine')
+  const journey = loadJourney('lpa-manage-1')
+  const everyCard = journey.pages
+    .flatMap((page) => [
+      page.id,
+      ...previewVariants(page).map((variant) => `${page.id}--${variant.id}`)
+    ])
+    .sort()
+  const cardsOf = (levels) =>
+    levels.flatMap((row) =>
+      row.pages.flatMap((entry) => [
+        ...(entry.standard ? [entry.id] : []),
+        ...entry.variants.map((id) => `${entry.id}--${id}`)
+      ])
+    )
+
+  test('shows every screen and state once, in the rows it names', () => {
+    const { main, groups } = journeySections(journey)
+    expect(main.levels.map((row) => row.title)).toEqual(
+      journey.wall.map((row) => row.title)
+    )
+    expect(cardsOf(main.levels).sort()).toEqual(everyCard)
+    expect(groups.every((group) => group.levels.length === 0)).toBe(true)
+  })
+
+  test('a page or state no row names still shows', () => {
+    const [first] = journey.wall
+    const { main } = journeySections({ ...journey, wall: [first] })
+    expect(main.levels.map((row) => Boolean(row.unlisted))).toEqual([
+      false,
+      true
+    ])
+    expect(cardsOf(main.levels).sort()).toEqual(everyCard)
+  })
+
+  test('the export has every screen once too', () => {
+    const screens = exportScreens(journey, { includeErrors: false })
+    expect(
+      screens
+        .map(({ id, variant }) => (variant ? `${id}--${variant}` : id))
+        .sort()
+    ).toEqual(everyCard)
+    expect(new Set(screens.map((screen) => screen.file)).size).toBe(
+      screens.length
+    )
+  })
+
+  test('the tools page draws the rows', async ({ page }) => {
+    await page.goto('/tools/journeys/lpa-manage-1')
+    await expect(page.locator('.wall-level__label')).toHaveText(
+      journey.wall.map((row) => row.title)
+    )
+    await expect(page.locator('#screens iframe')).toHaveCount(everyCard.length)
+  })
+})

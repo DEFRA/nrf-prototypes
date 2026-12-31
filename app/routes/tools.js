@@ -18,6 +18,8 @@ const {
   toFlowJson,
   isQuestionType,
   previewVariants,
+  shownVariants,
+  hasOwnWall,
   copyVariants,
   journeyScenarios,
   previewData,
@@ -50,7 +52,8 @@ const PUBLIC_BASE_URL = (
 // the page its sample answers arrive from, when the page has a caption at
 // all (main-chain pages have none); a page with one card stands for every
 // way in
-function pageView(page, journey, via, layout) {
+function pageView(page, journey, entry, layout) {
+  const { via, standard = true, variants } = entry
   const viaFor = (variant) =>
     layout &&
     via &&
@@ -65,13 +68,15 @@ function pageView(page, journey, via, layout) {
     isQuestion: isQuestionType(page.type),
     isCustom: page.type === 'custom',
     isExit: !(page.next && page.next.length),
-    variants: previewVariants(page).map((variant) => ({
+    // A row of the journey's own wall can hold only some of a page's states
+    standard,
+    variants: shownVariants(page, variants).map((variant) => ({
       ...variant,
       via: viaFor(variant.id)
     })),
     // Alternative copy for the same page (pages/<id>~<variant>.md), each a
     // card of its own beside the page and compared at compareUrl
-    copies: copyVariants(page),
+    copies: standard ? copyVariants(page) : [],
     compareUrl: copyVariants(page).length
       ? `/tools/journeys/${journey.id}/compare/${page.id}`
       : null,
@@ -113,6 +118,7 @@ function groupView(page, via) {
 
 function levelViews(levels, journey, layout) {
   return levels.map((row) => ({
+    title: row.title,
     unreachable: Boolean(row.unreachable),
     pages: row.pages.map((entry) => {
       if (entry.external) {
@@ -121,7 +127,7 @@ function levelViews(levels, journey, layout) {
       const page = journey.byId.get(entry.id)
       return page.type === 'group'
         ? groupView(page, entry.via)
-        : pageView(page, journey.source || journey, entry.via, layout)
+        : pageView(page, journey.source || journey, entry, layout)
     })
   }))
 }
@@ -267,6 +273,8 @@ router.get('/tools/journeys/:journey', (req, res) => {
     scenarios: scenarioViews(journey),
     levels,
     groups,
+    // Its groups' screens are in the main rows, with no section of their own
+    ownWall: hasOwnWall(journey),
     edges: getEdges(journey),
     // Inlined in a <script> tag, so keep "</" out of the JSON
     graphJson: JSON.stringify(graphs).replace(/</g, '\\u003c')

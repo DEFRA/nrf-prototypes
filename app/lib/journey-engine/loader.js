@@ -774,6 +774,57 @@ function buildLinks(raw, where, problems) {
   })
 }
 
+/**
+ * `wall:` in journey.yaml: the screen wall's rows, for a journey that is not
+ * a line of steps: `[{ title, pages }]`, each page an id or
+ * `{ page, states }` to show only some of its states there (`standard` and
+ * preview variant ids). See flow.js wallLevels().
+ */
+function buildWall(raw, journey, problems) {
+  if (raw === undefined) {
+    return []
+  }
+  if (!Array.isArray(raw)) {
+    problems.push('wall: expected a list of rows, each { title, pages }')
+    return []
+  }
+  const seen = new Set()
+  return raw.map((row, i) => {
+    const where = `wall[${i}]`
+    if (!row || !row.title || !Array.isArray(row.pages)) {
+      problems.push(`${where}: needs a 'title' and a list of 'pages'`)
+      return { title: '', pages: [] }
+    }
+    const pages = []
+    for (const entry of row.pages) {
+      const id = typeof entry === 'string' ? entry : entry && entry.page
+      const states = entry && entry.states
+      const page = journey.byId.get(id)
+      if (!page) {
+        problems.push(`${where}: unknown page '${id}'`)
+        continue
+      }
+      if (states !== undefined && !Array.isArray(states)) {
+        problems.push(`${where}: '${id}' needs a list of 'states'`)
+        continue
+      }
+      const variants = ((page.preview || {}).variants || []).map((v) => v.id)
+      for (const state of states || ['standard']) {
+        if (state !== 'standard' && !variants.includes(state)) {
+          problems.push(`${where}: page '${id}' has no state '${state}'`)
+        }
+        const key = `${id} (${state})`
+        if (seen.has(key)) {
+          problems.push(`${where}: ${key} is already on the wall`)
+        }
+        seen.add(key)
+      }
+      pages.push({ id, states })
+    }
+    return { title: String(row.title), pages }
+  })
+}
+
 function validateTargets(journey, problems) {
   const ids = new Set(journey.pages.map((p) => p.id))
   const check = (target, where) => {
@@ -1105,6 +1156,7 @@ function build(journeyId, options = {}) {
   }
 
   validateTargets(journey, problems)
+  journey.wall = buildWall(raw.wall, journey, problems)
   ;[].concat(journey.scenarios.columns || []).forEach((column, i) => {
     const where = `scenarios.columns[${i}]`
     if (!column || !column.label || !column.key) {
